@@ -986,6 +986,28 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 .lab-result .side-by-side .video-box video { object-fit: contain; background: #10221a; }
 .lab-result .side-by-side canvas.replay { width: 100%; aspect-ratio: 4 / 3; height: auto; border-radius: 18px; }
 
+/* 11/28 '다 하렴': 연습 화면 사전 영상 창을 내 카메라와 같은 비율로(잘라 내지 않고 영상은 그대로 담음) */
+.practice-stage > .video-box { aspect-ratio: var(--cam-ratio, 700 / 466); }
+.practice-stage > .video-box video { object-fit: contain; background: #10221a; }
+
+/* 축하 창: 초록 장면 위에 색종이 */
+.modal-panel:has(.celebrate) { background: var(--g-600); border: 0; box-shadow: var(--block); position: relative; overflow: hidden;
+  --c-head: #fff; --c-text: #fff; --c-muted: #fff; color: #fff; }
+.celebrate h2 { font-size: 26px; letter-spacing: -.03em; }
+.celebrate-icon { width: 104px; height: 104px; }
+.celebrate-icon svg { width: 52px; height: 52px; }
+.celebrate::before, .celebrate::after { content: ""; position: absolute; top: -18px; width: 10px; height: 10px; border-radius: 3px; pointer-events: none; animation: confetti 2.4s ease-in 1; }
+.celebrate::before { left: 12%; background: #ffd84d; box-shadow: 60px 30px 0 #a6e35a, 130px -6px 0 #9ad8ff, 200px 36px 0 #ffb5a3, 250px 8px 0 #ffd84d; }
+.celebrate::after { left: 4%; background: #9ad8ff; box-shadow: 40px 60px 0 #ffd84d, 100px 20px 0 #ffb5a3, 170px 70px 0 #a6e35a, 240px 40px 0 #9ad8ff; animation-delay: .25s; }
+@keyframes confetti { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(300px) rotate(260deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .celebrate::before, .celebrate::after { display: none; } }
+
+/* 검색·목록: 한 덩어리 흰 목록 대신 줄마다 떨어진 알약 카드 */
+.search .word-list, .search-results .word-list, .word-list.loose { background: transparent; box-shadow: none; border: 0; border-radius: 0; }
+.search .word-list li, .search-results .word-list li, .word-list.loose li { background: #fff; border-radius: 22px; box-shadow: var(--block); margin-bottom: 12px; overflow: hidden; }
+.search .word-list li + li, .search-results .word-list li + li, .word-list.loose li + li { border-top: 0; }
+.chip.on { background: var(--lime); color: var(--g-900); border-color: transparent; }
+
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,
 .video-box, .lab-banner, .streak-tile, .challenge-card, .celebrate-panel, .stage-card, .badge, .word-card, .chip, .btn-secondary, .btn-chip, .btn-back,

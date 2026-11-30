@@ -1,4 +1,5 @@
 // [공통 화면 부품] 선 아이콘(인라인 SVG)·토스트(아이콘 알약)·창(모달)·오류 상자·사전 영상 칸·레벨 막대처럼 여러 화면이 같이 쓰는 것.
+import { playDone } from "./sound.js";
 import { h } from "./util.js";
 import { t, btn, ERROR_COPY, BADGE_COPY, unbracket } from "./copy.js";
 import { CONFIG } from "../config.js";
@@ -230,6 +231,7 @@ export function holdCelebrations(on) {
 const CELEBRATE_ICON = { level: "up", stage: "check", badge: "medal", goal: "target" };
 const CONFETTI = ["#17804f", "#a6e35a", "#ffc23d", "#1c9cf0", "#ff4b2b"];
 export function celebrate(events) {
+  playDone();
   const big = events.filter((e) => CELEBRATE_ICON[e.type]);
   if (!big.length) return;
   if (celebrateHold) { celebrateQueue.push(...big); return; }

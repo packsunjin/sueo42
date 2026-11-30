@@ -553,6 +553,7 @@ function fitCameraBox(c) {
   const vw = camVideo.videoWidth, vh = camVideo.videoHeight;
   if (!(vw > 0 && vh > 0)) return;
   c.box.style.aspectRatio = `${vw} / ${vh}`;
+  { const st = c.box.closest(".practice-stage"); if (st) st.style.setProperty("--cam-ratio", `${vw} / ${vh}`); }   // (11/28) 사전 영상 창도 같은 비율로
   if (c.sentence) {   // 문장 만들기: 카메라를 감싼 칸(위에 뜬 문장 포함)의 너비를 카메라에 맞춤 → 넓은 화면에서도 문장이 카메라 밖으로 안 나감
     c.camRatio = vw / vh;
     sizeSentenceStage(c);

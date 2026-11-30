@@ -8,12 +8,13 @@ import { allWords, wordsOfStage, stageNumbers } from "../data/words.js";
 import { getState, recordQuizAnswer, recordQuizRound, addRanking } from "../store.js";
 import { stageTried, stageDone, sortRanking } from "../game/progress.js";
 import { back } from "../router.js";
+import { playRight, playSoft, playDone } from "../sound.js";
 
 // 지금 하는 한 판(새로고침하면 사라짐 — 점수는 남지 않고 푼 문제 기록만 남는다)
 let current = null;
 
 // (11/28) 답을 고르면 짧게 진동(지원하는 폰만). 맞으면 한 번, 아니면 부드럽게 두 번 — 소리·색 판정과 같은 수준의 알림일 뿐 점수는 아님
-const haptic = (right) => { try { navigator.vibrate && navigator.vibrate(right ? 18 : [10, 40, 10]); } catch { /* 무시 */ } };
+const haptic = (right) => { try { navigator.vibrate && navigator.vibrate(right ? 18 : [10, 40, 10]); } catch { /* 무시 */ } right ? playRight() : playSoft(); };
 
 // 문제 하나: 그 단어 + 나머지에서 무작위 3개, 보기 순서도 무작위
 export function makeQuestion(word, all, rnd = Math.random) {
@@ -176,6 +177,7 @@ function renderQuestion(el, round) {
   function next() { round.index++; rerender(el); }
   function finish() {
     round.done = true;
+    playDone();
     if (round.review) { rerender(el); return; }   // 다시 풀기 판은 랭킹·최고 점수·판 수에 안 넣음
     const prevBest = getState().best[round.stage];
     round.isBest = round.score > 0 && (prevBest === undefined || round.score > prevBest);
@@ -249,6 +251,7 @@ function renderChallenge(el, round) {
 
   function finish() {
     round.done = true;
+    playDone();
     const prevBest = getState().best[round.stage];
     round.items = round.items.filter((x) => x.chosen !== null);   // 안 푼 마지막 문제는 뺌
     round.isBest = round.score > 0 && (prevBest === undefined || round.score > prevBest);

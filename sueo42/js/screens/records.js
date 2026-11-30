@@ -3,6 +3,7 @@ import { h, localDate } from "../util.js";
 import { t, btn, BADGE_COPY, fill } from "../copy.js";
 import { header, button, go, levelBar, confirmModal, toast, icon } from "../ui.js";
 import { getState, clearAll } from "../store.js";
+import { soundOn, setSound } from "../sound.js";
 import { allWords, stageNumbers } from "../data/words.js";
 import { levelInfo, streak, last7, triedCount, totals, stageTried, stageDone, BADGES, badgeProgress, goalDays, sentencesDone, finalsDone } from "../game/progress.js";
 
@@ -49,6 +50,8 @@ export function renderRecords(el) {
 
     h("div", { class: "btn-col" },
       button(btn("Q-03"), () => go("/ranking"), { kind: "secondary" })),
+
+    soundRow(),
 
     h("p", { class: "muted small" }, t("R-11")),
 
@@ -108,4 +111,12 @@ function aiCheckCard(s, words) {
     top.length ? h("h3", { class: "ai-check-sub" }, t("R-21")) : null,
     top.length ? h("ul", { class: "ai-pairs" }, top.map((p) => h("li", {}, t("R-22", { ai: name(p.ai), me: name(p.me), k: p.k })))) : null,
     h("p", { class: "muted small" }, t("R-23")));
+}
+
+// (11/28) 효과음 켜기/끄기(기본 꺼짐, 이 기기 브라우저에만 저장)
+function soundRow() {
+  const label = () => (soundOn() ? t("R-27") : t("R-28"));
+  const sw = h("button", { class: "btn btn-secondary btn-chip sound-switch", type: "button", "aria-pressed": String(soundOn()) }, label());
+  sw.addEventListener("click", () => { setSound(!soundOn()); sw.textContent = label(); sw.setAttribute("aria-pressed", String(soundOn())); });
+  return h("div", { class: "card row-between sound-row" }, h("strong", {}, t("R-26")), sw);
 }
