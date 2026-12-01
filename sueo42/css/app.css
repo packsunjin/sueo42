@@ -1008,6 +1008,24 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 .search .word-list li + li, .search-results .word-list li + li, .word-list.loose li + li { border-top: 0; }
 .chip.on { background: var(--lime); color: var(--g-900); border-color: transparent; }
 
+/* 12/01 스크롤 없애기(사장 지시): 결과·단어 상세·연습 화면을 한 화면에 */
+.lab-result .rank-line { margin: 0 0 4px; font-size: 16px; line-height: 1.35; }
+.lab-result .rank-switch { gap: 8px; margin: 2px 0 8px; }
+.lab-result .rank-switch .chip { height: 52px; font-size: 21px; }
+.lab-result .pane-label { margin: 8px 0 4px; }
+.lab-result .ask-line { margin: 6px 0 6px; }
+.lab-result .choice-row { margin-top: 6px; }
+.detail .video-box { height: 19svh; }
+.detail .stage-tag { margin-bottom: 4px; }
+#app:has(.detail) { padding-bottom: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom)); }
+.detail .screen-head { margin-bottom: 6px; }
+.detail .facts-card { margin: 8px 0; }
+.detail .bottom-actions { margin-top: 8px; }
+@media (max-height: 640px) { .detail .stage-tag { display: none; } .detail .video-box { height: 15svh; } .detail .video-tools { margin: 2px 0; } .detail .source { font-size: 11px; margin: 2px 0; } .detail .btn { min-height: 44px; } }
+.lab-practice .info-line { margin: 2px 0; padding: 4px 10px; }
+.lab-practice .practice-tools { margin-top: 6px; }
+.sticky-actions { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); margin-top: 6px; }
+
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,
 .video-box, .lab-banner, .streak-tile, .challenge-card, .celebrate-panel, .stage-card, .badge, .word-card, .chip, .btn-secondary, .btn-chip, .btn-back,
