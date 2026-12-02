@@ -28,7 +28,7 @@ export function renderHome(el) {
     if (sen && !(s.sentences && s.sentences[sen.id])) { nextFinal = n; break; }
   }
 
-  el.append(h("section", { class: "home" },
+  const home = h("section", { class: "home" },
     goalCard(dailyPoints(s, today), lit, d),
 
     h("div", { class: "lab-banner" },
@@ -72,7 +72,29 @@ export function renderHome(el) {
         h("strong", {}, t("C-03")), h("span", { class: "muted" }, t("H-08"))),
       h("button", { class: "card card-small", onclick: () => go("/quiz") },
         h("span", { class: "card-icon" }, icon("quiz")),
-        h("strong", {}, t("C-04")), h("span", { class: "muted" }, t("H-09"))))));
+        h("strong", {}, t("C-04")), h("span", { class: "muted" }, t("H-09")))));
+  el.append(home);
+  pathFollow(home);
+}
+
+// (12/02 사장: 듀오링고 길 화면처럼) 열자마자 '여기서부터' 자리가 화면 가운데로 오고, 그 자리가 화면 밖으로 나가면
+// 위·아래 화살표가 붙은 [여기서부터] 알약이 떠서 누르면 돌아간다. 단계 머리글은 길을 내려가는 동안 위에 붙어 있다(CSS sticky)
+function pathFollow(home) {
+  const target = home.querySelector(".wp-step.has-bubble .wp-node");
+  if (!target) return;
+  const jump = h("button", { class: "path-jump", type: "button", hidden: true,
+    onclick: () => target.scrollIntoView({ block: "center", behavior: "smooth" }) });
+  const arrow = h("span", { "aria-hidden": "true" }, "↓");
+  jump.append(arrow, t("H-06"));
+  home.append(jump);
+  setTimeout(() => target.scrollIntoView({ block: "center" }), 60);
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(([e]) => {
+    if (!document.body.contains(home)) { io.disconnect(); return; }
+    jump.hidden = e.isIntersecting;
+    arrow.textContent = e.boundingClientRect.top < 0 ? "↑" : "↓";
+  }, { threshold: 0.4 });
+  setTimeout(() => io.observe(target), 200);   // 처음 자동으로 가운데로 옮기는 동안 잠깐 뜨지 않게
 }
 
 // (11/19) 오늘의 목표 카드: 고리(오늘 한 만큼) + 목표 숫자 + 연속 학습 한 줄. 맞고 틀림은 안 봄(뜻 맞히기 1문제 1, 직접 해보기 1번 2)

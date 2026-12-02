@@ -1026,6 +1026,14 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 .lab-practice .practice-tools { margin-top: 6px; }
 .sticky-actions { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); margin-top: 6px; }
 
+/* 12/02 듀오링고 길 화면처럼: 단계 머리글이 내려가는 동안 위에 붙고, 길 위치 알약이 따라다님 */
+.home .unit-banner { position: sticky; top: var(--status-h); z-index: 6; background: var(--scene); margin: 0 -16px; padding: 8px 16px 10px; }
+.path-jump { position: fixed; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom));
+  height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--lime); color: var(--g-900); font-weight: 900; font-size: 15px;
+  display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 5px 0 rgba(0, 0, 0, .25); cursor: pointer; }
+.path-jump:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.path-jump span { font-size: 18px; line-height: 1; }
+
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,
 .video-box, .lab-banner, .streak-tile, .challenge-card, .celebrate-panel, .stage-card, .badge, .word-card, .chip, .btn-secondary, .btn-chip, .btn-back,
@@ -1038,3 +1046,4 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 .stage-badge.big { color: #fff; }
 p.stage-tag { color: var(--g-700); }
 .chip-stat.streak:not(.lit) svg { color: #fff; stroke: #fff; }
+body:has(.home)::before { display: none; }
