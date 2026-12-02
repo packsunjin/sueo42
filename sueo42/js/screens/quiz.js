@@ -1,7 +1,7 @@
 // [뜻 맞히기] S4 단계 고르기, S5·S5' 문제(2×2 보기)·아래에서 올라오는 결과 판(정답 초록 / 아니면 회색, 정답 옆 사전 근거·출처), S6 한 판 결과, S7 별명 창, S8 랭킹.
 // 점수·정답·랭킹은 이 기능에만 있다. 한 판 중에는 탭 바를 숨긴다(main.js HIDE_TABBAR).
 import { h, shuffle, sample, charLen } from "../util.js";
-import { t, btn, COPY } from "../copy.js";
+import { t, btn, COPY, stageName } from "../copy.js";
 import { header, button, dictVideo, sourceLine, dictLink, go, openModal, confirmModal, icon, signThumb, holdCelebrations } from "../ui.js";
 import { CONFIG } from "../../config.js";
 import { allWords, wordsOfStage, stageNumbers } from "../data/words.js";
@@ -81,7 +81,7 @@ export function renderQuizHome(el) {
         h("span", { class: "stage-badge big", "aria-hidden": "true" }, String(n)),
         h("span", { class: "stage-body" },
           h("span", { class: "row-between" },
-            h("strong", {}, t("C-14", { n })),
+            h("strong", {}, stageName(n)),
             stageDone(s, words, n) ? h("span", { class: "tag-done" }, t("C-15", { k: 6 })) : null),
           h("span", { class: "stage-words" }, ws.map((w) => w.name).join(" · ")),
           h("span", { class: "thumb-strip", "aria-hidden": "true" }, ws.map((w) => signThumb(w))),

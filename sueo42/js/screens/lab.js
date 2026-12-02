@@ -1,7 +1,7 @@
 // [직접 해보기 S10~S15] 카메라 안내(처음 한 번) → 연습(사전 영상 + 내 카메라, 3·2·1 뒤 손 좌표 기록) → 분석 중 → 결과(AI 추정 순위 ①② + 사전 영상 ⇄ 내 손 좌표 나란히, 사용자가 고름) → 42개 목록 고르기 → 기록됨.
 // 점수·확률·%·맞음/틀림은 쓰지 않는다. 카메라는 [다음 단어]로 이어 가는 동안 끄지 않고, 직접 해보기 밖으로 나가면 끈다.
 import { h } from "../util.js";
-import { t, btn } from "../copy.js";
+import { t, btn, stageLabel } from "../copy.js";
 import { CONFIG, isTrialModel } from "../../config.js";
 import { header, button, dictVideo, errorBox, spinner, trialTag, levelBar, openModal, confirmModal, go, icon } from "../ui.js";
 import { setLeaveGuard } from "../router.js";
@@ -804,7 +804,7 @@ function openPicker(onPick) {
       const ws = wordsOfStage(n).filter((w) => matchWord(w, q));
       if (!ws.length) return null;
       return h("div", { class: "picker-stage" },
-        h("h4", {}, t("C-14", { n })),
+        h("h4", {}, stageLabel(n)),
         h("ul", { class: "word-list" }, ws.map((w) => h("li", {},
           h("button", { class: "word-row", onclick: () => { m.close(); if (onPick) { onPick(w); return; } recordLabChoice(w.no, ctx.ranked && wordByName(ctx.ranked.names[0])?.no); showSaved(w); } },
             h("span", { class: "word-name" }, w.name))))));

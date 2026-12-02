@@ -1,6 +1,6 @@
 // [S9 직접 해보기: 단어 고르기] 단계 1~7 접는 목록(이어서 할 단계 또는 ?stage=n 이 펼쳐짐), 단어를 누르면 #/lab/word/번호 로. 연습 화면(S10~S15)은 lab.js.
 import { h } from "../util.js";
-import { t, btn } from "../copy.js";
+import { t, btn, stageLabel } from "../copy.js";
 import { header, trialTag, go, signThumb, icon } from "../ui.js";
 import { SENTENCES, CHANCE_PER_WORD } from "../data/sentences.js";
 import { isTrialModel } from "../../config.js";
@@ -24,7 +24,7 @@ export function renderLabPick(el, { query = {} } = {}) {
       h("span", { class: "sentence-entry-go", "aria-hidden": "true" }, "›")),
     stageNumbers().map((n) => h("details", { class: "card stage-fold", "data-stage": n, open: n === open },
       h("summary", { class: "row-between" },
-        h("strong", {}, t("C-14", { n })),
+        h("strong", {}, stageLabel(n)),
         stageDone(s, words, n) ? h("span", { class: "tag-done" }, t("C-15", { k: 6 }))
           : h("span", { class: "muted small" }, t("C-15", { k: stageTried(s, words, n) }))),
       h("div", { class: "word-grid" }, wordsOfStage(n).map((w) =>

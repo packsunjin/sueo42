@@ -4,7 +4,7 @@
 // 단어 6개 다음 길 끝에 '마무리 문장'(그 단계 단어로 만든 문장 → 문장 만들기, 11/27).
 // 잠금 없음. 상태는 참여(해 본 단어)만 본다. 사전 그림은 국립국어원 한국수어사전 것을 그대로 쓰고 출처 줄(C-19)을 붙인다.
 import { h, localDate } from "../util.js";
-import { t, btn } from "../copy.js";
+import { t, btn, stageName, stageTier, stageLabel } from "../copy.js";
 import { button, go, trialTag, openModal, icon, signThumb } from "../ui.js";
 import { getState } from "../store.js";
 import { allWords, wordsOfStage, stageNumbers } from "../data/words.js";
@@ -45,8 +45,8 @@ export function renderHome(el) {
       return h("section", { class: "unit", "data-stage": n },
         h("header", { class: "unit-banner" },
           h("div", { class: "unit-text" },
-            h("span", { class: "unit-label" }, t("C-14", { n })),
-            h("strong", { class: "unit-title" }, ws.slice(0, 3).map((w) => w.name).join(" · ") + (ws.length > 3 ? " …" : "")),
+            h("span", { class: "unit-label" }, t("C-20", { "등급": stageTier(n), n })),
+            h("strong", { class: "unit-title" }, stageName(n)),
             h("span", { class: "unit-progress" }, t("C-15", { k }))),
           button(t("C-04"), () => startQuiz(n), { kind: "light", cls: "unit-btn" })),
         h("ol", { class: "word-path" }, ws.map((w, i) => {
@@ -141,7 +141,7 @@ function openWordSheet(w) {
     h("div", { class: "ws-head" },
       signThumb(w, "ws-img"),
       h("div", {},
-        h("span", { class: "unit-label" }, t("C-14", { n: w.stage })),
+        h("span", { class: "unit-label" }, stageLabel(w.stage)),
         h("h2", {}, w.name),
         isTried(s, w.no) ? h("span", { class: "tag-done" }, t("C-16")) : null)),
     h("p", { class: "source" }, t("C-19")),

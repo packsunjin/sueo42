@@ -1,6 +1,6 @@
 // [S16 내 기록 · S18 기록 지우기] 레벨(큰 숫자 + 두꺼운 막대)·연속 학습(주황 타일, 최근 7일 동그라미)·해 본 단어·단계별 진행·배지 8개 메달(참여 기준)과 랭킹 바로가기, 기록 지우기 창.
 import { h, localDate } from "../util.js";
-import { t, btn, BADGE_COPY, fill } from "../copy.js";
+import { t, btn, BADGE_COPY, fill, stageName } from "../copy.js";
 import { header, button, go, levelBar, confirmModal, toast, icon } from "../ui.js";
 import { getState, clearAll } from "../store.js";
 import { soundOn, setSound } from "../sound.js";
@@ -37,7 +37,7 @@ export function renderRecords(el) {
         return h("li", { "data-stage": n },
           h("button", { onclick: () => go(`/lab?stage=${n}`) },
             h("span", { class: "stage-badge", "aria-hidden": "true" }, String(n)),
-            h("span", { class: "sp-name" }, t("C-14", { n })),
+            h("span", { class: "sp-name" }, stageName(n)),
             h("span", { class: "mini-bar", "aria-hidden": "true" }, h("span", { style: { width: `${(k / 6) * 100}%` } })),
             stageDone(s, words, n) ? h("span", { class: "tag-done" }, t("C-15", { k: 6 })) : h("span", { class: "sp-count muted" }, t("C-15", { k }))));
       }))),

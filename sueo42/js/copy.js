@@ -16,6 +16,18 @@ export const COPY = {
   "C-12": "출처: 국립국어원 한국수어사전 「{사전 표제어}」 (일상생활 수어, 저작자표시-비영리-변경금지)",
   "C-13": "[사전에서 보기]",
   "C-14": "단계 {n}",
+  "C-20": "{등급} · 단계 {n}",
+  "C-21": "단계 {n} · {이름}",
+  "ST-1": "자주 쓰는 말",
+  "ST-2": "알고 할 수 있어요",
+  "ST-3": "마음 표현",
+  "ST-4": "길에서 찾기",
+  "ST-5": "시간과 때",
+  "ST-6": "날씨와 교통",
+  "ST-7": "가게·병원·학교",
+  "ST-T1": "기초",
+  "ST-T2": "기본",
+  "ST-T3": "심화",
   "C-15": "완료 {k}/6",
   "C-16": "완료",
   "C-17": "[느리게 보기]",
@@ -428,3 +440,8 @@ export function splitButton(id, vars = {}) {
   const m = s.match(/^(.*?)\s*·?\s*\[([^\]]+)\]\s*$/);
   return m ? { text: m[1].replace(/\s*·\s*$/, ""), button: m[2] } : { text: s, button: "" };
 }
+
+// (12/02 사장: 단계를 단어 나열 대신 이름으로) 단계 이름(ST-1~7)과 등급(1~2 기초, 3~5 기본, 6~7 심화 — 배우는 순서일 뿐 난이도 측정 아님)
+export const stageName = (n) => COPY[`ST-${n}`] || t("C-14", { n });
+export const stageTier = (n) => t(Number(n) <= 2 ? "ST-T1" : Number(n) <= 5 ? "ST-T2" : "ST-T3");
+export const stageLabel = (n) => t("C-21", { n, "이름": stageName(n) });
