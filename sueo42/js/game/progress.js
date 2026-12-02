@@ -221,7 +221,7 @@ export const RECORD = {
     if (!s.missed || typeof s.missed !== "object") s.missed = {};
     if (right) delete s.missed[String(no)]; else s.missed[String(no)] = 1;   // 틀린 단어 모음(뜻 맞히기 안에서만 씀)
   },
-  quizPractice: () => (s) => { s.quizRounds += 1; },            // (12/02) 섞어 풀기·틀린 단어 판 끝: 판 수만(최고 점수·랭킹 없음)
+  quizPractice: () => (s) => { s.quizRounds += 1; },            // (12/02) 설명 보고 맞히기·거꾸로 맞히기 판 끝: 판 수만(최고 점수·랭킹 없음)
   quizRound: (stage, score) => (s) => {                         // 한 판 끝
     s.quizRounds += 1;
     if (!(stage in s.best) || score > s.best[stage]) s.best[stage] = score;

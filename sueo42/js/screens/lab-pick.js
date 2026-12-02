@@ -9,32 +9,23 @@ import { isTrialModel } from "../../config.js";
 import { wordsOfStage, stageNumbers, matchWord } from "../data/words.js";
 import { getState } from "../store.js";
 import { isTried } from "../game/progress.js";
-import { HAND_CONNECTIONS } from "../ai/draw.js";
 
 export { renderLabWord, renderLabSentence, renderLabLive } from "./lab.js";
 
-// 'AI 눈으로 보기' 카드 그림: AI 가 손을 보는 점 21개와 잇는 선(손 좌표 그림, 수어 동작을 나타내는 것 아님)
-const HAND_PTS = [[50, 96], [36, 88], [26, 78], [19, 68], [13, 60], [40, 60], [38, 44], [37, 33], [36, 24], [50, 58], [50, 40], [50, 28], [50, 18],
-  [60, 60], [62, 44], [63, 34], [64, 26], [69, 65], [73, 54], [76, 46], [78, 39]];
-function handGraph() {
+// 'AI 눈으로 보기' 카드 그림: 카메라 틀 모서리 + 점 21개가 이어진 별자리(AI 가 점으로 본다는 뜻).
+// 손 모양은 그리지 않음(수어 동작으로 오해되지 않게, 카메라 안내 그림과 같은 원칙)
+function eyeGraph() {
   const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", "0 0 100 104");
-  svg.setAttribute("aria-hidden", "true");
-  for (const [a, b] of HAND_CONNECTIONS) {
-    const l = document.createElementNS(NS, "line");
-    l.setAttribute("x1", HAND_PTS[a][0]); l.setAttribute("y1", HAND_PTS[a][1]);
-    l.setAttribute("x2", HAND_PTS[b][0]); l.setAttribute("y2", HAND_PTS[b][1]);
-    l.setAttribute("class", "hg-line");
-    svg.append(l);
-  }
-  HAND_PTS.forEach(([x, y], i) => {
-    const c = document.createElementNS(NS, "circle");
-    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", i === 0 ? 3.6 : 2.8);
-    c.setAttribute("class", "hg-dot");
-    c.style.animationDelay = `${(i % 7) * 120}ms`;
-    svg.append(c);
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+  const svg = el("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
+  for (const d of ["M8 26V14a6 6 0 0 1 6-6h12", "M74 8h12a6 6 0 0 1 6 6v12", "M92 74v12a6 6 0 0 1-6 6H74", "M26 92H14a6 6 0 0 1-6-6V74"]) svg.append(el("path", { d, class: "hg-frame" }));
+  const pts = Array.from({ length: 21 }, (_, i) => {   // 바깥에서 안으로 도는 나선 위 점 21개
+    const a = i * 0.72, r = 34 - i * 1.25;
+    return [50 + Math.cos(a) * r, 52 + Math.sin(a) * r * 0.92];
   });
+  pts.slice(1).forEach((p, i) => svg.append(el("line", { x1: pts[i][0].toFixed(1), y1: pts[i][1].toFixed(1), x2: p[0].toFixed(1), y2: p[1].toFixed(1), class: "hg-line" })));
+  pts.forEach(([x, y], i) => { const c = el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: i === 20 ? 4 : 2.6, class: "hg-dot" }); c.style.animationDelay = `${i * 90}ms`; svg.append(c); });
+  svg.append(el("rect", { x: 12, y: 18, width: 76, height: 3, rx: 1.5, class: "hg-scan" }));
   return svg;
 }
 
@@ -48,7 +39,7 @@ export function renderLabPick(el, { query = {} } = {}) {
     header(t("L-01")),
     isTrialModel() ? h("p", { class: "trial-line" }, trialTag(), " ", h("span", { class: "muted small" }, t("L-04"))) : null,
     h("button", { class: "live-card", type: "button", onclick: () => go("/lab/live") },
-      h("span", { class: "live-art" }, handGraph()),
+      h("span", { class: "live-art" }, eyeGraph()),
       h("span", { class: "live-text" },
         h("strong", { class: "live-title" }, t("L-70")),
         h("span", { class: "live-sub" }, t("L-71")))),

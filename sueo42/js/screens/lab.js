@@ -183,7 +183,7 @@ function showLive() {
   initCamera();
   const c = ctx;
   const tick = async () => {
-    if (ctx !== c || c.mode !== "practice" || !c.ready || c.liveBusy || document.hidden) return;
+    if (ctx !== c || c.mode !== "practice" || !c.ready || c.liveBusy || document.hidden || landscape()) return;
     const preps = makePreps(c.frames.slice(-LIVE_FRAMES)).filter((p) => !p.error);
     c.hint.hidden = preps.length > 0;
     if (!preps.length) return;

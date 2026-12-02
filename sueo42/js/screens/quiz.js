@@ -1,4 +1,4 @@
-// [뜻 맞히기] (12/02 탭 개편) 뜻 맞히기 탭 = 틀린 단어 다시 풀기·섞어 풀기 + 단계 타일, 챌린지 탭 = 60초 챌린지 + 랭킹.
+// [뜻 맞히기] (12/02 탭 개편) 뜻 맞히기 탭 = 설명 보고 맞히기·거꾸로 맞히기 + 틀린 단어 다시 풀기, 챌린지 탭 = 60초 챌린지 + 랭킹. 단계별 한 판은 홈 단계 머리글에서.
 // S5·S5' 문제(2×2 보기)·아래에서 올라오는 결과 판(정답 초록 / 아니면 회색, 정답 옆 사전 근거·출처), S6 한 판 결과, S7 별명 창, S8 랭킹.
 // 점수·정답·랭킹은 이 기능에만 있다. 한 판 중에는 탭 바를 숨긴다(main.js HIDE_TABBAR).
 import { h, shuffle, sample, charLen } from "../util.js";
@@ -65,9 +65,9 @@ export function startPractice(mode) {
   current = r;
   go(`/quiz/play/${mode}`);
 }
-// 결과 화면 [뒤로]·마지막 버튼이 어디로 가는지: 챌린지 → 챌린지 탭, 연습 → 뜻 맞히기 탭, 단계 → 뜻 맞히기 탭
+// 결과 화면 [뒤로]·마지막 버튼이 어디로 가는지: 챌린지 → 챌린지 탭, 게임·틀린 단어 → 뜻 맞히기 탭, 단계 → 홈(단계는 홈에 있음)
 const roundKind = (round) => (round.stage === CONFIG.CHALLENGE_STAGE ? "challenge" : PRACTICE_MODES.includes(round.stage) ? "practice" : "stage");
-const homeOf = (round) => (roundKind(round) === "challenge" ? "/challenge" : "/quiz");
+const homeOf = (round) => ({ challenge: "/challenge", practice: "/quiz", stage: "/home" })[roundKind(round)];
 
 export const correctCount = (round) => round.items.filter((q) => q.chosen === q.word.no).length;
 
@@ -234,7 +234,7 @@ function renderQuestion(el, round) {
     round.done = true;
     playDone();
     if (round.review) { rerender(el); return; }   // 다시 풀기 판은 랭킹·최고 점수·판 수에 안 넣음
-    if (round.practice) { recordQuizPractice(); rerender(el); return; }   // 연습 판: 판 수만(최고 점수·랭킹 없음)
+    if (round.practice) { if (round.stage !== "missed") recordQuizPractice(); rerender(el); return; }   // 게임 판: 판 수만(최고 점수·랭킹 없음). 틀린 단어 판은 판 수에도 안 넣음
     const prevBest = getState().best[round.stage];
     round.isBest = round.score > 0 && (prevBest === undefined || round.score > prevBest);
     recordQuizRound(round.stage, round.score);
@@ -401,7 +401,7 @@ function renderDescQuestion(el, round) {
     sourceSlot.replaceChildren(sourceLine(q.word, { link: false }));
     section.classList.add("answered");
     answerArea.replaceChildren(answerPanel(round, q, right, gained, total,
-      () => { round.index++; rerender(el); }, () => endPractice(el, round), dictVideo(q.word)));
+      () => { round.index++; rerender(el); }, () => endPractice(el, round), dictVideo(q.word, { source: h("span") })));
   }
   section.append(top.el,
     h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
@@ -462,8 +462,8 @@ function renderReverseQuestion(el, round) {
   section.append(top.el,
     h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
     h("h2", { class: "question" }, t("Q-65", { "단어": q.word.name })),
+    h("p", { class: "source rev-source" }, t("C-19")),   // 결과 판이 아래를 덮어도 보이게 영상 위에
     h("div", { class: "rev-grid" }, cards),
-    h("p", { class: "source" }, t("C-19")),
     answerArea);
   el.append(section);
 }
