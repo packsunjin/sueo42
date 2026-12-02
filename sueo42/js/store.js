@@ -51,6 +51,9 @@ export function normalize(raw) {
   if (isObj(raw.best)) {
     for (const [k, v] of Object.entries(raw.best)) if (isNoKey(k) && Number.isFinite(v) && v >= 0) s.best[k] = v;
   }
+  if (isObj(raw.missed)) {   // (12/02) 틀린 단어 모음: 단어 번호 열쇠·값 1만
+    for (const [k, v] of Object.entries(raw.missed)) if (isNoKey(k) && v === 1) s.missed[k] = 1;
+  }
   if (Array.isArray(raw.ranking)) s.ranking = sortRanking(raw.ranking.map(cleanRankRow).filter(Boolean));
   if (typeof raw.lastName === "string") s.lastName = [...raw.lastName].slice(0, CONFIG.NICKNAME_MAX).join("");
   s.cameraIntroSeen = raw.cameraIntroSeen === true;
@@ -114,7 +117,8 @@ function record(mutate, opts = {}) {
   return events;
 }
 
-export const recordQuizAnswer = (no) => record(RECORD.quizAnswer(no));
+export const recordQuizAnswer = (no, right) => record(RECORD.quizAnswer(no, right));
+export const recordQuizPractice = () => record(RECORD.quizPractice());
 export const recordQuizRound = (stage, score) => record(RECORD.quizRound(stage, score));
 // (11/25) aiNo: AI 가 ①로 본 단어. 사람이 고른 단어(no)와 함께 'AI 확인 기록'에 남긴다(사람이 AI 를 확인한 기록 — 사람 점수 아님)
 export const recordLabChoice = (no, aiNo) => {

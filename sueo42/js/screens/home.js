@@ -45,9 +45,9 @@ export function renderHome(el) {
       return h("section", { class: "unit", "data-stage": n },
         h("header", { class: "unit-banner" },
           h("div", { class: "unit-text" },
-            h("span", { class: "unit-label" }, t("C-20", { "등급": stageTier(n), n })),
-            h("strong", { class: "unit-title" }, stageName(n)),
-            h("span", { class: "unit-progress" }, t("C-15", { k }))),
+            h("span", { class: "unit-label" }, stageTier(n)),
+            h("strong", { class: "unit-title" }, t("C-14", { n })),
+            h("span", { class: "unit-progress" }, stageName(n), " · ", t("C-15", { k }))),
           button(t("C-04"), () => startQuiz(n), { kind: "light", cls: "unit-btn" })),
         h("ol", { class: "word-path" }, ws.map((w, i) => {
           const tried = isTried(s, w.no);

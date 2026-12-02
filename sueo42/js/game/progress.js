@@ -44,6 +44,7 @@ export function emptyState() {
     sentences: {},      // (11/27) 끝까지 만든 문장 { 문장 id: 처음 끝낸 날 } — 참여 기록(맞고 틀림 아님)
     aiChecks: [],       // (11/25) 직접 해보기에서 사람이 AI 추정을 확인한 기록 [{ ai: AI ①번 단어 번호, me: 사람이 고른 단어 번호 }] 최근 200개
     daily: {},          // (11/19) { YYYY-MM-DD: 그날 레벨 점수 } — 오늘의 목표
+    missed: {},         // (12/02) 뜻 맞히기에서 고른 답이 정답과 달랐던 단어 { 번호: 1 } — 다시 맞히면 빠짐. 뜻 맞히기 '틀린 단어 다시 풀기'에만 씀(레벨·배지·목표에는 안 씀)
   };
 }
 
@@ -214,7 +215,13 @@ const bump = (state, no, key) => {
   state.words[k] = c;
 };
 export const RECORD = {
-  quizAnswer: (no) => (s) => bump(s, no, "quiz"),               // 보기 하나 고름(정답이든 아니든)
+  quizAnswer: (no, right) => (s) => {                            // 보기 하나 고름(정답이든 아니든 quiz +1)
+    bump(s, no, "quiz");
+    if (right === undefined) return;
+    if (!s.missed || typeof s.missed !== "object") s.missed = {};
+    if (right) delete s.missed[String(no)]; else s.missed[String(no)] = 1;   // 틀린 단어 모음(뜻 맞히기 안에서만 씀)
+  },
+  quizPractice: () => (s) => { s.quizRounds += 1; },            // (12/02) 섞어 풀기·틀린 단어 판 끝: 판 수만(최고 점수·랭킹 없음)
   quizRound: (stage, score) => (s) => {                         // 한 판 끝
     s.quizRounds += 1;
     if (!(stage in s.best) || score > s.best[stage]) s.best[stage] = score;
@@ -224,6 +231,11 @@ export const RECORD = {
 };
 
 // 랭킹: 점수 높은 순, 동점은 먼저 올린 것(at 작은 것) 위, 상위 N개
+// (12/02) 60초 챌린지 점수와 단계 한 판 점수는 따로 상위 N개씩 남긴다(챌린지는 문제 수 제한이 없어 점수가 커서, 한 줄로 자르면 단계 기록이 밀려남)
 export function sortRanking(list) {
-  return list.slice().sort((a, b) => b.score - a.score || a.at - b.at).slice(0, CONFIG.RANKING_SIZE);
+  const by = (a, b) => b.score - a.score || a.at - b.at;
+  const isCh = (r) => r.stage === CONFIG.CHALLENGE_STAGE;
+  const ch = list.filter(isCh).sort(by).slice(0, CONFIG.RANKING_SIZE);
+  const st = list.filter((r) => !isCh(r)).sort(by).slice(0, CONFIG.RANKING_SIZE);
+  return [...st, ...ch].sort(by);
 }

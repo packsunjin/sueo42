@@ -49,7 +49,7 @@ export function renderRecords(el) {
     aiCheckCard(s, words),
 
     h("div", { class: "btn-col" },
-      button(btn("Q-03"), () => go("/ranking"), { kind: "secondary" })),
+      button(btn("Q-03"), () => go("/challenge"), { kind: "secondary" })),
 
     soundRow(),
 

@@ -282,6 +282,56 @@ await check("MODEL_URL 비었음 → 시험용 순위: 서로 다른 2개, 42개
   } finally { CONFIG.MODEL_URL = saved; }
 });
 
+// ── 7. (12/02) 틀린 단어 모음·연습 판·랭킹 따로 자르기 ──
+await check("틀린 단어 모음: 틀리면 들어가고 맞히면 빠짐, 엉뚱한 값은 버림, 레벨·배지·목표에는 영향 없음", () => {
+  globalThis.localStorage = new FakeStorage();
+  S.initStore();
+  S.setEventSink(() => {});
+  S.recordQuizAnswer(3, false);
+  S.recordQuizAnswer(5, false);
+  assert.deepEqual(Object.keys(S.getState().missed).sort(), ["3", "5"]);
+  S.recordQuizAnswer(3, true);
+  assert.deepEqual(Object.keys(S.getState().missed), ["5"]);
+  // 맞음/틀림과 상관없이 같은 참여 기록(레벨 점수·오늘 목표)
+  const a = P.emptyState(), b = P.emptyState();
+  P.applyRecord(a, words, today, P.RECORD.quizAnswer(1, true));
+  P.applyRecord(b, words, today, P.RECORD.quizAnswer(1, false));
+  assert.equal(P.levelScore(a), P.levelScore(b));
+  assert.equal(P.dailyPoints(a, today), P.dailyPoints(b, today));
+  assert.deepEqual(a.badges, b.badges);
+  // 저장값 검사
+  const KEY = CONFIG.STORAGE_KEY;
+  globalThis.localStorage = new FakeStorage({ [KEY]: JSON.stringify({ version: 1, missed: { "7": 1, "__proto__": 1, "x": 1, "8": 2, "9": "1" } }) });
+  S.initStore();
+  assert.deepEqual(S.getState().missed, { "7": 1 });
+  S.clearAll();
+  assert.deepEqual(S.getState().missed, {});
+});
+
+await check("연습 판: 모드별 문제 단어, 단어가 없으면 빈 판, 해 본 단어만·틀린 단어만", () => {
+  const s = P.emptyState();
+  assert.equal(Q.newPractice("missed", words, Math.random, s).items.length, 0);
+  assert.equal(Q.newPractice("tried", words, Math.random, s).items.length, 0);
+  assert.equal(Q.newPractice("all", words, Math.random, s).items.length, CONFIG.PRACTICE_ALL_QUESTIONS);
+  s.words = { "2": { quiz: 1, lab: 0 }, "4": { quiz: 0, lab: 1 } };
+  s.missed = { "9": 1 };
+  const tr = Q.newPractice("tried", words, Math.random, s);
+  assert.deepEqual(tr.items.map((q) => q.word.no).sort((x, y) => x - y), [2, 4]);
+  assert.ok(tr.practice && tr.stage === "tried");
+  const ms = Q.newPractice("missed", words, Math.random, s);
+  assert.deepEqual(ms.items.map((q) => q.word.no), [9]);
+  for (const q of ms.items) assert.equal(q.options.length, CONFIG.QUIZ_OPTIONS);
+});
+
+await check("랭킹: 60초 챌린지와 단계 한 판은 따로 상위 N개씩 남음(챌린지 점수가 단계 기록을 밀어내지 않음)", () => {
+  const rows = [];
+  for (let i = 0; i < 15; i++) rows.push({ name: "c" + i, score: 500 + i, stage: CONFIG.CHALLENGE_STAGE, date: "", at: i });
+  for (let i = 0; i < 3; i++) rows.push({ name: "s" + i, score: 20 + i, stage: 1, date: "", at: 100 + i });
+  const r = P.sortRanking(rows);
+  assert.equal(r.filter((x) => x.stage === CONFIG.CHALLENGE_STAGE).length, CONFIG.RANKING_SIZE);
+  assert.equal(r.filter((x) => x.stage === 1).length, 3);
+});
+
 // ── 6. 문구 ──
 await check("문구 표: 직접 해보기(L-) 문구에 점수·확률·%·맞음/틀림 없음", () => {
   for (const [k, v] of Object.entries(COPY)) {
