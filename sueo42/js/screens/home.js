@@ -47,7 +47,7 @@ export function renderHome(el) {
           h("div", { class: "unit-text" },
             h("span", { class: "unit-label" }, t("C-14", { n })),
             h("strong", { class: "unit-title" }, ws.slice(0, 3).map((w) => w.name).join(" · ") + (ws.length > 3 ? " …" : "")),
-            h("span", { class: "unit-progress" }, done ? t("C-16") : t("C-15", { k }))),
+            h("span", { class: "unit-progress" }, t("C-15", { k }))),
           button(t("C-04"), () => startQuiz(n), { kind: "light", cls: "unit-btn" })),
         h("ol", { class: "word-path" }, ws.map((w, i) => {
           const tried = isTried(s, w.no);

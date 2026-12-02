@@ -82,7 +82,7 @@ export function renderQuizHome(el) {
         h("span", { class: "stage-body" },
           h("span", { class: "row-between" },
             h("strong", {}, t("C-14", { n })),
-            stageDone(s, words, n) ? h("span", { class: "tag-done" }, t("C-16")) : null),
+            stageDone(s, words, n) ? h("span", { class: "tag-done" }, t("C-15", { k: 6 })) : null),
           h("span", { class: "stage-words" }, ws.map((w) => w.name).join(" · ")),
           h("span", { class: "thumb-strip", "aria-hidden": "true" }, ws.map((w) => signThumb(w))),
           h("span", { class: "mini-bar", "aria-hidden": "true" }, h("span", { style: { width: `${(k / 6) * 100}%` } })),
