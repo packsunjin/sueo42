@@ -1034,6 +1034,15 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 .path-jump:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
 .path-jump span { font-size: 18px; line-height: 1; }
 
+/* 12/02 듀오링고처럼 단계마다 다른 색(머리글 글자·버튼, 해 본 단어 고리). 색은 단계 구분용이고 맞고 틀림과 무관 */
+.unit { --u: #a6e35a; }
+.unit[data-stage="2"] { --u: #ffd84d; } .unit[data-stage="3"] { --u: #9ad8ff; } .unit[data-stage="4"] { --u: #ffb5a3; }
+.unit[data-stage="5"] { --u: #cdb8ff; } .unit[data-stage="6"] { --u: #6fe0c5; } .unit[data-stage="7"] { --u: #ffa6d0; }
+.home .unit-label { color: var(--u); }
+.home .unit-banner .btn-light { background: var(--u); border-color: var(--u); border-bottom-color: rgba(0, 0, 0, .25); }
+.home .wp-node.done { box-shadow: 0 6px 0 rgba(0, 0, 0, .25), 0 0 0 5px var(--u); }
+.home .wp-check { background: var(--u); }
+
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,
 .video-box, .lab-banner, .streak-tile, .challenge-card, .celebrate-panel, .stage-card, .badge, .word-card, .chip, .btn-secondary, .btn-chip, .btn-back,
