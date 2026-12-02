@@ -176,12 +176,14 @@ const trialBlock = (withLine) => isTrialModel()
 // ── S10 카메라 안내(처음 한 번) ──
 function showIntro() {
   const errSlot = h("div");
+  const fig = poseFigure();
   const onBtn = button(btn("L-08"), async () => {
     onBtn.disabled = true;
     errSlot.replaceChildren(spinner());
     const err = await startCamera(camVideo);
     onBtn.disabled = false;
     if (err) {
+      fig.setAttribute("hidden", "");   // (12/02) 오류 안내와 [다시 시도]·[내 영상 파일로 해보기]가 탭 바에 가리지 않게 그림을 접음
       errSlot.replaceChildren(errorBox(err, { [btn("C-11")]: () => onBtn.click() }),
         h("p", { class: "file-line" }, h("button", { class: "link-btn", type: "button", onclick: pickFile }, btn("L-49"))));
       return;
@@ -193,8 +195,8 @@ function showIntro() {
     header(t("L-05"), { onBack: () => go("/lab") }),
     h("p", {}, t("L-06")),
     h("p", {}, t("L-07")),
-    poseFigure(),
     errSlot,
+    fig,
     h("div", { class: "bottom-actions" }, onBtn),
   ], { tabbar: true });
 }
