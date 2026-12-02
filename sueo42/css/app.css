@@ -1,5 +1,6 @@
 /* 수어42 화면 스타일(모바일 세로 우선, 320~520px)
-   (11/28 사장 선택: 디자인 A "풀컬러 초록 장면", 캐릭터 없음) 화면 바탕이 초록(--scene)이고 그 위 글자는 밝게(--c-head·--c-text·--c-muted),
+   (11/28 사장 선택: 디자인 A "풀컬러 초록 장면", 캐릭터 없음 → 12/02 사장 "배경 연하게": 바탕을 연한 초록으로, 글자는 진하게. 맨 아래 '연한 배경 + 정리' 블록이 토큰을 정함)
+   화면 바탕(--scene) 위 글자는 --c-head·--c-text·--c-muted,
    장면 위에 놓인 흰 덩어리(카드·창·답 판 등, 맨 아래 '면' 규칙)는 안의 글자 토큰을 어둡게 되돌린다.
    - 모양: 알약 버튼(주 버튼 연두, 아래 납작한 그림자), 떠 있는 흰 알약 탭 바, 뜻 맞히기 보기 4색 알약, 단계 길(흰 동그라미)
    - 직접 해보기 결과는 판정처럼 보이지 않게 버튼 3개 같은 모양, 정답/오답 색 없음. 뜻 맞히기도 틀린 보기를 빨갛게 하지 않음(정답은 흰 알약+체크, 나머지 흐리게)
@@ -1158,9 +1159,60 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
   .live-panel { padding: 10px 12px; } .live-rank { min-height: 34px; font-size: 15px; } .live-label { margin-bottom: 6px; }
 }
 
+/* ── 12/02 연한 배경 + 정리(사장: "배경 연하게", "한 박스 안에 들어가서 정렬… 깔끔하게") ──
+   바탕은 연한 초록, 글자는 진하게. 바탕 위에 바로 떠 있던 것(오늘의 목표·단계 머리글·레벨·틀린 단어 줄·자유 연습)을 상자에 넣어
+   왼쪽 줄·간격(14px)·모서리(24px)를 맞춘다. 단계 머리글은 그 단계 색 상자(듀오링고처럼 길 위에 붙음) */
+:root { --scene: #eaf7ef; --scene-2: #d6f0e0; --scene-3: #cdeedb;
+  --c-head: #0f3d2b; --c-text: #1e2b25; --c-muted: #56685f; --c-link: #17804f; }
+.brand { color: var(--g-900); }
+.chip-stat, .chip-stat.level { background: #fff; color: var(--g-900); box-shadow: 0 3px 0 rgba(15, 61, 43, .12); }
+.chip-stat.streak:not(.lit) { color: var(--g-900); }
+.chip-stat.streak:not(.lit) svg { color: var(--g-700); stroke: var(--g-700); }
+.status-search { background: #fff; color: var(--g-900); box-shadow: 0 3px 0 rgba(15, 61, 43, .12); }
+.status-search.on { background: var(--lime); }
+.quiz-top .bar { background: #fff; box-shadow: inset 0 0 0 2px #d5eadc; }
+.lab-result .rank-line { color: var(--c-head); }
+
+/* 오늘의 목표: 흰 상자 */
+.goal-card, .goal-card.done { background: #fff; border: 0; border-radius: 24px; padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--block); }
+.goal-card.done { background: #fff8db; }
+.goal-ring .ring-bg { stroke: #e3f0e8; } .goal-ring .ring-fg { stroke: var(--g-500); } .goal-card.done .ring-fg { stroke: #f0b400; }
+.goal-ring-icon, .goal-card.done .goal-ring-icon { color: var(--g-600); }
+.goal-num, .goal-card.done .goal-num { color: var(--g-600); }
+.goal-streak.lit, .goal-streak.lit svg { color: #c2410c; }
+
+/* 단계 머리글: 그 단계 색 상자(길을 내려가는 동안 위에 붙음) */
+.home .unit-banner { position: sticky; top: calc(var(--status-h) + 6px); z-index: 6; margin: 6px 0 4px; padding: 12px 12px 12px 16px;
+  background: var(--u); color: var(--g-900); border-radius: 22px; box-shadow: 0 -10px 0 var(--scene), 0 5px 0 rgba(15, 61, 43, .16); }
+.home .unit-label { color: rgba(15, 61, 43, .72); font-weight: 800; }
+.home .unit-title { color: var(--g-900); font-size: 22px; }
+.home .unit-progress { color: rgba(15, 61, 43, .78); font-weight: 700; }
+.home .unit-banner .btn-light { background: #fff; color: var(--g-900); border-color: #fff; border-bottom-color: rgba(15, 61, 43, .18); }
+
+/* 내 기록 레벨: 흰 상자 */
+.level-card { background: #fff; border: 0; border-radius: 24px; padding: 18px; box-shadow: var(--block); }
+.level-card .level-num { color: var(--g-900); font-size: 44px; margin-bottom: 12px; }
+.level-card .bar { background: #e3f0e8; height: 16px; box-shadow: none; } .level-card .bar > span { background: var(--g-500); }
+.level-card .bar-label, .level-card .muted { color: var(--c-muted); }
+
+/* 틀린 단어 복습: 흰 상자 한 줄 */
+.review-row { background: #fff; border: 0; border-radius: 22px; color: var(--g-900); box-shadow: var(--block); padding: 14px 16px; }
+.review-icon { background: var(--g-100); color: var(--g-700); }
+
+/* 자유 연습 카드: 흰 상자 + 진초록 그림 칸 */
+.live-card { background: #fff; color: var(--g-900); min-height: 0; padding: 16px; }
+.live-card::after { display: none; }
+.live-art { width: 96px; height: 96px; border-radius: 22px; background: var(--g-900); padding: 10px; }
+.live-title { color: var(--g-900); font-size: 23px; }
+.live-sub { color: var(--c-muted); }
+
+/* 장면 도형은 더 옅게 */
+body::before { background: var(--scene-2); }
+body::after { background: var(--scene-3); }
+
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,
-.video-box, .lab-banner, .streak-tile, .challenge-card, .desc-card, .hub-list, .live-panel, .game-card, .celebrate-panel, .stage-card, .badge, .word-card, .chip, .btn-secondary, .btn-chip, .btn-back,
+.video-box, .lab-banner, .streak-tile, .challenge-card, .desc-card, .hub-list, .live-panel, .game-card, .goal-card, .level-card, .review-row, .live-card, .celebrate-panel, .stage-card, .badge, .word-card, .chip, .btn-secondary, .btn-chip, .btn-back,
 .saved-hero, .free-entry, .stage-sheet, .word-sheet {
   --c-head: var(--g-900); --c-text: var(--text); --c-muted: var(--muted); --c-link: var(--g-600); color: var(--c-text); }
 
@@ -1169,5 +1221,4 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 .pill-gold { color: var(--g-900); }
 .stage-badge.big { color: #fff; }
 p.stage-tag { color: var(--g-700); }
-.chip-stat.streak:not(.lit) svg { color: #fff; stroke: #fff; }
 body:has(.home)::before { display: none; }

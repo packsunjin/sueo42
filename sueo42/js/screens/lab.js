@@ -135,7 +135,7 @@ function useCamera() {
   showPractice();
 }
 
-// #/lab/live (12/02) AI 눈으로 보기 — 목표 단어 없음, 기록 없음
+// #/lab/live (12/02) 자유 연습 — 목표 단어 없음, 기록 없음
 export function renderLabLive(el) {
   clearTimeout(stopTimer);
   preload();
@@ -152,7 +152,7 @@ export function renderLabLive(el) {
   };
 }
 
-// ── (12/02) AI 눈으로 보기: 손을 비추면 AI 가 손을 점 21개로 보고(카메라 위에 그림), 1.2초마다 지금 비슷해 보이는 동작 ①②③(AI 추정)을 바꿔 보여 준다.
+// ── (12/02) 자유 연습: 손을 비추면 AI 가 손을 점 21개로 보고(카메라 위에 그림), 1.2초마다 지금 비슷해 보이는 동작 ①②③(AI 추정)을 바꿔 보여 준다.
 // 따라 할 단어가 없다(목표가 있으면 'AI 가 맞다고 해 주기' 놀이가 되어 AI 가 사람을 채점하는 꼴이 되므로). 순위 이름만, 크기·막대·숫자로 확신 정도를 나타내지 않는다.
 // 아무것도 기록하지 않는다(단어 기록·연속 학습·배지·AI 확인 기록 모두 안 바뀜). 손이 안 보이면 마지막 순위를 그대로 둔다
 const LIVE_EVERY_MS = 1200, LIVE_FRAMES = 75, LIVE_RANK = 3;
@@ -677,7 +677,7 @@ function startLoop() {
       const body = c.fixedBody || c.lastBody || null;
       c.frames.push({ width: camVideo.videoWidth, height: camVideo.videoHeight, hands, body });
       lastStored = now;
-    } else if (c.live && c.mode === "practice" && now - lastStored >= MIN_FRAME_MS) {   // (12/02) AI 눈으로 보기: 최근 손 좌표만 메모리에 잠깐(기록 안 함)
+    } else if (c.live && c.mode === "practice" && now - lastStored >= MIN_FRAME_MS) {   // (12/02) 자유 연습: 최근 손 좌표만 메모리에 잠깐(기록 안 함)
       c.frames.push({ width: camVideo.videoWidth, height: camVideo.videoHeight, hands, body: medianBody(c.bodyHist) });
       if (c.frames.length > LIVE_FRAMES * 2) c.frames.splice(0, c.frames.length - LIVE_FRAMES);
       lastStored = now;

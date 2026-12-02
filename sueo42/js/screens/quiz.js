@@ -1,4 +1,4 @@
-// [뜻 맞히기] (12/02 탭 개편) 뜻 맞히기 탭 = 설명 보고 맞히기·거꾸로 맞히기 + 틀린 단어 다시 풀기, 챌린지 탭 = 60초 챌린지 + 랭킹. 단계별 한 판은 홈 단계 머리글에서.
+// [뜻 맞히기] (12/02 탭 개편) 뜻 맞히기 탭 = 설명 퀴즈·영상 고르기 + 틀린 단어 다시 풀기, 챌린지 탭 = 60초 챌린지 + 랭킹. 단계별 한 판은 홈 단계 머리글에서.
 // S5·S5' 문제(2×2 보기)·아래에서 올라오는 결과 판(정답 초록 / 아니면 회색, 정답 옆 사전 근거·출처), S6 한 판 결과, S7 별명 창, S8 랭킹.
 // 점수·정답·랭킹은 이 기능에만 있다. 한 판 중에는 탭 바를 숨긴다(main.js HIDE_TABBAR).
 import { h, shuffle, sample, charLen } from "../util.js";
@@ -41,11 +41,11 @@ export function nextChallengeQuestion(round) {
   return q;
 }
 
-// (12/02) 뜻 맞히기 탭의 게임: 'desc' 설명 보고 맞히기(사전 수형 설명 글 → 단어 4개) / 'reverse' 거꾸로 맞히기(단어 → 사전 영상 2개) /
+// (12/02) 뜻 맞히기 탭의 게임: 'desc' 설명 퀴즈(사전 수형 설명 글 → 단어 4개) / 'reverse' 영상 고르기(단어 → 사전 영상 2개) /
 // 'missed' 틀린 단어 다시 풀기(영상 → 뜻). 정답은 모두 사전이 근거. 점수는 보여 주지만 최고 점수·랭킹에는 넣지 않고 판 수(참여)만 센다.
 // 문제 단어가 없으면 시작하지 않는다
 export const PRACTICE_MODES = ["missed", "desc", "reverse"];
-// 설명 글에 답이 드러나는 단어는 '설명 보고 맞히기'에서 뺀다(사전 원문을 고치지 않고 문제에서만 제외):
+// 설명 글에 답이 드러나는 단어는 '설명 퀴즈'에서 뺀다(사전 원문을 고치지 않고 문제에서만 제외):
 // 22 화장실·34 택시(결합정보에 W·C, 'Taxi'), 25 시간(설명에 '한 시간'), 26 빨리('빠르게'), 41 천천히('천천히')
 export const DESC_EXCLUDE = [22, 25, 26, 34, 41];
 export function practicePool(mode, s = getState(), all = allWords()) {
@@ -379,7 +379,7 @@ function endPractice(el, round) {
 }
 const leaveRound = (round) => confirmModal(t("Q-27"), btn("Q-28"), btn("Q-29"), () => { const to = homeOf(round); current = null; go(to); });
 
-// 설명 보고 맞히기: 사전 수형 설명(원문 그대로) → 단어 4개. 문제 중에는 표제어 없는 출처(C-19), 답을 고르면 표제어 출처(C-12)와 사전 영상
+// 설명 퀴즈: 사전 수형 설명(원문 그대로) → 단어 4개. 문제 중에는 표제어 없는 출처(C-19), 답을 고르면 표제어 출처(C-12)와 사전 영상
 function renderDescQuestion(el, round) {
   holdCelebrations(true);
   const q = round.items[round.index], total = round.items.length;
@@ -413,7 +413,7 @@ function renderDescQuestion(el, round) {
   el.append(section);
 }
 
-// 거꾸로 맞히기: 단어 하나 → 사전 영상 2개(편집 없이 그대로) 중 고르기. 두 영상이 다 나오면 고를 수 있다.
+// 영상 고르기: 단어 하나 → 사전 영상 2개(편집 없이 그대로) 중 고르기. 두 영상이 다 나오면 고를 수 있다.
 // 문제 중에는 영상 아래 표제어를 보이지 않고(C-19), 답을 고르면 두 영상 아래 단어 이름과 정답 출처(C-12)를 보인다
 function renderReverseQuestion(el, round) {
   holdCelebrations(true);

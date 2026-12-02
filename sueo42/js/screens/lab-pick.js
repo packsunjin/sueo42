@@ -1,6 +1,6 @@
-// [S9 직접 해보기 탭] (12/02 개편 2) 홈(단어 길에서 단어 하나씩)과 다른 카메라 기능: 'AI 눈으로 보기'(목표 단어 없이 손을 비추면
+// [S9 직접 해보기 탭] (12/02 개편 2) 홈(단어 길에서 단어 하나씩)과 다른 카메라 기능: '자유 연습'(목표 단어 없이 손을 비추면
 // AI 가 손을 점 21개로 보고 비슷해 보이는 동작 ①②③을 계속 바꿔 보여 줌, 기록 안 함) + 단어 골라 해 보기(검색 목록 창)·문장 만들기·내 문장 만들기.
-// ?stage=n 이면 목록 창을 그 단계에서 연다. 연습 화면(S10~S15)·AI 눈으로 보기는 lab.js.
+// ?stage=n 이면 목록 창을 그 단계에서 연다. 연습 화면(S10~S15)·자유 연습는 lab.js.
 import { h } from "../util.js";
 import { t, btn, stageLabel } from "../copy.js";
 import { header, trialTag, go, signThumb, icon, button, openModal } from "../ui.js";
@@ -12,7 +12,7 @@ import { isTried } from "../game/progress.js";
 
 export { renderLabWord, renderLabSentence, renderLabLive } from "./lab.js";
 
-// 'AI 눈으로 보기' 카드 그림: 카메라 틀 모서리 + 점 21개가 이어진 별자리(AI 가 점으로 본다는 뜻).
+// '자유 연습' 카드 그림: 카메라 틀 모서리 + 점 21개가 이어진 별자리(AI 가 점으로 본다는 뜻).
 // 손 모양은 그리지 않음(수어 동작으로 오해되지 않게, 카메라 안내 그림과 같은 원칙)
 function eyeGraph() {
   const NS = "http://www.w3.org/2000/svg";
