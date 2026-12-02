@@ -1,49 +1,61 @@
-// [S9 직접 해보기 탭] (12/02 탭 개편) 홈의 단계 길과 겹치지 않게 '카메라 연습장'으로: 다음에 해 볼 단어 하나(크게) +
-// [다른 단어 고르기](검색 되는 목록 창) + 문장 만들기·내 문장 만들기. ?stage=n 이면 목록 창을 그 단계에서 연다. 연습 화면(S10~S15)은 lab.js.
+// [S9 직접 해보기 탭] (12/02 개편 2) 홈(단어 길에서 단어 하나씩)과 다른 카메라 기능: 'AI 눈으로 보기'(목표 단어 없이 손을 비추면
+// AI 가 손을 점 21개로 보고 비슷해 보이는 동작 ①②③을 계속 바꿔 보여 줌, 기록 안 함) + 단어 골라 해 보기(검색 목록 창)·문장 만들기·내 문장 만들기.
+// ?stage=n 이면 목록 창을 그 단계에서 연다. 연습 화면(S10~S15)·AI 눈으로 보기는 lab.js.
 import { h } from "../util.js";
 import { t, btn, stageLabel } from "../copy.js";
 import { header, trialTag, go, signThumb, icon, button, openModal } from "../ui.js";
 import { SENTENCES, CHANCE_PER_WORD } from "../data/sentences.js";
 import { isTrialModel } from "../../config.js";
-import { allWords, wordsOfStage, stageNumbers, matchWord } from "../data/words.js";
+import { wordsOfStage, stageNumbers, matchWord } from "../data/words.js";
 import { getState } from "../store.js";
-import { isTried, wordTries } from "../game/progress.js";
+import { isTried } from "../game/progress.js";
+import { HAND_CONNECTIONS } from "../ai/draw.js";
 
-export { renderLabWord, renderLabSentence } from "./lab.js";
+export { renderLabWord, renderLabSentence, renderLabLive } from "./lab.js";
 
-// 다음에 해 볼 단어: 앞 단계부터 안 해 본 첫 단어(홈 '여기서부터'와 같음). 다 해 봤으면 가장 적게 해 본 단어
-export function nextLabWord(s = getState(), words = allWords()) {
-  for (const n of stageNumbers()) {
-    const w = wordsOfStage(n).find((x) => !isTried(s, x.no));
-    if (w) return w;
+// 'AI 눈으로 보기' 카드 그림: AI 가 손을 보는 점 21개와 잇는 선(손 좌표 그림, 수어 동작을 나타내는 것 아님)
+const HAND_PTS = [[50, 96], [36, 88], [26, 78], [19, 68], [13, 60], [40, 60], [38, 44], [37, 33], [36, 24], [50, 58], [50, 40], [50, 28], [50, 18],
+  [60, 60], [62, 44], [63, 34], [64, 26], [69, 65], [73, 54], [76, 46], [78, 39]];
+function handGraph() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 100 104");
+  svg.setAttribute("aria-hidden", "true");
+  for (const [a, b] of HAND_CONNECTIONS) {
+    const l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", HAND_PTS[a][0]); l.setAttribute("y1", HAND_PTS[a][1]);
+    l.setAttribute("x2", HAND_PTS[b][0]); l.setAttribute("y2", HAND_PTS[b][1]);
+    l.setAttribute("class", "hg-line");
+    svg.append(l);
   }
-  return words.slice().sort((a, b) => wordTries(s, a.no) - wordTries(s, b.no) || a.no - b.no)[0];
+  HAND_PTS.forEach(([x, y], i) => {
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", i === 0 ? 3.6 : 2.8);
+    c.setAttribute("class", "hg-dot");
+    c.style.animationDelay = `${(i % 7) * 120}ms`;
+    svg.append(c);
+  });
+  return svg;
 }
 
 export function renderLabPick(el, { query = {} } = {}) {
-  const s = getState(), words = allWords();
-  const next = nextLabWord(s, words);
-  const entry = (cls, label, to) => h("button", { class: `card sentence-entry ${cls}`, type: "button", onclick: () => go(to) },
-    h("span", { class: "sentence-entry-icon", "aria-hidden": "true" }, icon("chat", { stroke: 2.2 })),
-    h("span", { class: "sentence-entry-text" }, h("strong", {}, label)),
-    h("span", { class: "sentence-entry-go", "aria-hidden": "true" }, "›"));
+  const row = (ic, label, onclick) => h("li", {},
+    h("button", { class: "hub-row", type: "button", onclick },
+      h("span", { class: "hub-row-icon", "aria-hidden": "true" }, icon(ic, { stroke: 2.2 })),
+      h("strong", {}, label),
+      h("span", { class: "hub-row-go", "aria-hidden": "true" }, "›")));
   el.append(h("section", { class: "lab-pick lab-hub" },
     header(t("L-01")),
     isTrialModel() ? h("p", { class: "trial-line" }, trialTag(), " ", h("span", { class: "muted small" }, t("L-04"))) : null,
-    next ? h("div", { class: "card next-word" },
-      h("span", { class: "next-label" }, t("L-60")),
-      h("div", { class: "next-row" },
-        signThumb(next, "next-thumb"),
-        h("div", { class: "next-text" },
-          h("strong", { class: "next-name" }, next.name),
-          h("span", { class: "next-stage" }, stageLabel(next.stage)))),
-      h("div", { class: "btn-col" },
-        button(btn("S-09"), () => go(`/lab/word/${next.no}`), { kind: "primary" }),
-        button(btn("L-38"), () => openWordPicker(), { kind: "secondary" }))) : null,
-    h("div", { class: "entry-row" },
-      entry("", btn("M-04"), "/lab/sentence"),
-      entry("free-entry", t("M-24"), "/lab/sentence/free")),
-    h("p", { class: "source" }, t("C-19"))));
+    h("button", { class: "live-card", type: "button", onclick: () => go("/lab/live") },
+      h("span", { class: "live-art" }, handGraph()),
+      h("span", { class: "live-text" },
+        h("strong", { class: "live-title" }, t("L-70")),
+        h("span", { class: "live-sub" }, t("L-71")))),
+    h("ul", { class: "hub-list" },
+      row("hand", t("L-74"), () => openWordPicker()),
+      row("chat", btn("M-04"), () => go("/lab/sentence")),
+      row("chat", t("M-24"), () => go("/lab/sentence/free")))));
   if (Number(query.stage)) openWordPicker(Number(query.stage));
 }
 
@@ -71,7 +83,8 @@ export function openWordPicker(stage) {
   const m = openModal(h("div", { class: "picker" },
     h("div", { class: "row-between" }, h("h2", {}, t("L-02")), button(btn("C-10"), () => m.close(), { kind: "chip" })),
     input,
-    list), { sheet: true });
+    list,
+    h("p", { class: "source" }, t("C-19"))), { sheet: true });
   if (stage) requestAnimationFrame(() => { const at = list.querySelector(`[data-stage="${stage}"]`); if (at) at.scrollIntoView({ block: "start" }); });
 }
 

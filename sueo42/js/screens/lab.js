@@ -135,6 +135,69 @@ function useCamera() {
   showPractice();
 }
 
+// #/lab/live (12/02) AI 눈으로 보기 — 목표 단어 없음, 기록 없음
+export function renderLabLive(el) {
+  clearTimeout(stopTimer);
+  preload();
+  ctx = { el, word: null, live: true, mode: null, frames: [], timers: [], raf: 0, stopReplay: null, retried: false, ranked: null };
+  if (getState().cameraIntroSeen) showLive();
+  else showIntro();
+  const mine = ctx;
+  return () => {
+    teardown(mine);
+    dropClip(mine);
+    if (ctx === mine) ctx = null;
+    clearTimeout(stopTimer);
+    stopTimer = setTimeout(() => { if (!ctx) { stopCamera(); camVideo.srcObject = null; clearFile(mine); } }, 0);
+  };
+}
+
+// ── (12/02) AI 눈으로 보기: 손을 비추면 AI 가 손을 점 21개로 보고(카메라 위에 그림), 1.2초마다 지금 비슷해 보이는 동작 ①②③(AI 추정)을 바꿔 보여 준다.
+// 따라 할 단어가 없다(목표가 있으면 'AI 가 맞다고 해 주기' 놀이가 되어 AI 가 사람을 채점하는 꼴이 되므로). 순위 이름만, 크기·막대·숫자로 확신 정도를 나타내지 않는다.
+// 아무것도 기록하지 않는다(단어 기록·연속 학습·배지·AI 확인 기록 모두 안 바뀜). 손이 안 보이면 마지막 순위를 그대로 둔다
+const LIVE_EVERY_MS = 1200, LIVE_FRAMES = 75, LIVE_RANK = 3;
+const CIRCLED3 = ["①", "②", "③"];
+function showLive() {
+  const box = h("div", { class: "cam-box" });
+  const overlay = h("canvas", { class: "cam-overlay" });
+  const cue = h("div", { class: "cam-cue", hidden: true });
+  const handState = h("span", { class: "track-pill" }, t("L-20"));
+  const bodyState = h("span", { class: "track-pill" }, t("L-44"));
+  const notice = h("div");
+  const startBtn = h("button", { type: "button", hidden: true });   // 연습 화면과 같은 카메라 준비 과정을 쓰려고 둔 자리(보이지 않음)
+  const stage = h("div", { class: "practice-stage live-stage" });
+  const ranks = h("ol", { class: "live-ranks", "aria-live": "polite" },
+    CIRCLED3.map((no) => h("li", { class: "live-rank empty" }, h("span", { class: "live-no", "aria-hidden": "true" }, no), "…")));
+  const hint = h("p", { class: "live-hint" }, t("L-73"));
+  stage.append(box);
+  ctx.frames = [];
+  Object.assign(ctx, { box, overlay, cue, handState, bodyState, notice, startBtn, stage, ready: false, bodyHist: [], fixedBody: null, ranks, hint, liveBusy: false });
+  screen("practice", [
+    header(t("L-70"), { onBack: () => go("/lab") }),
+    trialBlock(false),
+    stage,
+    h("div", { class: "track-state" }, handState, bodyState),
+    h("div", { class: "live-panel" }, h("p", { class: "live-label" }, t("L-72")), ranks, hint),
+    notice,
+  ]);
+  initCamera();
+  const c = ctx;
+  const tick = async () => {
+    if (ctx !== c || c.mode !== "practice" || !c.ready || c.liveBusy || document.hidden) return;
+    const preps = makePreps(c.frames.slice(-LIVE_FRAMES)).filter((p) => !p.error);
+    c.hint.hidden = preps.length > 0;
+    if (!preps.length) return;
+    c.liveBusy = true;
+    const r = await rankBest(preps.map((p) => (p.windows.length ? p.windows : p.features)), allWords(), LIVE_RANK);
+    c.liveBusy = false;
+    if (ctx !== c) return;
+    if (r.error) { c.notice.replaceChildren(errorBox(r.error === "E-08" ? "E-08" : "E-10")); return; }
+    c.notice.replaceChildren();
+    c.ranks.replaceChildren(...r.names.map((n, i) => h("li", { class: "live-rank" }, h("span", { class: "live-no", "aria-hidden": "true" }, CIRCLED3[i]), n)));
+  };
+  c.timers.push(setInterval(tick, LIVE_EVERY_MS));
+}
+
 // #/lab/word/:no
 export function renderLabWord(el, { no }) {
   const word = wordByNo(no);
@@ -461,6 +524,7 @@ function makePreps(frames) {
 // ── S11 연습 ──
 function showPractice() {
   if (ctx.sentence) { showSentencePlay(); return; }
+  if (ctx.live) { showLive(); return; }
   const w = ctx.word;
   ctx.frames = [];
   const dict = dictVideo(w);
@@ -612,6 +676,10 @@ function startLoop() {
     if (c.mode === "recording" && now - lastStored >= MIN_FRAME_MS) {
       const body = c.fixedBody || c.lastBody || null;
       c.frames.push({ width: camVideo.videoWidth, height: camVideo.videoHeight, hands, body });
+      lastStored = now;
+    } else if (c.live && c.mode === "practice" && now - lastStored >= MIN_FRAME_MS) {   // (12/02) AI 눈으로 보기: 최근 손 좌표만 메모리에 잠깐(기록 안 함)
+      c.frames.push({ width: camVideo.videoWidth, height: camVideo.videoHeight, hands, body: medianBody(c.bodyHist) });
+      if (c.frames.length > LIVE_FRAMES * 2) c.frames.splice(0, c.frames.length - LIVE_FRAMES);
       lastStored = now;
     }
   };

@@ -41,7 +41,8 @@ export function renderSearch(el) {
   drawChips();
   draw();
   el.append(h("section", { class: "search" }, header(t("S-01")),
-    h("label", { class: "search-field" }, icon("search", { stroke: 2.2 }), input), chips, count, list));
+    h("label", { class: "search-field" }, icon("search", { stroke: 2.2 }), input), chips, count, list,
+    h("p", { class: "source" }, t("C-19"))));
 }
 
 function chip(label, on, onclick, stage) {

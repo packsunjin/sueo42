@@ -308,19 +308,27 @@ await check("틀린 단어 모음: 틀리면 들어가고 맞히면 빠짐, 엉�
   assert.deepEqual(S.getState().missed, {});
 });
 
-await check("연습 판: 모드별 문제 단어, 단어가 없으면 빈 판, 해 본 단어만·틀린 단어만", () => {
+await check("뜻 맞히기 게임: 설명 보고 맞히기(답이 드러나는 단어 제외·보기 4개)·거꾸로 맞히기(영상 2개)·틀린 단어만", () => {
   const s = P.emptyState();
-  assert.equal(Q.newPractice("missed", words, Math.random, s).items.length, 0);
-  assert.equal(Q.newPractice("tried", words, Math.random, s).items.length, 0);
-  assert.equal(Q.newPractice("all", words, Math.random, s).items.length, CONFIG.PRACTICE_ALL_QUESTIONS);
-  s.words = { "2": { quiz: 1, lab: 0 }, "4": { quiz: 0, lab: 1 } };
+  assert.equal(Q.newPractice("missed", words, Math.random, s).items.length, 0, "틀린 단어가 없으면 빈 판");
+  for (let k = 0; k < 100; k++) {
+    const d = Q.newPractice("desc", words, Math.random, s);
+    assert.equal(d.items.length, CONFIG.QUIZ_QUESTIONS);
+    assert.equal(d.game, "desc");
+    for (const q of d.items) {
+      assert.ok(!Q.DESC_EXCLUDE.includes(q.word.no), "설명에 답이 드러나는 단어는 안 나옴");
+      assert.ok(q.word.handshape && !q.word.handshape.includes(q.word.name), `설명에 단어 이름: ${q.word.name}`);
+      assert.equal(q.options.length, CONFIG.QUIZ_OPTIONS);
+      assert.equal(q.options.filter((o) => o.no === q.word.no).length, 1);
+    }
+    const r = Q.newPractice("reverse", words, Math.random, s);
+    assert.equal(r.game, "reverse");
+    for (const q of r.items) { assert.equal(q.options.length, 2); assert.equal(new Set(q.options.map((o) => o.no)).size, 2); assert.ok(q.options.some((o) => o.no === q.word.no)); }
+  }
   s.missed = { "9": 1 };
-  const tr = Q.newPractice("tried", words, Math.random, s);
-  assert.deepEqual(tr.items.map((q) => q.word.no).sort((x, y) => x - y), [2, 4]);
-  assert.ok(tr.practice && tr.stage === "tried");
   const ms = Q.newPractice("missed", words, Math.random, s);
   assert.deepEqual(ms.items.map((q) => q.word.no), [9]);
-  for (const q of ms.items) assert.equal(q.options.length, CONFIG.QUIZ_OPTIONS);
+  assert.ok(ms.practice && ms.game === "meaning");
 });
 
 await check("랭킹: 60초 챌린지와 단계 한 판은 따로 상위 N개씩 남음(챌린지 점수가 단계 기록을 밀어내지 않음)", () => {

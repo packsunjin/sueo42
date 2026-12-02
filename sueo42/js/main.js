@@ -10,7 +10,7 @@ import { renderHome } from "./screens/home.js";
 import { renderSearch } from "./screens/search.js";
 import { renderDetail } from "./screens/detail.js";
 import { renderQuizHome, renderQuizPlay, renderRanking, renderChallengeHome } from "./screens/quiz.js";
-import { renderLabPick, renderLabWord, renderLabSentence, renderSentencePick } from "./screens/lab-pick.js";
+import { renderLabPick, renderLabWord, renderLabSentence, renderSentencePick, renderLabLive } from "./screens/lab-pick.js";
 import { handTracker } from "./ai/hands.js";
 import { preload as preloadModel } from "./ai/model.js";
 import { renderRecords } from "./screens/records.js";
@@ -21,7 +21,7 @@ import { renderInfo } from "./screens/info.js";
 const TABS = [
   { label: "C-02", icon: "home", path: "/home", match: ["/home"] },
   { label: "C-04", icon: "quiz", path: "/quiz", match: ["/quiz", "/quiz/play/:stage"] },
-  { label: "C-05", icon: "camera", path: "/lab", match: ["/lab", "/lab/word/:no", "/lab/sentence", "/lab/sentence/:id"] },
+  { label: "C-05", icon: "camera", path: "/lab", match: ["/lab", "/lab/word/:no", "/lab/sentence", "/lab/sentence/:id", "/lab/live"] },
   { label: "C-22", icon: "trophy", path: "/challenge", match: ["/challenge", "/ranking"] },
   { label: "C-06", icon: "chart", path: "/records", match: ["/records", "/info"] },
 ];
@@ -101,6 +101,7 @@ function registerRoutes() {
   route("/challenge", renderChallengeHome);
   route("/lab", renderLabPick);
   route("/lab/word/:no", renderLabWord);
+  route("/lab/live", renderLabLive);
   route("/lab/sentence", renderSentencePick);
   route("/lab/sentence/:id", renderLabSentence);
   route("/records", renderRecords);

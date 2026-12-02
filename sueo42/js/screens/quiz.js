@@ -2,13 +2,12 @@
 // S5·S5' 문제(2×2 보기)·아래에서 올라오는 결과 판(정답 초록 / 아니면 회색, 정답 옆 사전 근거·출처), S6 한 판 결과, S7 별명 창, S8 랭킹.
 // 점수·정답·랭킹은 이 기능에만 있다. 한 판 중에는 탭 바를 숨긴다(main.js HIDE_TABBAR).
 import { h, shuffle, sample, charLen } from "../util.js";
-import { t, btn, COPY, stageName } from "../copy.js";
+import { t, btn, COPY } from "../copy.js";
 import { header, button, dictVideo, sourceLine, dictLink, go, openModal, confirmModal, icon, holdCelebrations } from "../ui.js";
 import { CONFIG } from "../../config.js";
-import { allWords, wordsOfStage, stageNumbers } from "../data/words.js";
+import { allWords } from "../data/words.js";
 import { getState, recordQuizAnswer, recordQuizRound, recordQuizPractice, addRanking } from "../store.js";
-import { isTried, sortRanking } from "../game/progress.js";
-import { back } from "../router.js";
+import { sortRanking } from "../game/progress.js";
 import { playRight, playSoft, playDone } from "../sound.js";
 
 // 지금 하는 한 판(새로고침하면 사라짐 — 점수는 남지 않고 푼 문제 기록만 남는다)
@@ -18,8 +17,8 @@ let current = null;
 const haptic = (right) => { try { navigator.vibrate && navigator.vibrate(right ? 18 : [10, 40, 10]); } catch { /* 무시 */ } right ? playRight() : playSoft(); };
 
 // 문제 하나: 그 단어 + 나머지에서 무작위 3개, 보기 순서도 무작위
-export function makeQuestion(word, all, rnd = Math.random) {
-  const others = sample(all.filter((w) => w.no !== word.no), CONFIG.QUIZ_OPTIONS - 1, rnd);
+export function makeQuestion(word, all, rnd = Math.random, nOptions = CONFIG.QUIZ_OPTIONS) {
+  const others = sample(all.filter((w) => w.no !== word.no), nOptions - 1, rnd);
   return { word, options: shuffle([word, ...others], rnd), chosen: null, skipped: false };
 }
 
@@ -42,19 +41,23 @@ export function nextChallengeQuestion(round) {
   return q;
 }
 
-// (12/02) 연습 판: 'missed' 틀린 단어 다시 풀기 / 'tried' 해 본 단어 섞어 풀기 / 'all' 42개 전체 섞어 풀기.
-// 점수는 보여 주지만 최고 점수·랭킹에는 넣지 않고 판 수(참여)만 센다. 문제 단어가 없으면 시작하지 않는다(카드가 꺼져 있음)
-export const PRACTICE_MODES = ["missed", "tried", "all"];
+// (12/02) 뜻 맞히기 탭의 게임: 'desc' 설명 보고 맞히기(사전 수형 설명 글 → 단어 4개) / 'reverse' 거꾸로 맞히기(단어 → 사전 영상 2개) /
+// 'missed' 틀린 단어 다시 풀기(영상 → 뜻). 정답은 모두 사전이 근거. 점수는 보여 주지만 최고 점수·랭킹에는 넣지 않고 판 수(참여)만 센다.
+// 문제 단어가 없으면 시작하지 않는다
+export const PRACTICE_MODES = ["missed", "desc", "reverse"];
+// 설명 글에 답이 드러나는 단어는 '설명 보고 맞히기'에서 뺀다(사전 원문을 고치지 않고 문제에서만 제외):
+// 22 화장실·34 택시(결합정보에 W·C, 'Taxi'), 25 시간(설명에 '한 시간'), 26 빨리('빠르게'), 41 천천히('천천히')
+export const DESC_EXCLUDE = [22, 25, 26, 34, 41];
 export function practicePool(mode, s = getState(), all = allWords()) {
   if (mode === "missed") return all.filter((w) => s.missed && s.missed[String(w.no)] === 1);
-  if (mode === "tried") return all.filter((w) => isTried(s, w.no));
+  if (mode === "desc") return all.filter((w) => w.handshape && !DESC_EXCLUDE.includes(w.no));
   return all;
 }
 export function newPractice(mode, all = allWords(), rnd = Math.random, s = getState()) {
-  const n = mode === "all" ? CONFIG.PRACTICE_ALL_QUESTIONS : CONFIG.QUIZ_QUESTIONS;
-  const ws = shuffle(practicePool(mode, s, all), rnd).slice(0, n);
-  return { stage: mode, practice: true, items: ws.map((w) => makeQuestion(w, all, rnd)), index: 0, score: 0,
-    combo: 0, bestCombo: 0, done: false, isBest: false, uploadedAt: null };
+  const nOpt = mode === "reverse" ? 2 : CONFIG.QUIZ_OPTIONS;
+  const ws = shuffle(practicePool(mode, s, all), rnd).slice(0, CONFIG.QUIZ_QUESTIONS);
+  return { stage: mode, practice: true, game: mode === "missed" ? "meaning" : mode, items: ws.map((w) => makeQuestion(w, all, rnd, nOpt)),
+    index: 0, score: 0, combo: 0, bestCombo: 0, done: false, isBest: false, uploadedAt: null };
 }
 export function startPractice(mode) {
   const r = newPractice(mode);
@@ -88,30 +91,29 @@ export function startQuiz(stage) {
   go(`/quiz/play/${stage}`);
 }
 
-// ── 뜻 맞히기 탭(12/02 개편): 홈의 단계 길과 겹치지 않게 '복습' 위주. 단계별 한 판은 작은 타일(제목 n단계, 부제 단계 이름) ──
+// ── 뜻 맞히기 탭(12/02 개편 2): 홈(단계별 영상 → 뜻)과 다른 게임 두 가지 + 틀린 단어 다시 풀기 한 줄 ──
 export function renderQuizHome(el) {
   const s = getState(), words = allWords();
-  const mode = (m, title, ic) => {
-    const n = practicePool(m, s, words).length;
-    return h("button", { class: "card practice-card", type: "button", "data-mode": m, disabled: n === 0, onclick: () => startPractice(m) },
-      h("span", { class: "practice-icon", "aria-hidden": "true" }, icon(ic, { stroke: 2.2 })),
-      h("strong", {}, title),
-      h("span", { class: "practice-count" }, n === 0 ? t("Q-56") : t("Q-51", { n })));
-  };
+  const nMissed = practicePool("missed", s, words).length;
+  const bars = (n) => Array.from({ length: n }, (_, i) => h("span", { class: "teaser-line", style: { width: `${[92, 78, 86, 60][i % 4]}%` } }));
   el.append(h("section", { class: "quiz-home" },
     header(t("Q-01")),
-    h("div", { class: "practice-list" },
-      mode("missed", t("Q-50"), "target"),
-      mode("tried", t("Q-52"), "star"),
-      mode("all", t("Q-54"), "quiz")),
-    h("h2", { class: "section-title" }, t("Q-57")),
-    h("div", { class: "stage-tiles" }, stageNumbers().map((n) => {
-      const best = s.best[n];
-      return h("button", { class: "stage-tile", type: "button", "data-stage": n, onclick: () => startQuiz(n) },
-        h("strong", {}, t("C-14", { n })),
-        h("span", { class: "stage-tile-name" }, stageName(n)),
-        best !== undefined ? h("span", { class: "pill pill-gold" }, t("S4-최고", { s: best })) : null);
-    }))));
+    h("button", { class: "game-card game-desc", type: "button", onclick: () => startPractice("desc") },
+      h("span", { class: "game-text" },
+        h("strong", { class: "game-title" }, t("Q-62")),
+        h("span", { class: "game-sub" }, t("Q-67"))),
+      h("span", { class: "game-art desc-art", "aria-hidden": "true" }, h("span", { class: "quote-mark" }, "“"), bars(4))),
+    h("button", { class: "game-card game-reverse", type: "button", onclick: () => startPractice("reverse") },
+      h("span", { class: "game-art rev-art", "aria-hidden": "true" },
+        h("span", { class: "rev-frame f1" }, "1"), h("span", { class: "rev-frame f2" }, "2"), h("span", { class: "rev-q" }, "?")),
+      h("span", { class: "game-text" },
+        h("strong", { class: "game-title" }, t("Q-64")),
+        h("span", { class: "game-sub" }, t("Q-68")))),
+    nMissed ? h("button", { class: "review-row", type: "button", onclick: () => startPractice("missed") },
+      h("span", { class: "review-icon", "aria-hidden": "true" }, icon("target", { stroke: 2.2 })),
+      h("strong", {}, t("Q-50")),
+      h("span", { class: "practice-count" }, t("Q-51", { n: nMissed })),
+      h("span", { class: "review-go", "aria-hidden": "true" }, "›")) : null));
 }
 
 // ── 챌린지 탭(12/02): 60초 챌린지 + 이 기기 랭킹(챌린지·단계 한 판 따로) ──
@@ -151,6 +153,8 @@ export function renderQuizPlay(el, { stage }) {
   if (current.challenge && !current.done) { renderChallenge(el, current); return; }
   if (!current.items.length && !current.challenge) { go("/quiz"); return; }
   if (current.done) renderResult(el, current);
+  else if (current.game === "desc") renderDescQuestion(el, current);
+  else if (current.game === "reverse") renderReverseQuestion(el, current);
   else renderQuestion(el, current);
 }
 
@@ -322,6 +326,148 @@ function renderChallenge(el, round) {
   timer = setInterval(tick, 100);
 }
 
+// ── (12/02) 새 게임 공통: 위 막대(뒤로·진행·연속·점수), 답 고르기 계산, 아래 결과 판 ──
+function quizTop(round, total, onBack) {
+  const scoreEl = h("span", { class: "pill score" }, t("Q-06", { s: round.score }));
+  const comboEl = h("span", { class: "pill combo", hidden: round.combo < 2 },
+    icon("flame", { stroke: 1.8, fill: "currentColor" }), t("Q-32", { c: round.combo }));
+  const el = h("div", { class: "quiz-top" },
+    h("button", { class: "btn-back", onclick: onBack, "aria-label": btn("C-09") }, icon("back", { stroke: 2.4 }), h("span", { class: "sr-only" }, btn("C-09"))),
+    h("div", { class: "bar bar-thick", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": round.index + 1 },
+      h("span", { style: { width: `${((round.index + 1) / total) * 100}%` } })),
+    comboEl, scoreEl);
+  const update = () => {
+    scoreEl.textContent = t("Q-06", { s: round.score });
+    comboEl.hidden = round.combo < 2;
+    comboEl.lastChild.textContent = t("Q-32", { c: round.combo });
+  };
+  return { el, update };
+}
+function scoreAnswer(round, q, chosenNo) {
+  q.chosen = chosenNo;
+  const right = chosenNo === q.word.no;
+  let gained = 0;
+  if (right) {
+    round.combo += 1;
+    round.bestCombo = Math.max(round.bestCombo, round.combo);
+    gained = answerPoints(round.combo);
+    round.score += gained;
+  } else round.combo = 0;
+  recordQuizAnswer(q.word.no, right);   // 맞든 틀리든 참여 기록은 같다(틀린 단어 모음만 바뀜)
+  haptic(right);
+  return { right, gained };
+}
+function answerPanel(round, q, right, gained, total, next, finish, ...evidence) {
+  const kind = right ? "ok" : "primary";
+  return h("div", { class: `answer-panel ${right ? "ok" : "neutral"}`, role: "status", "aria-live": "polite" },
+    h("div", { class: "answer-panel-inner" },
+      h("p", { class: "answer-msg" },
+        right ? h("span", { class: "msg-icon" }, icon("check", { stroke: 3 })) : null,
+        h("span", {}, !right ? t("Q-08", { "단어": q.word.name })
+          : round.combo >= CONFIG.QUIZ_COMBO_FROM ? t("Q-33", { p: gained, c: round.combo }) : t("Q-07"))),
+      evidence,
+      h("div", { class: "bottom-actions" }, round.index + 1 < total
+        ? button(btn("Q-10"), next, { kind })
+        : button(btn("Q-11"), finish, { kind }))));
+}
+function endPractice(el, round) {
+  round.done = true;
+  playDone();
+  // 판 수만(최고 점수·랭킹 없음). 틀린 단어 판은 일부 단어만이라 판 수에 안 넣음(11/24 '틀린 문제만 다시'와 같은 기준)
+  if (!round.review && round.practice && round.stage !== "missed") recordQuizPractice();
+  rerender(el);
+}
+const leaveRound = (round) => confirmModal(t("Q-27"), btn("Q-28"), btn("Q-29"), () => { const to = homeOf(round); current = null; go(to); });
+
+// 설명 보고 맞히기: 사전 수형 설명(원문 그대로) → 단어 4개. 문제 중에는 표제어 없는 출처(C-19), 답을 고르면 표제어 출처(C-12)와 사전 영상
+function renderDescQuestion(el, round) {
+  holdCelebrations(true);
+  const q = round.items[round.index], total = round.items.length;
+  const section = h("section", { class: "quiz-play game-play-desc" });
+  const top = quizTop(round, total, () => leaveRound(round));
+  const sourceSlot = h("div", { class: "desc-source" }, sourceLine(q.word, { hideHeadword: true }));
+  const answerArea = h("div", { class: "answer-area" });
+  const optionBtns = q.options.map((w) => h("button", { class: "option", type: "button", onclick: () => choose(w) }, w.name));
+  function choose(w) {
+    if (q.chosen !== null) return;
+    const { right, gained } = scoreAnswer(round, q, w.no);
+    top.update();
+    optionBtns.forEach((b, i) => {
+      b.disabled = true;
+      const o = q.options[i];
+      if (o.no === q.word.no) b.classList.add("is-answer");
+      else if (o.no === w.no) b.classList.add("is-chosen");
+    });
+    sourceSlot.replaceChildren(sourceLine(q.word, { link: false }));
+    section.classList.add("answered");
+    answerArea.replaceChildren(answerPanel(round, q, right, gained, total,
+      () => { round.index++; rerender(el); }, () => endPractice(el, round), dictVideo(q.word)));
+  }
+  section.append(top.el,
+    h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
+    h("h2", { class: "question" }, t("Q-63")),
+    h("blockquote", { class: "desc-card" }, h("span", { class: "quote-mark", "aria-hidden": "true" }, "“"), h("p", { class: "desc-text" }, q.word.handshape)),
+    sourceSlot,
+    h("div", { class: "options" }, optionBtns),
+    answerArea);
+  el.append(section);
+}
+
+// 거꾸로 맞히기: 단어 하나 → 사전 영상 2개(편집 없이 그대로) 중 고르기. 두 영상이 다 나오면 고를 수 있다.
+// 문제 중에는 영상 아래 표제어를 보이지 않고(C-19), 답을 고르면 두 영상 아래 단어 이름과 정답 출처(C-12)를 보인다
+function renderReverseQuestion(el, round) {
+  holdCelebrations(true);
+  const q = round.items[round.index], total = round.items.length;
+  const section = h("section", { class: "quiz-play game-play-reverse" });
+  const top = quizTop(round, total, () => leaveRound(round));
+  const answerArea = h("div", { class: "answer-area" });
+  let ready = 0, skipped = false;
+  const skip = () => {   // 영상을 못 불러온 문제: 점수·기록 없이 넘어감
+    if (skipped || q.chosen !== null) return;
+    skipped = true; q.skipped = true;
+    if (round.index + 1 < total) { round.index++; rerender(el); } else endPractice(el, round);
+  };
+  const names = [];
+  const cards = q.options.map((w, i) => {
+    const name = h("span", { class: "rev-name" }, t("Q-66", { n: i + 1 }));
+    names.push(name);
+    const v = dictVideo(w, { source: h("span"),
+      onReady: () => { ready++; if (ready === q.options.length) cards.forEach((c) => { c.classList.remove("loading-dim"); c.setAttribute("aria-disabled", "false"); }); },
+      extraError: button(btn("Q-30"), skip, { kind: "secondary" }) });
+    const card = h("div", { class: "rev-option loading-dim", role: "button", tabindex: "0", "aria-disabled": "true", "aria-label": t("Q-66", { n: i + 1 }) }, v, name);
+    const pick = (ev) => {
+      if (ev && ev.target && ev.target.closest && ev.target.closest("button")) return;   // 영상 칸 안 [다시 시도] 등은 고르기가 아님
+      if (card.getAttribute("aria-disabled") === "true") return;
+      choose(w);
+    };
+    card.addEventListener("click", pick);
+    card.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+    return card;
+  });
+  function choose(w) {
+    if (q.chosen !== null) return;
+    const { right, gained } = scoreAnswer(round, q, w.no);
+    top.update();
+    cards.forEach((c, i) => {
+      c.setAttribute("aria-disabled", "true");
+      const o = q.options[i];
+      names[i].textContent = o.name;
+      if (o.no === q.word.no) c.classList.add("is-answer");
+      else if (o.no === w.no) c.classList.add("is-chosen");
+    });
+    section.classList.add("answered");
+    answerArea.replaceChildren(answerPanel(round, q, right, gained, total,
+      () => { round.index++; rerender(el); }, () => endPractice(el, round), sourceLine(q.word)));
+  }
+  section.append(top.el,
+    h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
+    h("h2", { class: "question" }, t("Q-65", { "단어": q.word.name })),
+    h("div", { class: "rev-grid" }, cards),
+    h("p", { class: "source" }, t("C-19")),
+    answerArea);
+  el.append(section);
+}
+
 // 정답 옆 근거 상자 Q-09: 사전 표제어·수형 설명·출처·[사전에서 보기]
 function evidenceBox(w) {
   return h("div", { class: "evidence" },
@@ -358,7 +504,8 @@ function renderResult(el, round) {
     h("div", { class: "btn-col bottom-actions" },
       uploadBtn,
       reviewBtn,
-      button(btn(round.challenge ? "Q-46" : "Q-16"), () => startQuiz(round.stage), { kind: "secondary" }),
+      round.stage === "missed" && !practicePool("missed").length ? null   // 틀린 단어를 다 맞혀 목록이 비면 [한 판 더] 없음
+        : button(btn(round.challenge ? "Q-46" : "Q-16"), () => startQuiz(round.stage), { kind: "secondary" }),
       button(btn(kind === "challenge" ? "Q-59" : kind === "practice" ? "Q-58" : "Q-17"), () => { const to = homeOf(round); current = null; go(to); }, { kind: "secondary" }))));
 }
 
