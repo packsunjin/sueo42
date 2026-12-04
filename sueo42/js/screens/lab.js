@@ -86,12 +86,6 @@ function dropClip(c) {
   c.clipDone = null;
 }
 
-// 카메라 칸 왼쪽 아래 작은 버튼(화면 높이를 늘리지 않게): 카메라면 [내 영상 파일로 해보기], 파일이면 [카메라로 돌아가기]
-function fileChip() {
-  const f = !!ctx.file;
-  return h("button", { class: "file-chip", type: "button", onclick: f ? useCamera : pickFile }, btn(f ? "L-51" : "L-49"));
-}
-
 // ── (11/25) 내 영상 파일로 해보기: 카메라 대신 이 기기에 있는 동영상 파일(미리 찍어 둔 동작)을 같은 방식으로 분석한다.
 // 결선장에서 카메라가 말썽일 때·카메라가 없는 기기에서도 한 바퀴를 돌 수 있게. 파일은 이 기기 안에서만 읽고 어디로도 보내지 않는다
 function clearFile(c) {
@@ -115,26 +109,6 @@ async function startFile(c) {
   try { await camVideo.play(); } catch { /* 눌러서 재생 */ }
   return null;
 }
-function pickFile() {
-  const input = h("input", { type: "file", accept: "video/*", hidden: true });
-  input.onchange = () => {
-    const f = input.files && input.files[0];
-    input.remove();
-    if (!f || !ctx || (ctx.mode !== "practice" && ctx.mode !== "intro")) return;
-    if (ctx.mode === "intro") setCameraIntroSeen();
-    ctx.file = f;
-    showPractice();
-  };
-  document.body.append(input);
-  input.click();
-}
-function useCamera() {
-  if (!ctx) return;
-  clearFile(ctx);
-  ctx.file = null;
-  showPractice();
-}
-
 // #/lab/live (12/02) 자유 연습 — 목표 단어 없음, 기록 없음
 export function renderLabLive(el) {
   clearTimeout(stopTimer);
@@ -247,8 +221,7 @@ function showIntro() {
     onBtn.disabled = false;
     if (err) {
       fig.setAttribute("hidden", "");   // (12/02) 오류 안내와 [다시 시도]·[내 영상 파일로 해보기]가 탭 바에 가리지 않게 그림을 접음
-      errSlot.replaceChildren(errorBox(err, { [btn("C-11")]: () => onBtn.click() }),
-        h("p", { class: "file-line" }, h("button", { class: "link-btn", type: "button", onclick: pickFile }, btn("L-49"))));
+      errSlot.replaceChildren(errorBox(err, { [btn("C-11")]: () => onBtn.click() }));
       return;
     }
     setCameraIntroSeen();
@@ -588,8 +561,7 @@ async function initCamera() {
   const tracks = (on) => { const el = c.stage && c.stage.parentElement && c.stage.parentElement.querySelector(".track-state"); if (el) el.hidden = !on; };
   tracks(!err);   // (11/25) 오류 안내가 떠 있을 때는 '손·어깨 상태' 칩을 숨겨 서로 다른 말을 하지 않게
   if (err) {   // 카메라가 안 되면 파일로 해 보는 길도 같이 보여 줌
-    c.box.replaceChildren(errorBox(err, { [btn("C-11")]: () => initCamera() }),
-      c.file ? "" : h("p", { class: "file-line" }, h("button", { class: "link-btn", type: "button", onclick: pickFile }, btn("L-49"))));
+    c.box.replaceChildren(errorBox(err, { [btn("C-11")]: () => initCamera() }));
     return;
   }
   fitCameraBox(c);
@@ -603,7 +575,7 @@ async function initCamera() {
     return;
   }
   if (ctx !== c || c.mode !== "practice") return;
-  c.box.replaceChildren(camVideo, c.overlay, c.cue, fileChip());
+  c.box.replaceChildren(camVideo, c.overlay, c.cue);   // (12/04 사장) [내 영상 파일로 해보기] 버튼 없앰
   camVideo.play().catch(() => {});
   // 이 기기에서 손 찾기가 빠른 방식(GPU/CPU)을 한 번 고른다(처음 한 번만 1~2초, 그동안 [동작 시작]은 잠김)
   if (viaWorker) await handTracker.tuneWorker(camVideo); else await handTracker.tune(camVideo);
