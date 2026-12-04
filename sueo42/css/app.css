@@ -1163,7 +1163,7 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
    바탕은 연한 초록, 글자는 진하게. 바탕 위에 바로 떠 있던 것(오늘의 목표·단계 머리글·레벨·틀린 단어 줄·자유 연습)을 상자에 넣어
    왼쪽 줄·간격(14px)·모서리(24px)를 맞춘다. 단계 머리글은 그 단계 색 상자(듀오링고처럼 길 위에 붙음) */
 :root { --scene: #eaf7ef; --scene-2: #d6f0e0; --scene-3: #cdeedb;
-  --c-head: #0f3d2b; --c-text: #1e2b25; --c-muted: #56685f; --c-link: #17804f; }
+  --c-head: #0f3d2b; --c-text: #1e2b25; --c-muted: #56685f; --c-link: #146d44; }   /* 링크: 바탕 세 가지 초록 모두 대비 5 이상(12/04 규칙 검사) */
 .brand { color: var(--g-900); }
 .chip-stat, .chip-stat.level { background: #fff; color: var(--g-900); box-shadow: 0 3px 0 rgba(15, 61, 43, .12); }
 .chip-stat.streak:not(.lit) { color: var(--g-900); }
@@ -1209,6 +1209,14 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 /* 장면 도형은 더 옅게 */
 body::before { background: var(--scene-2); }
 body::after { background: var(--scene-3); }
+
+/* ── 12/04 규칙 검사: 국립국어원 사전 그림·영상은 자르지 않고 크기·위치만 바꾼다(변경금지) ──
+   홈 길 동그라미는 그림 전체가 동그라미 안에 들어가게(가로 76% → 대각선이 지름보다 짧음),
+   떠 있는 사전 영상(테두리 3px 때문에 칸 비율이 영상과 조금 다름)과 목록 작은 그림은 잘리지 않게 contain */
+.wp-node { display: grid; place-items: center; }
+.wp-img { width: 76%; height: auto; aspect-ratio: 215 / 161; object-fit: contain; object-position: 50% 50%; border-radius: 6px; }
+.video-box.pip-float video { object-fit: contain; }
+.row-thumb { height: auto; aspect-ratio: 215 / 161; object-fit: contain; }
 
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,
