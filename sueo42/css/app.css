@@ -1231,6 +1231,12 @@ body::after { background: var(--scene-3); }
 .lab-practice .track-pill::before { width: 6px; height: 6px; background: #c9d6ce; opacity: 1; }
 .lab-practice .track-pill.on::before { background: var(--g-500); }
 
+/* ── 12/04 사장 "느리게 보기·수형 설명 보기가 정렬 안 되고 묻어 있는 것 같다" → 두 버튼을 같은 너비로 한 줄 꽉 채워 나란히 ── */
+.lab-practice .practice-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.lab-practice .practice-tools .video-tools { display: contents; }
+.lab-practice .practice-tools .btn { width: 100%; min-height: 42px; margin: 0; justify-content: center; font-size: 14px; color: var(--g-900);
+  border: 2px solid #bfdcc9; border-bottom-width: 4px; border-bottom-color: #9cc7ab; }
+
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,
 .video-box, .lab-banner, .streak-tile, .challenge-card, .desc-card, .hub-list, .live-panel, .game-card, .goal-card, .level-card, .review-row, .live-card, .celebrate-panel, .stage-card, .badge, .word-card, .chip, .btn-secondary, .btn-chip, .btn-back,
