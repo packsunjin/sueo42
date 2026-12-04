@@ -1237,8 +1237,9 @@ body::after { background: var(--scene-3); }
 .lab-practice .practice-tools .btn { width: 100%; min-height: 42px; margin: 0; justify-content: center; font-size: 14px; color: var(--g-900);
   border: 2px solid #bfdcc9; border-bottom-width: 4px; border-bottom-color: #9cc7ab; }
 
-/* ── 12/04 사장: 단계 머리글이 길을 내려갈 때 따라오지 않게(위에 붙지 않음) ── */
-.home .unit-banner { position: relative; top: auto; box-shadow: 0 5px 0 rgba(15, 61, 43, .16); }
+/* ── 12/04 사장: 단계 머리글은 내려갈 때 위에 붙어 따라오되 연하게(붙어 있는 동안만 .stuck, js/screens/home.js) ── */
+.home .unit-banner { transition: opacity .2s ease; }
+.home .unit-banner.stuck { opacity: .45; }
 
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,

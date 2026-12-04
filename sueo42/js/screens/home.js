@@ -75,6 +75,23 @@ export function renderHome(el) {
         h("strong", {}, t("C-04")), h("span", { class: "muted" }, t("H-09")))));
   el.append(home);
   pathFollow(home);
+  fadeStuckBanners(home);
+}
+
+// (12/04 사장) 단계 머리글이 위에 붙어 따라오는 동안은 연하게(.stuck). 제자리에 있을 때는 그대로
+function fadeStuckBanners(home) {
+  const banners = [...home.querySelectorAll(".unit-banner")];
+  if (!banners.length) return;
+  const check = () => {
+    if (!document.body.contains(home)) { removeEventListener("scroll", check); return; }
+    for (const b of banners) {
+      const stickTop = parseFloat(getComputedStyle(b).top) || 0;
+      const natural = b.parentElement.getBoundingClientRect().top;   // 붙지 않았다면 있을 자리(단계 칸의 맨 위)
+      b.classList.toggle("stuck", natural < stickTop - 2);
+    }
+  };
+  addEventListener("scroll", check, { passive: true });
+  check();
 }
 
 // (12/02 사장: 듀오링고 길 화면처럼) 열자마자 '여기서부터' 자리가 화면 가운데로 오고, 그 자리가 화면 밖으로 나가면
