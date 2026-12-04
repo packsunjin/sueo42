@@ -1224,6 +1224,13 @@ body::after { background: var(--scene-3); }
 .wp-node.next::after { border-radius: 26px; }
 @media (max-width: 360px) { .wp-node { width: 84px; } }
 
+/* ── 12/04 사장 "손이 안 보여요 이런 게 눈에 너무 띄어": 손·어깨 상태를 알약 대신 작은 회색 글자 한 줄(점만 색) ── */
+.lab-practice .track-state { gap: 2px 14px; margin: 6px 2px 0; }
+.lab-practice .track-pill, .lab-practice .track-pill.on { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  font-size: 12px; font-weight: 600; color: var(--c-muted); gap: 5px; }
+.lab-practice .track-pill::before { width: 6px; height: 6px; background: #c9d6ce; opacity: 1; }
+.lab-practice .track-pill.on::before { background: var(--g-500); }
+
 /* ── 면: 초록 장면 위에 놓인 흰 덩어리. 안의 제목·글자는 어둡게 되돌린다(토큰 다시 정함) ── */
 .card, .facts-card, .word-list, .empty-state, .evidence, .rank-list, .search-field, .error-box, .modal-panel, .answer-panel, .info-line,
 .video-box, .lab-banner, .streak-tile, .challenge-card, .desc-card, .hub-list, .live-panel, .game-card, .goal-card, .level-card, .review-row, .live-card, .celebrate-panel, .stage-card, .badge, .word-card, .chip, .btn-secondary, .btn-chip, .btn-back,
