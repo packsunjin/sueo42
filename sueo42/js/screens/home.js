@@ -87,7 +87,7 @@ function pathFollow(home) {
   const arrow = h("span", { "aria-hidden": "true" }, "↓");
   jump.append(arrow, t("H-06"));
   home.append(jump);
-  setTimeout(() => target.scrollIntoView({ block: "center" }), 60);
+  // (12/04 사장) 앱을 켜면 홈 맨 위부터 보이게: 자동으로 '여기서부터' 자리로 내려가지 않는다
   if (!("IntersectionObserver" in window)) return;
   const io = new IntersectionObserver(([e]) => {
     if (!document.body.contains(home)) { io.disconnect(); return; }
