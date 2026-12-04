@@ -169,14 +169,13 @@ function showLive() {
   const ranks = h("ol", { class: "live-ranks", "aria-live": "polite" },
     CIRCLED3.map((no) => h("li", { class: "live-rank empty" }, h("span", { class: "live-no", "aria-hidden": "true" }, no), "…")));
   const hint = h("p", { class: "live-hint" }, t("L-73"));
-  stage.append(box);
+  stage.append(box, h("div", { class: "track-state on-cam" }, handState, bodyState));
   ctx.frames = [];
   Object.assign(ctx, { box, overlay, cue, handState, bodyState, notice, startBtn, stage, ready: false, bodyHist: [], fixedBody: null, ranks, hint, liveBusy: false });
   screen("practice", [
     header(t("L-70"), { onBack: () => go("/lab") }),
     trialBlock(false),
     stage,
-    h("div", { class: "track-state" }, handState, bodyState),
     h("div", { class: "live-panel" }, h("p", { class: "live-label" }, t("L-72")), ranks, hint),
     notice,
   ]);
@@ -550,7 +549,8 @@ function showPractice() {
   const sizeBtn = h("button", { class: "pip-btn pip-size", type: "button", "aria-label": t("L-47") }, icon("expand", { stroke: 2.4 }));
   dictBox.classList.add("pip-target", "pip-float");
   dictBox.append(h("span", { class: "pip-label" }, t("L-10")), moveBtn, sizeBtn);
-  stage.append(box);
+  // (12/04) 손·어깨 상태는 카메라 위 왼쪽 위에 작게(버튼처럼 보이지 않게), 사전 영상 도구·수형 설명·출처·안내는 흰 상자 하나에
+  stage.append(box, h("div", { class: "track-state on-cam" }, handState, bodyState));
   Object.assign(ctx, { dict, box, overlay, cue, handState, bodyState, notice, startBtn, stage, ready: false, bodyHist: [], fixedBody: null });
 
   screen("practice", [
@@ -558,11 +558,11 @@ function showPractice() {
     trialBlock(false),
     ctx.retried ? h("p", { class: "info-line" }, t("L-39")) : null,
     stage,
-    h("div", { class: "track-state" }, handState, bodyState),
-    h("div", { class: "practice-tools" }, dictTools, shapeBtn),
-    shapeText,
-    dictSource,
-    isLowData(w) ? h("p", { class: "info-line" }, t("L-13")) : null,
+    h("div", { class: "practice-info" },
+      h("div", { class: "practice-tools" }, dictTools, shapeBtn),
+      shapeText,
+      dictSource,
+      isLowData(w) ? h("p", { class: "low-data-line" }, t("L-13")) : null),
     notice,
     h("p", { class: "muted small" }, ctx.file ? t("L-50", { "이름": ctx.file.name }) : t("L-14")),
     h("div", { class: "bottom-actions sticky-actions" }, startBtn),
