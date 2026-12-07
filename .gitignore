@@ -22,6 +22,8 @@ training/out/
 *.mp4
 *.mov
 *.avi
+# 예외: 국립국어원 한국수어사전 영상 복사본(오프라인용, 고치지 않음, 출처 README). AI-Hub 영상 아님
+!sueo42/media/sldict/MOV*_700X466.mp4
 
 # Python 학습 환경
 training/.venv/

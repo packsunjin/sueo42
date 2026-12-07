@@ -2,11 +2,15 @@
 // - 앱 파일(화면·CSS·단어 목록 등): 인터넷 먼저(4초 안에 안 오면 저장본). 고친 내용은 인터넷이 될 때 바로 반영
 // - vendor/(AI 라이브러리·글꼴, 폴더 이름에 버전이 있어 안 바뀜): 저장본 먼저, 없으면 받아서 저장
 // - model/(단어 순위 모델): 다시 학습하면 같은 이름으로 바뀌므로 앱 파일처럼 인터넷 먼저
-// - 사전 그림(국립국어원 썸네일): 저장본 먼저. 사전 영상(mp4)은 부분 요청(Range)이라 저장하지 않음 → 인터넷이 없으면 사전 영상은 안 나옴
+// - 사전 그림(국립국어원 썸네일): 저장본 먼저
+// - 사전 영상(mp4, 12/07 사장: 오프라인에서도 나오게): 국립국어원 사이트는 다른 곳에서 영상을 저장해 가지 못하게 되어 있어서,
+//   같은 영상을 고치지 않고 그대로 복사해 둔 media/sldict/ 를 쓴다. 처음 볼 때(인터넷) 복사본을 받아 이 기기에 저장
+//   → 다음부터는(인터넷이 없어도) 저장본. 영상 재생은 부분 요청(Range)이라 필요한 부분만 잘라서 돌려준다
 // - 이 기기 안에만 저장. 다른 곳으로 보내는 것 없음. 카메라 영상은 여기를 지나지 않음
-const VERSION = "sueo42-2026-12-04h";
+const VERSION = "sueo42-2026-12-07a";
 const APP = `${VERSION}-app`, ASSET = `${VERSION}-asset`, THUMB = `${VERSION}-thumb`;
 const NET_TIMEOUT_MS = 4000;
+const VIDEO = "sueo42-dict-video-v1";   // 사전 영상 저장본: 버전이 바뀌어도 다시 받지 않게 이름 고정(영상은 그대로라서)
 
 // 설치할 때: index.html 이 미리 받는 파일(모듈·CSS·글꼴·로고) 전부 + 단어 목록. 첫 방문에 이미 받은 파일도 오프라인에서 쓰이게
 const BASE = ["./", "index.html", "data/words.csv", "img/bubbles.svg", "manifest.webmanifest", "img/icon-192.png", "img/icon-512.png", "img/apple-touch-icon.png", "model/model.json", "model/group1-shard1of1.bin", "model/labels.json"];
@@ -42,16 +46,20 @@ self.addEventListener("install", (ev) => {
 });
 
 self.addEventListener("activate", (ev) => {
-  ev.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+  ev.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) && k !== VIDEO).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
+const isDictVideo = (url) => url.hostname === "sldict.korean.go.kr" && /\/MOV\d+_700X466\.mp4$/.test(url.pathname);
+const localCopy = (url) => new URL(`media/sldict/${url.pathname.split("/").pop()}`, self.registration.scope).href;
 const isThumb = (url) => url.hostname === "sldict.korean.go.kr" && /_215X161\.jpg$/.test(url.pathname);
 
 self.addEventListener("fetch", (ev) => {
   const req = ev.request;
-  if (req.method !== "GET" || req.headers.has("range")) return;     // 영상 부분 요청은 건드리지 않음
+  if (req.method !== "GET") return;
   const url = new URL(req.url);
+  if (isDictVideo(url)) { ev.respondWith(dictVideo(ev, req, url)); return; }
+  if (req.headers.has("range")) return;     // 그 밖의 부분 요청은 건드리지 않음
   if (isThumb(url)) { ev.respondWith(cacheFirst(req, THUMB)); return; }
   if (url.origin !== self.location.origin) return;                   // 다른 사이트는 그대로
   if (/\.(mp4|webm)$/.test(url.pathname)) return;
@@ -81,4 +89,32 @@ async function networkFirst(req, name) {
   if (res) return res;
   if (req.mode === "navigate") { const home = await cache.match("index.html"); if (home) return home; }
   return Response.error();
+}
+
+// 사전 영상: 저장본(복사본)이 있으면 그것을, 없으면 앱 사이트의 복사본을 받아 저장하고 잘라서 돌려줌
+// (사전 사이트 영상을 서비스 워커가 대신 받아 넘기면 브라우저가 부분 요청을 거부해서 재생이 안 됨 → 같은 영상의 복사본을 씀)
+async function dictVideo(ev, req, url) {
+  const cache = await caches.open(VIDEO);
+  const key = localCopy(url);
+  const hit = await cache.match(key);
+  if (hit) return sliceRange(req, hit);
+  const res = await fetch(key).catch(() => null);
+  if (!res || !res.ok) return Response.error();   // 인터넷도 저장본도 없음 → 화면이 '사전에서 보기' 안내를 띄움
+  ev.waitUntil(cache.put(key, res.clone()).catch(() => {}));
+  return sliceRange(req, res);
+}
+
+// 영상 부분 요청(Range: bytes=시작-끝)에 맞춰 저장본에서 그 부분만 돌려줌(영상 내용은 그대로)
+async function sliceRange(req, res) {
+  const buf = await res.arrayBuffer();
+  const size = buf.byteLength;
+  const base = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes" };
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get("range") || "");
+  if (!m || (m[1] === "" && m[2] === "")) return new Response(buf, { status: 200, headers: { ...base, "Content-Length": String(size) } });
+  let start, end;
+  if (m[1] === "") { start = Math.max(0, size - Number(m[2])); end = size - 1; }
+  else { start = Number(m[1]); end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1); }
+  if (start >= size || start > end) return new Response(null, { status: 416, headers: { ...base, "Content-Range": `bytes */${size}` } });
+  return new Response(buf.slice(start, end + 1), { status: 206,
+    headers: { ...base, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) } });
 }
