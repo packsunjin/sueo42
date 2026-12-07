@@ -239,8 +239,7 @@ export function celebrate(events) {
   const order = ["level", "badge", "stage", "goal"];
   big.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   const top = big[0];
-  const reduce = globalThis.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const confetti = reduce ? null : h("div", { class: "confetti", "aria-hidden": "true" },
+  const confetti = h("div", { class: "confetti", "aria-hidden": "true" },
     Array.from({ length: 36 }, (_, i) => h("i", { style: {
       left: `${(i * 37) % 100}%`, background: CONFETTI[i % CONFETTI.length],
       "--d": `${(i % 9) * 0.07}s`, "--r": `${(i * 47) % 360}deg`, "--x": `${((i * 29) % 60) - 30}px`,

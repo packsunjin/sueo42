@@ -398,7 +398,7 @@ button.card:active { transform: translateY(3px); border-bottom-width: 2px; }
 
 
 /* ── 11/19 간단한 애니메이션 (사장: "간단한 애니메이션 넣어줘") ──
-   transform·opacity 만 움직여서 휴대폰에서도 부드럽게. 움직임 줄이기 설정이면 아래 reduced-motion 이 모두 끈다.
+   transform·opacity 만 움직여서 휴대폰에서도 부드럽게. (12/07부터 움직임 줄이기 설정과 상관없이 보임)
    직접 해보기 결과에는 축하·강조 움직임을 넣지 않는다(판정처럼 보이지 않게) — 화면 들어올 때 공통 움직임만. */
 @keyframes screen-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pop-in { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } 100% { transform: scale(1); } }
@@ -433,10 +433,7 @@ button.card:active { transform: translateY(3px); border-bottom-width: 2px; }
 .option { animation: screen-in 240ms var(--ease) backwards; }
 .option:nth-child(2) { animation-delay: 40ms; } .option:nth-child(3) { animation-delay: 80ms; } .option:nth-child(4) { animation-delay: 120ms; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .btn:active:not(:disabled), .option:active:not(:disabled), .chip:active, .word-card:active, button.card:active, .btn-back:active, .wp-node:active { transform: none; }
-}
+/* (12/07 사장) 폰의 '동작 줄이기' 설정과 상관없이 애니메이션을 보여 줌 → prefers-reduced-motion 으로 끄던 규칙들을 뺌 */
 
 /* ════════════════════════════════════════════════════════════════════
    11/19 2차(사장: "앱이 너무 찐하다", "블록마다 단색 말고 입체감"):
@@ -830,7 +827,6 @@ ul.celebrate-more li + li { margin-top: 2px; }
 .lab-send .slot-row .glue { color: var(--c-text); text-shadow: none; }
 .slot.pop { animation: slot-pop 420ms var(--ease, ease-out); }
 @keyframes slot-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .slot.pop { animation: none; } }
 .sentence-card .sentence-words span.glue { background: none; color: var(--muted); padding: 3px 0; }
 .block-tray { min-height: 76px; margin: 8px 0 0; }
 .tray-hint { margin: 6px 0 0; font-weight: 700; }
@@ -1001,7 +997,6 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 .celebrate::before { left: 12%; background: #ffd84d; box-shadow: 60px 30px 0 #a6e35a, 130px -6px 0 #9ad8ff, 200px 36px 0 #ffb5a3, 250px 8px 0 #ffd84d; }
 .celebrate::after { left: 4%; background: #9ad8ff; box-shadow: 40px 60px 0 #ffd84d, 100px 20px 0 #ffb5a3, 170px 70px 0 #a6e35a, 240px 40px 0 #9ad8ff; animation-delay: .25s; }
 @keyframes confetti { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(300px) rotate(260deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .celebrate::before, .celebrate::after { display: none; } }
 
 /* 검색·목록: 한 덩어리 흰 목록 대신 줄마다 떨어진 알약 카드 */
 .search .word-list, .search-results .word-list, .word-list.loose { background: transparent; box-shadow: none; border: 0; border-radius: 0; }
@@ -1128,7 +1123,6 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 @keyframes hg-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(62px); } }
 .hg-dot { fill: #fff; animation: hg-blink 2.4s ease-in-out infinite; }
 @keyframes hg-blink { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .hg-dot, .hg-scan { animation: none; } }
 .live-text { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 1; min-width: 0; }
 .live-title { font-size: 25px; font-weight: 900; letter-spacing: -.04em; line-height: 1.15; color: var(--lime); }
 .live-sub { font-size: 14px; font-weight: 600; line-height: 1.5; color: rgba(255, 255, 255, .88); }
@@ -1152,7 +1146,6 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 .live-rank.empty { color: var(--muted); }
 .live-no { font-size: 15px; color: var(--g-600); }
 @keyframes live-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .live-rank { animation: none; } }
 .live-hint { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--muted); }
 @media (max-height: 700px) {
   .live-stage .cam-box { width: min(100%, calc(36svh * var(--cam-ratio, 4 / 3))) !important; margin-inline: auto; }
