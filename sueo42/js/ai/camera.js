@@ -11,6 +11,11 @@ export function precheck() {
   return null;
 }
 
+// (12/08) 앱 안 브라우저(카카오톡·인스타그램·네이버·페이스북·라인·밴드 등) — 카메라 요청이 막히거나 허용 창 없이 거절될 수 있음(E-16)
+export function isInAppBrowser(ua = (globalThis.navigator && navigator.userAgent) || "") {
+  return /KAKAOTALK|Instagram|NAVER\(inapp|FBAN|FBAV|FB_IAB|Line\/|BAND\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
+}
+
 export function errorCode(err) {
   const name = err && err.name;
   if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") return "E-03";

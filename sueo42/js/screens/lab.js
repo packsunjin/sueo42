@@ -9,7 +9,7 @@ import { allWords, wordByNo, wordsOfStage, stageNumbers, matchWord, isLowData } 
 import { getState, recordLabChoice, recordLabRetry, recordSentenceDone, setCameraIntroSeen } from "../store.js";
 import { levelInfo } from "../game/progress.js";
 import { makeFloating } from "../pip.js";
-import { startCamera, stopCamera, getStream, isOn as cameraOn } from "../ai/camera.js";
+import { startCamera as rawStartCamera, stopCamera, getStream, isOn as cameraOn, isInAppBrowser } from "../ai/camera.js";
 import { handTracker } from "../ai/hands.js";
 import { drawHands, drawBody, replay } from "../ai/draw.js";
 import { prepareFeatures, mirrorFrame, mirrorPlan } from "../ai/normalize.js";
@@ -26,6 +26,14 @@ const MIN_FRAME_MS = 33;   // structure.md 4-5: 약 33 ms 간격 이상일 때�
 // (11/25) 가로 막기는 휴대폰만(높이 500 이하). 태블릿은 가로로 세워 두고 써도 됨
 const landscape = () => matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 500px)").matches;
 const setTabbar = (hidden) => { const tb = document.getElementById("tabbar"); if (tb) tb.hidden = hidden; };
+// (12/08) 앱 안 브라우저면 카메라를 켜기 전에 한 번 E-16 안내. [그래도 해 보기]를 누르면 이번 방문 동안은 다시 묻지 않음
+let inAppOk = false;
+const IN_APP_GO = "그래도 해 보기";
+async function startCamera(video) {
+  if (!inAppOk && !cameraOn() && isInAppBrowser()) return "E-16";
+  return rawStartCamera(video);
+}
+
 const wordByName = (name) => allWords().find((w) => w.name === name);
 
 // 같은 단계에서 번호가 다음인 단어(마지막 다음은 첫 단어)
@@ -221,7 +229,7 @@ function showIntro() {
     onBtn.disabled = false;
     if (err) {
       fig.setAttribute("hidden", "");   // (12/02) 오류 안내와 [다시 시도]·[내 영상 파일로 해보기]가 탭 바에 가리지 않게 그림을 접음
-      errSlot.replaceChildren(errorBox(err, { [btn("C-11")]: () => onBtn.click() }));
+      errSlot.replaceChildren(errorBox(err, { [btn("C-11")]: () => onBtn.click(), [IN_APP_GO]: () => { inAppOk = true; onBtn.click(); } }));
       return;
     }
     setCameraIntroSeen();
@@ -561,7 +569,7 @@ async function initCamera() {
   const tracks = (on) => { const el = c.stage && c.stage.parentElement && c.stage.parentElement.querySelector(".track-state"); if (el) el.hidden = !on; };
   tracks(!err);   // (11/25) 오류 안내가 떠 있을 때는 '손·어깨 상태' 칩을 숨겨 서로 다른 말을 하지 않게
   if (err) {   // 카메라가 안 되면 파일로 해 보는 길도 같이 보여 줌
-    c.box.replaceChildren(errorBox(err, { [btn("C-11")]: () => initCamera() }));
+    c.box.replaceChildren(errorBox(err, { [btn("C-11")]: () => initCamera(), [IN_APP_GO]: () => { inAppOk = true; initCamera(); } }));
     return;
   }
   fitCameraBox(c);
