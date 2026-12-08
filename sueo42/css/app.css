@@ -68,7 +68,7 @@ a { color: var(--c-link); font-weight: 700; text-underline-offset: 3px; }
 .status-bar { position: sticky; top: 0; z-index: 10; height: var(--status-h); padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
   gap: 8px; background: var(--scene); }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -.04em; color: #fff; }
-.brand-logo { width: 52px; height: 41px; display: block; padding: 4px 6px; border-radius: 14px; background: #fff; }
+.brand-logo { height: 40px; width: auto; display: block; padding: 4px 8px; border-radius: 14px; background: #fff; } /* 12/08 PDF 로고(글자 포함, 흰 바탕 그림) */
 .status-chips { display: inline-flex; gap: 6px; }
 .chip-stat { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px 0 10px; border-radius: 12px; font-weight: 800; font-size: 15px;
   color: #fff; border: 0; background: rgba(255, 255, 255, .16); }
@@ -249,7 +249,7 @@ button.card:active { transform: translateY(3px); border-bottom-width: 2px; }
 
 /* ── 첫 화면 ── */
 .start { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; text-align: center; }
-.start-logo { width: 150px; height: 125px; }
+.start-logo { width: 132px; height: 132px; border-radius: 28px; background: #fff; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); } /* 12/08 PDF 로고 그림 부분 */
 .app-name { font-size: 38px; letter-spacing: -.05em; }
 .tagline { color: var(--c-muted); font-weight: 600; }
 

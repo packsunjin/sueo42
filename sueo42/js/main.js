@@ -39,7 +39,8 @@ function drawStatus() {
   const lv = levelInfo(s).level, d = streak(s, today);
   // C-07 "레벨 n · d일 연속"을 칩 두 개로 나눠 보여 준다(읽기 프로그램에는 C-07 전체를 읽어 줌)
   statusEl.replaceChildren(
-    h("span", { class: "brand" }, h("img", { class: "brand-logo", src: "img/logo.svg", alt: "", "aria-hidden": "true" }), h("span", { class: "brand-name" }, t("C-01"))),
+    // (12/08 사장) 발표자료 PDF 로고(하트·새끼손가락 + "수어42" 글자)를 그대로 씀 → 글자가 로고 안에 있어 brand-name 글자는 뺌
+    h("span", { class: "brand" }, h("img", { class: "brand-logo", src: "img/logo-full.png", alt: t("C-01") })),
     h("span", { class: "status-right" },
       h("span", { class: "status-chips", role: "img", "aria-label": t("C-07", { n: lv, d }) },
         h("span", { class: `chip-stat streak ${lit ? "lit" : ""}`, "aria-hidden": "true" }, flame(lit), String(d)),
