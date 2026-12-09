@@ -3,6 +3,8 @@
 결선장 인터넷이 불안정해도 직접 해보기가 돌도록 라이브러리를 저장소 안에 둔다(결재 2026-11-09 구조 7·8).
 파일은 받은 그대로이며 고치지 않았다. 버전은 고정한다(latest 금지).
 
+(2026-12-09) Render 무료 전송량(월 5GB)을 아끼려고 앱은 아래 "원본 주소"(CDN)에서 먼저 받고, 안 되면 이 vendor/ 복사본을 쓴다(`config.js` AI_SOURCES). 사전 영상 복사본(`media/sldict/`)도 jsDelivr(이 저장소 커밋 b217c58의 같은 파일)에서 먼저 받는다(`sw.js` VIDEO_CDN).
+
 | 파일 (vendor/…) | 원본 주소 | 크기(바이트) | sha256 |
 |---|---|---|---|
 | mediapipe/tasks-vision@0.10.14/vision_bundle.mjs | https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs | 136,870 | e77f281f9619150d937023c355bae170e9120e3b9e43f1e23a2a7bee07197669 |

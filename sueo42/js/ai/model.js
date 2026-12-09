@@ -26,7 +26,13 @@ async function loadModel() {
   if (loaded) return loaded;
   if (!loading) {
     loading = (async () => {
-      if (!globalThis.tf) await loadScript(new URL(CONFIG.TFJS_URL, document.baseURI).href);
+      // (12/09) CDN 먼저, 안 되면 vendor/ 복사본
+      for (const src of CONFIG.AI_SOURCES) {
+        if (globalThis.tf) break;
+        try { await loadScript(new URL(src.TFJS_URL, document.baseURI).href); }
+        catch (e) { console.warn("tfjs 불러오기 실패, 다음 주소로:", src.TFJS_URL); }
+      }
+      if (!globalThis.tf) throw new Error("tfjs 를 불러오지 못함");
       const tf = globalThis.tf;
       const model = await tf.loadLayersModel(CONFIG.MODEL_URL);
       const res = await fetch(CONFIG.MODEL_LABELS_URL, { cache: "no-cache" });

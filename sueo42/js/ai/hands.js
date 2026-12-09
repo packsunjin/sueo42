@@ -14,20 +14,24 @@ const SLOW_MS = 120;      // 한 프레임 손 찾기가 이보다 오래 걸리
 const VIS_MIN = 0.5;   // 몸 점 visibility 가 이보다 낮으면 그 점은 없음
 
 const abs = (p) => new URL(p, document.baseURI).href;
+// (12/09) AI 파일 주소: CONFIG.AI_SOURCES 의 앞(CDN)부터 쓰고, 불러오기가 실패하면 다음(vendor/)으로 바꿔 다시 시도
+let srcIdx = 0;
+const SRC = () => CONFIG.AI_SOURCES[srcIdx];
+const nextSrc = () => (srcIdx < CONFIG.AI_SOURCES.length - 1 ? (srcIdx++, true) : false);
 
 async function create(vision, delegate) {
-  const fileset = await vision.FilesetResolver.forVisionTasks(abs(CONFIG.MEDIAPIPE_DIR + "/wasm"));
+  const fileset = await vision.FilesetResolver.forVisionTasks(abs(SRC().MEDIAPIPE_DIR + "/wasm"));
   return vision.HandLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: abs(CONFIG.HAND_MODEL_URL), delegate },
+    baseOptions: { modelAssetPath: abs(SRC().HAND_MODEL_URL), delegate },
     runningMode: "VIDEO",
     numHands: 2,
   });
 }
 
 async function createPose(vision, delegate) {
-  const fileset = await vision.FilesetResolver.forVisionTasks(abs(CONFIG.MEDIAPIPE_DIR + "/wasm"));
+  const fileset = await vision.FilesetResolver.forVisionTasks(abs(SRC().MEDIAPIPE_DIR + "/wasm"));
   return vision.PoseLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: abs(CONFIG.POSE_MODEL_URL), delegate },
+    baseOptions: { modelAssetPath: abs(SRC().POSE_MODEL_URL), delegate },
     runningMode: "VIDEO",
     numPoses: 1,
   });
@@ -55,8 +59,8 @@ function spawnWorker({ prefer = null, pose = true } = {}) {
     };
     w.onerror = (e) => { clearTimeout(timer); w.terminate(); reject(new Error((e && e.message) || "일꾼 오류")); };
     w.postMessage({
-      type: "init", bundle: abs(CONFIG.MEDIAPIPE_DIR + "/vision_bundle.mjs"), wasm: abs(CONFIG.MEDIAPIPE_DIR + "/wasm"),
-      handModel: abs(CONFIG.HAND_MODEL_URL), poseModel: pose ? abs(CONFIG.POSE_MODEL_URL) : null, prefer,
+      type: "init", bundle: abs(SRC().MEDIAPIPE_DIR + "/vision_bundle.mjs"), wasm: abs(SRC().MEDIAPIPE_DIR + "/wasm"),
+      handModel: abs(SRC().HAND_MODEL_URL), poseModel: pose ? abs(SRC().POSE_MODEL_URL) : null, prefer,
     });
   });
 }
@@ -73,7 +77,9 @@ export const handTracker = {
   loadWorker() {
     if (worker) return Promise.resolve();
     if (!workerLoading) {
-      workerLoading = spawnWorker({ prefer: savedDelegate() }).then(({ w, ready }) => {
+      const tryLoad = () => spawnWorker({ prefer: savedDelegate() })
+        .catch((e) => { if (nextSrc()) { console.warn("AI 파일 CDN 실패, vendor/ 로 다시:", e && e.message); return spawnWorker({ prefer: savedDelegate() }); } throw e; });
+      workerLoading = tryLoad().then(({ w, ready }) => {
         worker = w; delegateNow = ready.delegate; workerHasBody = ready.hasBody;
         addSlot(w);
       }).catch((e) => { workerLoading = null; throw e; });
@@ -112,8 +118,8 @@ export const handTracker = {
   load() {
     if (landmarker) return Promise.resolve();
     if (!loading) {
-      loading = (async () => {
-        const vision = await import(abs(CONFIG.MEDIAPIPE_DIR + "/vision_bundle.mjs"));
+      const once = async () => {
+        const vision = await import(abs(SRC().MEDIAPIPE_DIR + "/vision_bundle.mjs"));
         visionMod = vision;
         try { landmarker = await create(vision, "GPU"); delegateNow = "GPU"; }
         catch (e) {
@@ -122,7 +128,10 @@ export const handTracker = {
         }
         try { poser = await createPose(vision, "CPU"); }   // 손 모델(GPU)과 부딪히지 않게 CPU. 기록하는 3초만 돈다
         catch (e) { console.warn("몸 모델 불러오기 실패(손만 씀):", e && e.message); poser = null; }
-      })().catch((e) => { loading = null; throw e; });
+      };
+      // (12/09) CDN 에서 못 불러오면 vendor/ 복사본으로 한 번 더
+      loading = once().catch((e) => { if (!nextSrc()) throw e; console.warn("AI 파일 CDN 실패, vendor/ 로 다시:", e && e.message); return once(); })
+        .catch((e) => { loading = null; throw e; });
     }
     return loading;
   },

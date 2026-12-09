@@ -11,10 +11,22 @@ export const CONFIG = {
   // ── AI 모델 (3-4 에서 채움). 비어 있으면 직접 해보기 순위는 "시험용"(무작위) ──
   MODEL_URL: "model/model.json",          // 3-4(11/16) 연결. 비우면 "시험용"(무작위)
   MODEL_LABELS_URL: "model/labels.json",
-  TFJS_URL: "vendor/tfjs@4.22.0/tf.min.js",
-  MEDIAPIPE_DIR: "vendor/mediapipe/tasks-vision@0.10.14",
-  HAND_MODEL_URL: "vendor/mediapipe/hand_landmarker/float16-1/hand_landmarker.task",
-  POSE_MODEL_URL: "vendor/mediapipe/pose_landmarker/lite-float16-1/pose_landmarker_lite.task", // 11/16 몸 기준 위치(코·양어깨)
+  // (12/09) 무거운 AI 파일(약 24MB)은 무료 공개 CDN 에서 먼저 받는다 — Render 월 전송량(무료 5GB)을 아끼려고.
+  // CDN 파일은 vendor/ 복사본과 바이트까지 같은 파일(12/09 비교함). CDN 이 안 되면 두 번째(vendor/)로 다시 받는다
+  AI_SOURCES: [
+    {
+      TFJS_URL: "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js",
+      MEDIAPIPE_DIR: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",
+      HAND_MODEL_URL: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+      POSE_MODEL_URL: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+    },
+    {
+      TFJS_URL: "vendor/tfjs@4.22.0/tf.min.js",
+      MEDIAPIPE_DIR: "vendor/mediapipe/tasks-vision@0.10.14",
+      HAND_MODEL_URL: "vendor/mediapipe/hand_landmarker/float16-1/hand_landmarker.task",
+      POSE_MODEL_URL: "vendor/mediapipe/pose_landmarker/lite-float16-1/pose_landmarker_lite.task", // 11/16 몸 기준 위치(코·양어깨)
+    },
+  ],
   LAB_RECORD_SECONDS: 3,                  // 사전 영상 길이를 모를 때만 쓰는 값. 11/16 부터 녹화 = 사전 영상 길이(LAB_RECORD_MIN~MAX 로 자름)
   LAB_RECORD_MIN: 2,
   LAB_RECORD_MAX: 8,
