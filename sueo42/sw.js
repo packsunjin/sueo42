@@ -9,7 +9,7 @@
 // - (12/09, Render 월 전송량 5GB 아끼기) 무거운 AI 파일은 공개 CDN(jsDelivr·구글)에서, 사전 영상 복사본은 jsDelivr(이 저장소의 같은 파일)에서
 //   먼저 받고, 안 되면 앱 사이트(vendor/·media/sldict/)에서 받는다. 저장 위치·방식은 그대로
 // - 이 기기 안에만 저장. 다른 곳으로 보내는 것 없음. 카메라 영상은 여기를 지나지 않음
-const VERSION = "sueo42-2026-12-09a";
+const VERSION = "sueo42-2026-12-09b";
 const APP = `${VERSION}-app`, ASSET = `${VERSION}-asset`, THUMB = `${VERSION}-thumb`;
 const NET_TIMEOUT_MS = 4000;
 const VIDEO = "sueo42-dict-video-v1";   // 사전 영상 저장본: 버전이 바뀌어도 다시 받지 않게 이름 고정(영상은 그대로라서)
@@ -86,18 +86,19 @@ async function cacheFirst(req, name) {
   return res;
 }
 
-// 인터넷 먼저: 4초 안에 오면 그것(저장도 새로), 늦으면 저장본, 저장본도 없으면 인터넷을 끝까지 기다림
+// 인터넷 먼저: 4초 안에 정상 응답이 오면 그것(저장도 새로), 늦거나 오류 응답이면 저장본, 저장본도 없으면 인터넷 응답을 그대로
+// (12/09) 사이트가 멈춰 오류 페이지(500번대 등)를 돌려줘도, 한 번 열어 둔 기기는 저장본으로 열리게 — 정상(ok)일 때만 바로 씀
 async function networkFirst(req, name) {
   const cache = await caches.open(name);
   const net = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()).catch(() => {}); return res; });
   const first = await Promise.race([net.catch(() => null), new Promise((r) => setTimeout(r, NET_TIMEOUT_MS, "late"))]);
-  if (first && first !== "late") return first;
+  if (first && first !== "late" && first.ok) return first;
   const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) return hit;
   const res = await net.catch(() => null);
-  if (res) return res;
+  if (res && res.ok) return res;
   if (req.mode === "navigate") { const home = await cache.match("index.html"); if (home) return home; }
-  return Response.error();
+  return res || Response.error();
 }
 
 // 사전 영상: 저장본(복사본)이 있으면 그것을, 없으면 앱 사이트의 복사본을 받아 저장하고 잘라서 돌려줌
