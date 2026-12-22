@@ -1,91 +1,88 @@
-// [S16 내 기록 · S18 기록 지우기] 레벨(큰 숫자 + 두꺼운 막대)·연속 학습(주황 타일, 최근 7일 동그라미)·해 본 단어·단계별 진행·배지 8개 메달(참여 기준)과 랭킹 바로가기, 기록 지우기 창.
+// [S16 내 기록 · S18 기록 지우기] (12/22) 세 칸으로 나눔: 요약(레벨·연속 학습·단계별 단어·대화) / 배지(참여 기준) / 더 보기(AI 확인 기록·효과음·정보·지우기).
+// 모두 참여(해 본 횟수·날짜) 기록이고 맞고 틀림은 보지 않는다. 뜻 맞히기 점수·랭킹은 챌린지 탭에만 있다.
 import { h, localDate } from "../util.js";
-import { t, btn, BADGE_COPY, fill, stageName } from "../copy.js";
-import { header, button, go, levelBar, confirmModal, toast, icon } from "../ui.js";
+import { t, btn, BADGE_COPY, fill, stageLabel } from "../copy.js";
+import { header, button, go, levelBar, confirmModal, openModal, toast, icon } from "../ui.js";
 import { getState, clearAll } from "../store.js";
 import { soundOn, setSound } from "../sound.js";
 import { allWords, stageNumbers } from "../data/words.js";
-import { levelInfo, streak, last7, triedCount, totals, stageTried, stageDone, BADGES, badgeProgress, goalDays, sentencesDone, finalsDone } from "../game/progress.js";
+import { levelInfo, streak, last7, triedCount, totals, stageTried, stageDone, BADGES, badgeProgress, goalDays, sentencesDone, scenesDone } from "../game/progress.js";
+import { SCENES } from "../data/scenes.js";
+
+const TABS = [["R-33", summary], ["R-34", badges], ["R-35", more]];
+let tab = 0;      // 정보·출처에 다녀와도 보던 칸 그대로
 
 export function renderRecords(el) {
-  const s = getState(), words = allWords(), today = localDate();
-  const lv = levelInfo(s);
-  const { lab } = totals(s);
-  const got = BADGES.filter((b) => s.badges[b.id]).length;
+  const body = h("div", { class: "rec-body" });
+  const seg = h("div", { class: "seg", role: "group", "aria-label": t("R-01") });
+  function draw() {
+    seg.replaceChildren(...TABS.map(([label], i) => h("button", { type: "button", class: "seg-btn", "aria-pressed": String(i === tab), onclick: () => { tab = i; draw(); scrollTo(0, 0); } }, t(label))));
+    body.replaceChildren(...TABS[tab][1](getState(), allWords(), localDate()));
+  }
+  draw();
+  el.append(h("section", { class: "records" }, h("div", { class: "rec-head" }, header(t("R-01")), seg), body));
+}
 
-  el.append(h("section", { class: "records" },
-    header(t("R-01")),
-
-    h("div", { class: "card level-card" },
-      h("h2", { class: "level-num" }, t("R-02", { n: lv.level })),
-      levelBar(lv)),
-
-    h("div", { class: "card streak-tile" },
-      h("h2", {}, h("span", { class: "streak-flame", "aria-hidden": "true" }, flameIcon()), t("R-06", { d: streak(s, today) })),
-      h("p", { class: "muted small" }, t("R-07"), " · ", t("R-18", { k: goalDays(s) })),
-      h("ol", { class: "week" }, last7(s, today).map((d) => h("li", { title: d.date, class: d.done ? "on" : "" },
-        h("span", { class: "day-dot", "aria-hidden": "true" }, d.done ? icon("check", { stroke: 3.2 }) : null),
-        h("span", { class: "sr-only" }, d.done ? "●" : "○"),
-        h("small", {}, d.date.slice(8)))))),
+function summary(s, words, today) {
+  const lv = levelInfo(s), k = scenesDone(s);
+  return [
+    h("div", { class: "rec-top" },
+      h("div", { class: "card level-card" }, h("h2", { class: "level-num" }, t("R-02", { n: lv.level })), levelBar(lv)),
+      h("div", { class: "card streak-tile" },
+        h("h2", {}, h("span", { class: "streak-flame", "aria-hidden": "true" }, flameIcon()), t("R-06", { d: streak(s, today) })),
+        h("ol", { class: "week", "aria-label": t("R-07") }, last7(s, today).map((d) => h("li", { title: d.date, class: d.done ? "on" : "" },
+          h("span", { class: "day-dot", "aria-hidden": "true" }), h("span", { class: "sr-only" }, `${d.date} ${d.done ? "●" : "○"}`)))),
+        h("p", { class: "muted small" }, t("R-18", { k: goalDays(s) })))),
 
     h("div", { class: "card" },
       h("h2", {}, t("R-08", { k: triedCount(s, words) })),
-      h("p", { class: "muted small" }, t("R-09", { a: lab, b: s.labTries, r: s.quizRounds })),
-      h("p", { class: "muted small" }, t("R-25", { k: sentencesDone(s), m: finalsDone(s), n: stageNumbers().length })),
-      h("ul", { class: "stage-progress" }, stageNumbers().map((n) => {
-        const k = stageTried(s, words, n);
-        return h("li", { "data-stage": n },
-          h("button", { onclick: () => go(`/lab?stage=${n}`) },
-            h("span", { class: "stage-badge", "aria-hidden": "true" }, String(n)),
-            h("span", { class: "sp-name" }, stageName(n)),
-            h("span", { class: "mini-bar", "aria-hidden": "true" }, h("span", { style: { width: `${(k / 6) * 100}%` } })),
-            stageDone(s, words, n) ? h("span", { class: "tag-done" }, t("C-15", { k: 6 })) : h("span", { class: "sp-count muted" }, t("C-15", { k }))));
-      }))),
+      h("ul", { class: "stage-cols" }, stageNumbers().map((n) => {
+        const c = stageTried(s, words, n);
+        return h("li", { "data-stage": n }, h("button", { type: "button", onclick: () => go(`/lab?stage=${n}`), "aria-label": `${stageLabel(n)}, ${t("C-15", { k: c })}` },
+          h("span", { class: "col-bar", "aria-hidden": "true" }, h("span", { style: { height: `${(c / 6) * 100}%` } }), stageDone(s, words, n) ? icon("check", { stroke: 3.2 }) : null),
+          h("small", { "aria-hidden": "true" }, t("C-14", { n }))));
+      })),
+      h("p", { class: "muted small" }, t("R-09", { a: totals(s).lab, b: s.labTries, r: s.quizRounds }))),
 
-    h("div", { class: "card" },
-      h("h2", {}, t("R-10", { k: got, n: BADGES.length })),
-      h("ul", { class: "badges" }, BADGES.map((b) => badgeCell(b, s, words)))),
-
-    aiCheckCard(s, words),
-
-    h("div", { class: "btn-col" },
-      button(btn("Q-03"), () => go("/challenge"), { kind: "secondary" })),
-
-    soundRow(),
-
-    h("p", { class: "muted small" }, t("R-11")),
-
-    h("div", { class: "btn-col bottom-actions" },
-      button(btn("R-12"), () => go("/info"), { kind: "secondary" }),
-      button(btn("R-13"), () => confirmModal(t("R-14"), btn("R-15"), btn("R-16"), () => {
-        clearAll();
-        toast(t("R-17"));
-        go("/home");
-      }), { kind: "danger" }))));
+    h("div", { class: "card talk-record" },
+      h("h2", {}, t("R-29", { k, n: SCENES.length })),
+      h("span", { class: "mini-bar", "aria-hidden": "true" }, h("span", { style: { width: `${(k / SCENES.length) * 100}%` } })),
+      h("p", { class: "muted small" }, t("R-30", { k: s.pairs || 0 }), " · ", t("R-32", { k: sentencesDone(s) }))),
+  ];
 }
 
+function badges(s, words) {
+  const got = BADGES.filter((b) => s.badges[b.id]), rest = BADGES.filter((b) => !s.badges[b.id]);
+  return [h("div", { class: "card" },
+    h("h2", {}, t("R-10", { k: got.length, n: BADGES.length })),
+    h("p", { class: "muted small" }, t("R-36")),
+    h("ul", { class: "badges" }, [...got, ...rest].map((b) => badgeCell(b, s, words))))];
+}
+
+function more(s, words) {
+  return [aiCheckCard(s, words), soundRow(),
+    h("div", { class: "btn-row" },
+      button(btn("R-12"), () => go("/info"), { kind: "secondary" }),
+      button(btn("R-13"), () => confirmModal(t("R-14"), btn("R-15"), btn("R-16"), () => { clearAll(); toast(t("R-17")); go("/home"); }), { kind: "danger" })),
+    h("p", { class: "muted small" }, t("R-11"))];
+}
+
+// 배지 한 칸: 메달 + 이름. 누르면 받은 날(또는 받는 방법과 진행)이 아래 창으로 나온다
 function badgeCell(b, s, words) {
-  const c = BADGE_COPY[b.copy];
-  const date = s.badges[b.id];
-  if (date) {
-    // B-04 의 {n}: 받게 한 단계. 옛 기록·고친 기록이라 없으면 지금 다 해 본 첫 단계, 그것도 없으면 문구를 빼서 빈칸을 안 보인다
-    let got = c.got;
-    if (b.id === "stage") {
-      const n = s.badgeStage ?? stageNumbers().find((k) => stageDone(s, words, k)) ?? null;
-      got = n == null ? null : fill(c.got, { n });
-    }
-    return h("li", { class: "badge on" },
-      h("span", { class: "medal", "aria-hidden": "true" }, icon("medal", { stroke: 2.2 })),
-      h("strong", {}, c.name),
-      h("small", {}, date),
-      got ? h("small", { class: "muted" }, got) : null);
-  }
-  const p = badgeProgress(b.id, s, words);
-  return h("li", { class: "badge off" },
-    h("span", { class: "medal", "aria-hidden": "true" }, icon("medal", { stroke: 2.2 })),
-    h("strong", {}, c.name),
-    h("small", { class: "muted" }, c.how),
-    p ? h("small", { class: "muted" }, fill(BADGE_COPY["B-09"].name, p)) : null);
+  const c = BADGE_COPY[b.copy], on = !!s.badges[b.id];
+  const medal = () => h("span", { class: "medal", "aria-hidden": "true" }, icon("medal", { stroke: 2.2 }));
+  return h("li", { class: `badge ${on ? "on" : "off"}` }, h("button", { type: "button", onclick: () => {
+    const lines = on ? [s.badges[b.id], gotText(b, c, s, words)] : [c.how, progressText(b, s, words)];
+    const m = openModal(h("div", { class: `badge-sheet badge ${on ? "on" : "off"}` }, medal(), h("h2", {}, c.name),
+      lines.filter(Boolean).map((x) => h("p", {}, x)), button(btn("C-10"), () => m.close(), { kind: "secondary" })), { sheet: true });
+  } }, medal(), h("strong", {}, c.name)));
+}
+const progressText = (b, s, words) => { const p = badgeProgress(b.id, s, words); return p ? fill(BADGE_COPY["B-09"].name, p) : null; };
+// B-04 의 {n}: 받게 한 단계. 옛 기록·고친 기록이라 없으면 지금 다 해 본 첫 단계, 그것도 없으면 문구를 빼서 빈칸을 안 보인다
+function gotText(b, c, s, words) {
+  if (b.id !== "stage") return c.got;
+  const n = s.badgeStage ?? stageNumbers().find((k) => stageDone(s, words, k)) ?? null;
+  return n == null ? null : fill(c.got, { n });
 }
 
 // 연속 학습 타일의 불꽃(채운 모양)

@@ -1246,3 +1246,78 @@ body::after { background: var(--scene-3); }
 .stage-badge.big { color: #fff; }
 p.stage-tag { color: var(--g-700); }
 body:has(.home)::before { display: none; }
+
+/* (12/22) 뜻 맞히기: 네 가지를 2×2 칸으로, 문장 퀴즈·지문자 퀴즈 */
+.game-grid { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.game-grid li { display: flex; }
+.game-tile { width: 100%; display: flex; flex-direction: column; padding: 14px 14px 15px; border: 0; border-radius: 26px; text-align: left; cursor: pointer; color: var(--g-900); box-shadow: var(--block); overflow: hidden; }
+.game-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
+.game-tile .game-title { font-size: 21px; margin-top: 10px; }
+.game-tile .game-sub { font-size: 13px; margin-top: 3px; line-height: 1.35; opacity: .85; }
+.game-sent { background: #cdb8ff; } .game-letter { background: #ffd84d; }
+.tile-art { display: block; height: 78px; position: relative; }
+.tile-art .desc-art { width: 92px; height: 76px; padding: 10px; gap: 6px; border-radius: 16px; }
+.tile-art .desc-art .quote-mark { font-size: 34px; height: 14px; }
+.tile-art .rev-art { display: block; width: 116px; height: 76px; }
+.tile-art .rev-frame { width: 62px; height: 44px; } .tile-art .rev-frame.f1 { top: 2px; } .tile-art .rev-frame.f2 { bottom: 2px; } .tile-art .rev-q { left: 42px; top: 26px; width: 30px; height: 30px; font-size: 17px; }
+.sent-bubble { position: absolute; left: 0; top: 0; width: 66px; height: 54px; display: grid; place-items: center; border-radius: 18px 18px 18px 5px; background: #fff; color: var(--g-900); box-shadow: 0 5px 0 rgba(0, 0, 0, .16); font: 900 24px/1 var(--font); }
+.sent-bubble svg { width: 32px; height: 32px; }
+.sent-bubble.b2 { left: 74px; top: 24px; width: 48px; height: 44px; border-radius: 16px 16px 5px 16px; background: var(--g-900); color: #cdb8ff; }
+.letter-art { display: flex; gap: 8px; }
+.letter-art i { width: 54px; height: 62px; display: grid; place-items: center; border-radius: 16px; background: #fff; box-shadow: 0 5px 0 rgba(0, 0, 0, .16); font: normal 900 28px/1 var(--font); transform: rotate(-4deg); }
+.letter-art i + i { transform: rotate(4deg) translateY(6px); background: var(--g-900); color: #ffd84d; }
+.options.one-col { grid-template-columns: 1fr; gap: 9px; }
+.one-col .option { min-height: 52px; padding: 8px 18px; font-size: 16px; line-height: 1.35; text-align: left; justify-content: flex-start; border-radius: 20px; }
+.letter-card { width: min(100%, calc(36svh * 700 / 466)); margin: 0 auto 10px; text-align: center; }
+.letter-photo { aspect-ratio: 700 / 466; background: #fff; color: var(--g-900); border-radius: 26px; box-shadow: var(--block); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.letter-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.letter-photo p { margin: 0; font-weight: 700; } .letter-photo .btn-row { display: flex; gap: 8px; padding: 0 12px; }
+.letter-card .source { margin: 12px 0 0; }
+.game-play-letter .option { font-size: 26px; font-weight: 900; }
+.letter-shape { margin: 2px 0 4px; font-size: 15px; line-height: 1.5; }
+.game-play-letter.answered .letter-card { width: min(100%, calc(24svh * 700 / 466)); }
+.quiz-result.long-names .word-list { grid-template-columns: 1fr; }
+.quiz-result.long-names .word-list li { border-right: 0 !important; border-bottom: 2px solid var(--line) !important; } .quiz-result.long-names .word-list li:last-child { border-bottom: 0 !important; }
+.quiz-result.long-names .word-name { font-size: 15px; line-height: 1.35; }
+@media (max-height: 600px) { .tile-art { height: 62px; } .tile-art > * { transform: scale(.8); transform-origin: left top; } .game-tile { padding: 10px 12px 11px; } .game-tile .game-title { font-size: 19px; margin-top: 4px; } .game-tile .game-sub { font-size: 12.5px; } .one-col .option { min-height: 44px; padding: 5px 14px; font-size: 15px; } }
+.game-play-sent:not(.answered) .video-box { width: min(100%, calc(27svh * 700 / 466)); max-height: none; margin: 0 auto; }
+.game-play-sent .video-tools { justify-content: center; margin: 6px 0 0; }
+.game-play-sent .video-wrap .source { font-size: 11.5px; letter-spacing: -.02em; text-align: center; margin: 4px 0 10px; }
+@media (max-height: 600px) { .game-play-sent:not(.answered) .video-box { width: min(100%, calc(22svh * 700 / 466)); } }
+
+/* (12/22) 단어 상세: 사실 칸 두 개를 나란히, '이 말이 나오는 곳'은 한 줄(옆으로 밀기) */
+.detail .facts-card { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+.detail .fact { min-width: 0; gap: 9px; } .detail .fact > div { min-width: 0; flex: 1; } .detail .fact dd { overflow-wrap: anywhere; line-height: 1.35; }
+.detail .fact + .fact { border-top: 0; }
+.detail .fact:has(.shape-more[open]), .detail .fact:nth-child(3) { grid-column: 1 / -1; border-top: 2px solid var(--line); }
+.detail .fact-icon { width: 32px; height: 32px; border-radius: 10px; }
+.detail .say-row { flex-wrap: nowrap; margin: 3px -16px 0 0; padding: 0 16px 3px 0; overflow-x: auto; scrollbar-width: none; } .detail .say-row::-webkit-scrollbar { display: none; }
+.detail .say-pill { flex: none; min-height: 38px; padding: 4px 13px; font-size: 14px; }
+.sent-sheet .word-list { margin: 10px 0 0; }
+
+/* (12/22) 내 기록: 요약·배지·더 보기 */
+.rec-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rec-top .card { margin: 0; padding: 15px 15px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px; }
+.rec-top .level-card .level-num { font-size: 32px; margin: 0; } .rec-top .level-bar { display: block; } .rec-top .bar-label { display: block; margin-top: 7px; font-size: 13px; }
+.rec-top .streak-tile h2 { margin: 0; font-size: 20px; gap: 7px; } .rec-top .streak-flame { width: 32px; height: 32px; border-radius: 11px; } .rec-top .streak-flame svg { width: 19px; height: 19px; }
+.rec-top .week { margin: 0; gap: 4px; } .rec-top .week .day-dot { width: 100%; height: auto; aspect-ratio: 1; }
+.rec-top .streak-tile .small { margin: 0; font-size: 12.5px; }
+.rec-body > .card { margin: 12px 0 0; padding: 14px 16px 15px; } .rec-body > .card h2 { margin: 0; font-size: 19px; } .rec-body > .card > .small { margin: 7px 0 0; }
+.stage-cols { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
+.stage-cols button { width: 100%; padding: 0; border: 0; background: none; display: grid; gap: 5px; justify-items: center; cursor: pointer; color: var(--c-muted); }
+.stage-cols small { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.col-bar { position: relative; width: 100%; height: 52px; border-radius: 13px; background: var(--surface); overflow: hidden; display: grid; place-items: center; }
+.col-bar > span { position: absolute; left: 0; right: 0; bottom: 0; background: var(--u, var(--lime)); transition: height 300ms var(--ease); }
+.col-bar svg { position: relative; width: 20px; height: 20px; color: var(--g-900); }
+.talk-record .mini-bar { margin-top: 10px; } .talk-record .mini-bar > span { background: var(--sky); }
+.rec-body .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 12px; }
+@media (max-height: 600px) { .col-bar { height: 46px; } .rec-top .card { padding: 11px 13px 12px; gap: 6px; } .rec-body > .card { margin-top: 10px; padding: 12px 14px; } }
+.rec-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.rec-head .screen-head { flex: none; margin: 0; } .rec-head .seg { flex: 1; margin: 0; } .rec-head .seg-btn { min-height: 40px; font-size: 14px; padding: 0 4px; }
+.stage-cols li[data-stage="1"] { --u: #a6e35a; } .stage-cols li[data-stage="2"] { --u: #ffd84d; } .stage-cols li[data-stage="3"] { --u: #9ad8ff; } .stage-cols li[data-stage="4"] { --u: #ffb5a3; }
+.stage-cols li[data-stage="5"] { --u: #cdb8ff; } .stage-cols li[data-stage="6"] { --u: #6fe0c5; } .stage-cols li[data-stage="7"] { --u: #ffa6d0; }
+.records .badges { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; }
+.records .badges .badge { padding: 0; } .records .badges button { width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.records .badges strong { font-size: 13px; line-height: 1.25; }
+.badge-sheet { padding: 6px 0 2px; gap: 8px; } .badge-sheet .medal { width: 76px; height: 76px; } .badge-sheet .medal svg { width: 34px; height: 34px; } .badge-sheet h2 { margin: 4px 0 0; } .badge-sheet p { margin: 0; } .badge-sheet .btn { margin-top: 10px; min-width: 140px; }
+.detail .bottom-actions { margin-top: 4px; }

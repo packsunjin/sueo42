@@ -8,7 +8,7 @@ import { LETTERS, NUMBERS, letterOf } from "../data/talk.js";
 import { spell } from "../data/hangul.js";
 import { openSign } from "./scene.js";
 
-const STEP_MS = 1100;      // 차례로 보기: 한 글자를 보여 주는 시간
+const STEP_MS = 1100, MOVE_MS = 2800;      // 차례로 보기: 한 글자를 보여 주는 시간(움직이는 글자는 영상이라 더 길게)
 const NAME_MAX = 8, SAMPLE = "수어";   // 아무것도 안 썼을 때 보여 주는 예
 const TABS = [["name", "N-02"], ["letters", "N-03"], ["numbers", "N-04"]];
 
@@ -18,6 +18,13 @@ const pic = (x, cls, big) => {
   const img = h("img", { class: cls, src, alt: "", loading: big ? "eager" : "lazy", decoding: "async", referrerpolicy: "no-referrer" });
   img.addEventListener("error", () => img.classList.add("broken"), { once: true });
   return img;
+};
+
+const clip = (x) => {
+  const v = h("video", { class: "name-photo", muted: true, autoplay: true, loop: true, playsInline: true, src: x.video, "aria-label": x.name });
+  v.muted = true; v.setAttribute("playsinline", "");
+  v.play && v.play().catch(() => {});
+  return v;
 };
 
 export function renderLetters(el, { query = {} } = {}) {
@@ -80,15 +87,16 @@ function namePanel(panel, first) {
     now = i;
     const s = steps[i];
     big.hidden = !s;
-    if (s) big.replaceChildren(pic(s.sign, "name-photo", true), h("strong", {}, s.sign.name));
+    if (s) big.replaceChildren(s.sign.moving ? clip(s.sign) : pic(s.sign, "name-photo", true), h("strong", {}, s.sign.name));
     [...word.children].forEach((x, k) => x.classList.toggle("on", !!s && k === s.ci));
     [...strip.children].forEach((x, k) => x.classList.toggle("on", k === i));
   }
   function start() {
     show(0); label(true);
-    timer = setInterval(() => { if (now + 1 < steps.length) show(now + 1); else pause(); }, STEP_MS);
+    const wait = () => { timer = setTimeout(() => { if (now + 1 < steps.length) { show(now + 1); wait(); } else pause(); }, steps[now].sign.moving ? MOVE_MS : STEP_MS); };
+    wait();
   }
-  function pause() { clearInterval(timer); timer = null; label(false); }
+  function pause() { clearTimeout(timer); timer = null; label(false); }
   function label(on) { play.replaceChildren(icon(on ? "slow" : "arrow", { stroke: 2.4 }), btn(on ? "N-08" : "N-07")); play.classList.add("btn-icon"); }
   build();
   return pause;

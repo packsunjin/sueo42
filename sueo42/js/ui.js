@@ -122,30 +122,45 @@ export function dictVideo(word, opts = {}) {
     speedBtn.textContent = slow ? btn("C-18") : btn("C-17");
   }, { kind: "chip" });
 
+  // (12/22) 안내 칸: 영상이 끊겼을 때 + VIDEO_SLOW_MS 넘게 안 올 때(사전 사이트가 응답이 없으면 '불러오는 중'에 갇히지 않게). 늦게라도 오면 치우고 재생
+  let late = 0;
+  const trouble = () => h("div", { class: "video-error" },
+    errorBox("E-02", {
+      [btn("C-11")]: () => mount(),
+      [btn("C-13")]: () => window.open(word.page, "_blank", "noopener"),
+    }),
+    opts.extraError || null);
+
   function mount() {
+    clearTimeout(late);
     box.replaceChildren();
+    late = setTimeout(() => {
+      if (!wrap.isConnected) return;
+      loading.remove();
+      box.append(trouble());
+      opts.onError && opts.onError();
+    }, CONFIG.VIDEO_SLOW_MS);
     video = h("video", { muted: true, autoplay: true, loop: opts.loop !== false, playsInline: true, preload: "auto",
       "aria-label": opts.label || t("L-10") });
     video.setAttribute("playsinline", "");
     video.muted = true;
     video.defaultMuted = true;
     video.addEventListener("loadeddata", () => {
+      clearTimeout(late);
       loading.remove();
+      const box2 = box.querySelector(".video-error");
+      if (box2) box2.remove();
       video.playbackRate = slow ? 0.5 : 1;
       video.play().catch(() => {});
       opts.onReady && opts.onReady();
     }, { once: true });
     if (opts.onEnded) video.addEventListener("ended", () => opts.onEnded());
     video.addEventListener("error", () => {
+      clearTimeout(late);
       // (12/22) 앱을 새로 올린 직후에는 옛 서비스 워커가 새 사전 영상을 막을 수 있음 → 새 것으로 바뀌면 저절로 한 번 다시 부름
       const sw = navigator.serviceWorker;
       if (sw && sw.addEventListener && !waiting) { waiting = true; sw.addEventListener("controllerchange", () => { if (wrap.isConnected) mount(); }, { once: true }); }
-      box.replaceChildren(h("div", { class: "video-error" },
-        errorBox("E-02", {
-          [btn("C-11")]: () => mount(),
-          [btn("C-13")]: () => window.open(word.page, "_blank", "noopener"),
-        }),
-        opts.extraError || null));
+      box.replaceChildren(trouble());
       opts.onError && opts.onError();
     }, { once: true });
     box.append(video, loading);

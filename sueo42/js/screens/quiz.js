@@ -6,7 +6,8 @@ import { t, btn, COPY } from "../copy.js";
 import { header, button, dictVideo, sourceLine, dictLink, go, openModal, confirmModal, icon, holdCelebrations } from "../ui.js";
 import { CONFIG } from "../../config.js";
 import { allWords } from "../data/words.js";
-import { getState, recordQuizAnswer, recordQuizRound, recordQuizPractice, addRanking } from "../store.js";
+import { REAL, LETTERS, isDialogue } from "../data/talk.js";
+import { getState, recordQuizAnswer, recordQuizRound, recordQuizPractice, recordOther, addRanking } from "../store.js";
 import { sortRanking } from "../game/progress.js";
 import { playRight, playSoft, playDone } from "../sound.js";
 
@@ -16,9 +17,12 @@ let current = null;
 // (11/28) 답을 고르면 짧게 진동(지원하는 폰만). 맞으면 한 번, 아니면 부드럽게 두 번 — 소리·색 판정과 같은 수준의 알림일 뿐 점수는 아님
 const haptic = (right) => { try { navigator.vibrate && navigator.vibrate(right ? 18 : [10, 40, 10]); } catch { /* 무시 */ } right ? playRight() : playSoft(); };
 
+// 문제와 보기를 구별하는 번호: 앱 단어 42개는 no, (12/22) 사전 문장·지문자는 사전 번호 id
+const keyOf = (w) => (w.no === undefined ? w.id : w.no);
+
 // 문제 하나: 그 단어 + 나머지에서 무작위 3개, 보기 순서도 무작위
 export function makeQuestion(word, all, rnd = Math.random, nOptions = CONFIG.QUIZ_OPTIONS) {
-  const others = sample(all.filter((w) => w.no !== word.no), nOptions - 1, rnd);
+  const others = sample(all.filter((w) => keyOf(w) !== keyOf(word)), nOptions - 1, rnd);
   return { word, options: shuffle([word, ...others], rnd), chosen: null, skipped: false };
 }
 
@@ -44,19 +48,27 @@ export function nextChallengeQuestion(round) {
 // (12/02) 뜻 맞히기 탭의 게임: 'desc' 설명 퀴즈(사전 수형 설명 글 → 단어 4개) / 'reverse' 영상 고르기(단어 → 사전 영상 2개) /
 // 'missed' 틀린 단어 다시 풀기(영상 → 뜻). 정답은 모두 사전이 근거. 점수는 보여 주지만 최고 점수·랭킹에는 넣지 않고 판 수(참여)만 센다.
 // 문제 단어가 없으면 시작하지 않는다
-export const PRACTICE_MODES = ["missed", "desc", "reverse"];
+// (12/22) 'sent' 문장 퀴즈(사전에 실린 실제 수어 문장 영상 → 뜻 3개) / 'letter' 지문자 퀴즈(지문자 사진 → 글자 4개).
+//   42개 단어가 아니라서 단어 기록(별·틀린 단어)에는 안 넣고 참여(오늘의 목표·연속 학습)만 센다
+export const PRACTICE_MODES = ["missed", "desc", "reverse", "sent", "letter"];
+export const SENT_MAX = 24;       // 보기가 한눈에 들어오게 24자까지의 문장만(두 사람이 주고받는 '가: 나:' 문장도 뺌)
+const N_OPTIONS = { reverse: 2, sent: 3 };
 // 설명 글에 답이 드러나는 단어는 '설명 퀴즈'에서 뺀다(사전 원문을 고치지 않고 문제에서만 제외):
 // 22 화장실·34 택시(결합정보에 W·C, 'Taxi'), 25 시간(설명에 '한 시간'), 26 빨리('빠르게'), 41 천천히('천천히')
 export const DESC_EXCLUDE = [22, 25, 26, 34, 41];
 export function practicePool(mode, s = getState(), all = allWords()) {
   if (mode === "missed") return all.filter((w) => s.missed && s.missed[String(w.no)] === 1);
   if (mode === "desc") return all.filter((w) => w.handshape && !DESC_EXCLUDE.includes(w.no));
+  if (mode === "sent") return REAL.filter((x) => !isDialogue(x) && x.text.length <= SENT_MAX);
+  if (mode === "letter") return LETTERS.filter((x) => x.photo && !x.moving);
   return all;
 }
+const isOther = (mode) => mode === "sent" || mode === "letter";
 export function newPractice(mode, all = allWords(), rnd = Math.random, s = getState()) {
-  const nOpt = mode === "reverse" ? 2 : CONFIG.QUIZ_OPTIONS;
-  const ws = shuffle(practicePool(mode, s, all), rnd).slice(0, CONFIG.QUIZ_QUESTIONS);
-  return { stage: mode, practice: true, game: mode === "missed" ? "meaning" : mode, items: ws.map((w) => makeQuestion(w, all, rnd, nOpt)),
+  const nOpt = N_OPTIONS[mode] || CONFIG.QUIZ_OPTIONS;
+  const pool = practicePool(mode, s, all);
+  const ws = shuffle(pool, rnd).slice(0, CONFIG.QUIZ_QUESTIONS);
+  return { stage: mode, practice: true, game: mode === "missed" ? "meaning" : mode, items: ws.map((w) => makeQuestion(w, isOther(mode) ? pool : all, rnd, nOpt)),
     index: 0, score: 0, combo: 0, bestCombo: 0, done: false, isBest: false, uploadedAt: null };
 }
 export function startPractice(mode) {
@@ -69,15 +81,17 @@ export function startPractice(mode) {
 const roundKind = (round) => (round.stage === CONFIG.CHALLENGE_STAGE ? "challenge" : PRACTICE_MODES.includes(round.stage) ? "practice" : "stage");
 const homeOf = (round) => ({ challenge: "/challenge", practice: "/quiz", stage: "/home" })[roundKind(round)];
 
-export const correctCount = (round) => round.items.filter((q) => q.chosen === q.word.no).length;
+export const correctCount = (round) => round.items.filter((q) => q.chosen === keyOf(q.word)).length;
 
 // (11/24) 틀린 문제만 다시: 결과 화면에서 틀린 단어로 짧은 판. 랭킹·최고 점수·판 수에는 넣지 않음(일부 단어만이라).
 // 고른 답은 그대로 단어 기록(별·오늘의 목표)에 들어감
-export const missedWords = (round) => round.items.filter((q) => !q.skipped && q.chosen !== null && q.chosen !== q.word.no).map((q) => q.word);
+export const missedWords = (round) => round.items.filter((q) => !q.skipped && q.chosen !== null && q.chosen !== keyOf(q.word)).map((q) => q.word);
 export function startReview(round, all = allWords(), rnd = Math.random) {
   const ws = missedWords(round);
   if (!ws.length) return;
-  current = { stage: round.stage, items: shuffle(ws, rnd).map((w) => makeQuestion(w, all, rnd)), index: 0, score: 0,
+  const other = isOther(round.game);
+  const pool = other ? practicePool(round.game) : all;
+  current = { stage: round.stage, game: other ? round.game : undefined, items: shuffle(ws, rnd).map((w) => makeQuestion(w, pool, rnd, other ? N_OPTIONS[round.game] : undefined)), index: 0, score: 0,
     combo: 0, bestCombo: 0, done: false, isBest: false, uploadedAt: null, review: true };
   // 같은 주소(결과 화면)면 라우터가 다시 그리지 않으므로 직접 그림
   if (location.hash === `#/quiz/play/${round.stage}`) { const el = document.getElementById("app"); if (el) rerender(el); }
@@ -96,19 +110,15 @@ export function renderQuizHome(el) {
   const s = getState(), words = allWords();
   const nMissed = practicePool("missed", s, words).length;
   const bars = (n) => Array.from({ length: n }, (_, i) => h("span", { class: "teaser-line", style: { width: `${[92, 78, 86, 60][i % 4]}%` } }));
+  const tile = (mode, title, sub, ...art) => h("li", {}, h("button", { class: `game-tile game-${mode}`, type: "button", onclick: () => startPractice(mode) },
+    h("span", { class: "tile-art", "aria-hidden": "true" }, art), h("strong", { class: "game-title" }, t(title)), h("span", { class: "game-sub" }, t(sub))));
   el.append(h("section", { class: "quiz-home" },
     header(t("Q-01")),
-    h("button", { class: "game-card game-desc", type: "button", onclick: () => startPractice("desc") },
-      h("span", { class: "game-text" },
-        h("strong", { class: "game-title" }, t("Q-62")),
-        h("span", { class: "game-sub" }, t("Q-67"))),
-      h("span", { class: "game-art desc-art", "aria-hidden": "true" }, h("span", { class: "quote-mark" }, "“"), bars(4))),
-    h("button", { class: "game-card game-reverse", type: "button", onclick: () => startPractice("reverse") },
-      h("span", { class: "game-art rev-art", "aria-hidden": "true" },
-        h("span", { class: "rev-frame f1" }, "1"), h("span", { class: "rev-frame f2" }, "2"), h("span", { class: "rev-q" }, "?")),
-      h("span", { class: "game-text" },
-        h("strong", { class: "game-title" }, t("Q-64")),
-        h("span", { class: "game-sub" }, t("Q-68")))),
+    h("ul", { class: "game-grid" },
+      tile("sent", "Q-69", "Q-70", h("span", { class: "sent-bubble" }, icon("hand", { stroke: 2.2 })), h("span", { class: "sent-bubble b2" }, "?")),
+      tile("desc", "Q-62", "Q-67", h("span", { class: "desc-art" }, h("span", { class: "quote-mark" }, "“"), bars(3))),
+      tile("reverse", "Q-64", "Q-68", h("span", { class: "rev-art" }, h("span", { class: "rev-frame f1" }, "1"), h("span", { class: "rev-frame f2" }, "2"), h("span", { class: "rev-q" }, "?"))),
+      tile("letter", "Q-71", "Q-72", h("span", { class: "letter-art" }, h("i", {}, "ㄱ"), h("i", {}, "ㅏ")))),
     nMissed ? h("button", { class: "review-row", type: "button", onclick: () => startPractice("missed") },
       h("span", { class: "review-icon", "aria-hidden": "true" }, icon("target", { stroke: 2.2 })),
       h("strong", {}, t("Q-50")),
@@ -155,6 +165,7 @@ export function renderQuizPlay(el, { stage }) {
   if (current.done) renderResult(el, current);
   else if (current.game === "desc") renderDescQuestion(el, current);
   else if (current.game === "reverse") renderReverseQuestion(el, current);
+  else if (isOther(current.game)) renderOtherQuestion(el, current);
   else renderQuestion(el, current);
 }
 
@@ -345,7 +356,7 @@ function quizTop(round, total, onBack) {
 }
 function scoreAnswer(round, q, chosenNo) {
   q.chosen = chosenNo;
-  const right = chosenNo === q.word.no;
+  const right = chosenNo === keyOf(q.word);
   let gained = 0;
   if (right) {
     round.combo += 1;
@@ -353,7 +364,8 @@ function scoreAnswer(round, q, chosenNo) {
     gained = answerPoints(round.combo);
     round.score += gained;
   } else round.combo = 0;
-  recordQuizAnswer(q.word.no, right);   // 맞든 틀리든 참여 기록은 같다(틀린 단어 모음만 바뀜)
+  if (q.word.no !== undefined) recordQuizAnswer(q.word.no, right);   // 맞든 틀리든 참여 기록은 같다(틀린 단어 모음만 바뀜)
+  else recordOther();                                                 // 문장·지문자: 참여만
   haptic(right);
   return { right, gained };
 }
@@ -363,7 +375,7 @@ function answerPanel(round, q, right, gained, total, next, finish, ...evidence) 
     h("div", { class: "answer-panel-inner" },
       h("p", { class: "answer-msg" },
         right ? h("span", { class: "msg-icon" }, icon("check", { stroke: 3 })) : null,
-        h("span", {}, !right ? t("Q-08", { "단어": q.word.name })
+        h("span", {}, !right ? (q.word.real ? t("Q-75", { "문장": q.word.text }) : q.word.letter ? t("Q-76", { "글자": q.word.name }) : t("Q-08", { "단어": q.word.name }))
           : round.combo >= CONFIG.QUIZ_COMBO_FROM ? t("Q-33", { p: gained, c: round.combo }) : t("Q-07"))),
       evidence,
       h("div", { class: "bottom-actions" }, round.index + 1 < total
@@ -468,6 +480,57 @@ function renderReverseQuestion(el, round) {
   el.append(section);
 }
 
+// (12/22) 문장 퀴즈(사전 문장 영상 → 뜻)·지문자 퀴즈(사전 사진 → 글자). 정답은 사전에 적힌 그대로
+function renderOtherQuestion(el, round) {
+  holdCelebrations(true);
+  const q = round.items[round.index], total = round.items.length, sent = round.game === "sent";
+  const section = h("section", { class: `quiz-play game-play-${round.game}` });
+  const top = quizTop(round, total, () => leaveRound(round));
+  const answerArea = h("div", { class: "answer-area" });
+  const optionBtns = q.options.map((w) => h("button", { class: "option", type: "button", disabled: sent, onclick: () => choose(w) }, w.name));
+  const options = h("div", { class: `options ${sent ? "one-col loading-dim" : ""}` }, optionBtns);
+  const next = () => { round.index++; rerender(el); };
+  const skip = () => { q.skipped = true; if (round.index + 1 < total) next(); else endPractice(el, round); };
+  const clue = sent
+    ? dictVideo(q.word, { source: h("p", { class: "source" }, t("C-24")), label: t("V-01"), extraError: button(btn("Q-30"), skip, { kind: "secondary" }),
+        onReady: () => { if (q.chosen === null) { options.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); } } })
+    : h("div", { class: "letter-card" }, letterPhoto(q.word, skip), h("p", { class: "source" }, t("C-27")));
+  function choose(w) {
+    if (q.chosen !== null) return;
+    const { right, gained } = scoreAnswer(round, q, keyOf(w));
+    top.update();
+    optionBtns.forEach((b, i) => {
+      b.disabled = true;
+      const o = q.options[i];
+      if (keyOf(o) === keyOf(q.word)) b.classList.add("is-answer");
+      else if (o === w) b.classList.add("is-chosen");
+    });
+    section.classList.add("answered");
+    answerArea.replaceChildren(answerPanel(round, q, right, gained, total, next, () => endPractice(el, round),
+      sent ? null : h("p", { class: "letter-shape" }, q.word.handshape), sourceLine(q.word)));
+  }
+  section.append(top.el,
+    h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
+    h("h2", { class: "question" }, t(sent ? "Q-73" : "Q-74")),
+    clue, options, answerArea);
+  el.append(section);
+}
+
+// 지문자 사진 칸. 사진이 안 오면 [다시 시도]·[이 문제 건너뛰기]
+function letterPhoto(word, skip) {
+  const box = h("div", { class: "letter-photo" });
+  const load = () => {
+    const img = h("img", { src: word.photo, alt: "", referrerpolicy: "no-referrer" });
+    const fail = () => { clearTimeout(late); if (img.isConnected) box.replaceChildren(h("p", {}, t("Q-77")), h("div", { class: "btn-row" }, button(btn("C-11"), load, { kind: "secondary" }), button(btn("Q-30"), skip, { kind: "secondary" }))); };
+    const late = setTimeout(() => { if (!img.complete) fail(); }, CONFIG.VIDEO_SLOW_MS);
+    img.addEventListener("load", () => clearTimeout(late), { once: true });
+    img.addEventListener("error", fail, { once: true });
+    box.replaceChildren(img);
+  };
+  load();
+  return box;
+}
+
 // 정답 옆 근거 상자 Q-09: 사전 표제어·수형 설명·출처·[사전에서 보기]
 function evidenceBox(w) {
   return h("div", { class: "evidence" },
@@ -488,19 +551,19 @@ function renderResult(el, round) {
     button(btn("Q-15"), () => openNicknameSheet(round), { kind: "primary", disabled: !!round.uploadedAt });
   const missed = missedWords(round);
   const reviewBtn = missed.length ? button(btn("Q-35"), () => startReview(round), { kind: round.review ? "primary" : "secondary" }) : null;
-  el.append(h("section", { class: "quiz-result" },
+  el.append(h("section", { class: `quiz-result ${round.game === "sent" ? "long-names" : ""}` },
     header(kind === "challenge" ? t("C-22") : t("Q-01"), { onBack: () => { current = null; go(homeOf(round)); } }),
     h("div", { class: `card result-card ${round.isBest ? "is-best" : ""}` },
       h("h2", {}, round.review ? t("Q-36") : round.challenge ? t("Q-42") : t("Q-12")),
       h("p", { class: "result-score" }, round.review ? t("Q-37", { n: round.items.length, c }) : round.challenge || round.practice ? t("Q-43", { n: round.items.length, c, s: round.score }) : t("Q-13", { c, s: round.score })),
       round.bestCombo >= 2 ? h("p", { class: "result-combo" }, icon("flame", { stroke: 1.8, fill: "currentColor" }), t("Q-34", { c: round.bestCombo })) : null,
       round.isBest ? h("p", { class: "best" }, h("span", { class: "pill pill-gold" }, t("Q-14"))) : null),
-    h("p", { class: "muted" }, t("Q-18")),
+    isOther(round.game) ? null : h("p", { class: "muted" }, t("Q-18")),
     h("ul", { class: "word-list" }, round.items.map((q) => h("li", {},
-      h("button", { class: "word-row", onclick: () => go(`/word/${q.word.no}`) },
+      h("button", { class: "word-row", onclick: () => go(q.word.real ? `/talk/real/${q.word.id}` : q.word.letter ? "/talk/name?t=letters" : `/word/${q.word.no}`) },
         h("span", { class: "word-name" }, q.word.name),
         q.skipped ? h("span", { class: "muted" }, t("Q-31"))
-          : q.chosen === q.word.no ? h("span", { class: "mark-right", "aria-label": "정답" }, "○") : null)))),
+          : q.chosen === keyOf(q.word) ? h("span", { class: "mark-right", "aria-label": "정답" }, "○") : null)))),
     h("div", { class: "btn-col bottom-actions" },
       uploadBtn,
       reviewBtn,

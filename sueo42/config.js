@@ -54,6 +54,7 @@ export const CONFIG = {
   RANKING_SIZE: 10,
   NICKNAME_MAX: 8,
   TOAST_MS: 2500,
+  VIDEO_SLOW_MS: 12000,                   // (12/22) 사전 영상이 이만큼 안 오면 [다시 시도]·[건너뛰기]를 보여 준다(늦게 오면 그대로 재생)
 };
 
 // 모델이 연결됐는지(아니면 직접 해보기 결과에 "시험용")

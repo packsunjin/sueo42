@@ -9,6 +9,8 @@ export function renderInfo(el) {
     header(t("I-01"), { backTo: "/records" }),
     h("ul", { class: "card info-list" },
       item("book", t("I-02")),
+      item("talk", t("I-07")),
+      item("people", t("I-08")),
       item("hand", t("I-03")),
       isTrialModel() ? null : item("cpu", t("I-04")),
       item("info", t("I-05")),

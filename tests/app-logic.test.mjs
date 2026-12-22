@@ -340,7 +340,102 @@ await check("랭킹: 60초 챌린지와 단계 한 판은 따로 상위 N개씩 
   assert.equal(r.filter((x) => x.stage === 1).length, 3);
 });
 
+// ── (12/22) 대화 ──
+const T = await imp("js/data/talk.js");
+const SC = await imp("js/data/scenes.js");
+const { spell } = await imp("js/data/hangul.js");
+const { PHRASES } = await imp("js/data/phrases.js");
+const { MANNERS } = await imp("js/data/manners.js");
+
+await check("문장 퀴즈·지문자 퀴즈: 보기 3·4개, 정답 하나, 글자 겹침 없음, 단어 기록에는 안 들어감", () => {
+  for (let k = 0; k < 60; k++) {
+    const a = Q.newPractice("sent", words), b = Q.newPractice("letter", words);
+    for (const [r, n] of [[a, 3], [b, 4]]) {
+      assert.equal(r.items.length, CONFIG.QUIZ_QUESTIONS); assert.ok(r.practice);
+      assert.equal(new Set(r.items.map((q) => q.word.id)).size, r.items.length, "같은 문제 두 번 안 나옴");
+      for (const q of r.items) {
+        assert.equal(q.options.length, n);
+        assert.equal(new Set(q.options.map((o) => o.name)).size, n, "보기 글자가 겹치지 않음");
+        assert.equal(q.options.filter((o) => o.id === q.word.id).length, 1);
+      }
+    }
+    for (const q of a.items) assert.ok(q.word.real && !T.isDialogue(q.word) && q.word.text.length <= Q.SENT_MAX);
+    for (const q of b.items) assert.ok(q.word.photo && !q.word.moving, "움직이는 글자는 사진으로 못 물어봄");
+  }
+  assert.ok(T.LETTERS.filter((l) => l.moving).map((l) => l.name).join("").includes("ㄲ"));
+  globalThis.localStorage = new FakeStorage(); S.initStore();
+  S.recordOther();
+  const s = S.getState();
+  assert.equal(s.others, 1); assert.deepEqual(s.words, {}); assert.deepEqual(s.days, [today]); assert.equal(P.dailyPoints(s, today), CONFIG.LEVEL_QUIZ_POINTS);
+  S.clearAll();
+});
+
+await check("상황 대화: 상대 말은 사전 문장·단어 영상만, 대답은 42개(그 단계까지) 또는 '+' 단어, 다음 차례가 모두 이어짐, 42개가 다 나옴", () => {
+  const byName = new Map(words.map((w) => [w.name, w])), used = new Set();
+  assert.equal(new Set(SC.SCENES.map((s) => s.id)).size, SC.SCENES.length);
+  for (const n of W.stageNumbers()) assert.ok(SC.stageScene(n), `${n}단계 마무리 대화`);
+  for (const s of SC.SCENES) {
+    const ids = s.turns.map((x) => x.id);
+    assert.equal(new Set(ids).size, ids.length, s.id);
+    s.turns.forEach((turn) => {
+      const at = `${s.id}/${turn.id}`;
+      if (turn.real) { const r = T.realById(turn.real); assert.ok(r, `${at} 문장`); assert.ok(!T.isDialogue(r), `${at} 답이 든 문장`); }
+      else if (turn.sign) assert.ok(byName.has(turn.sign) || T.extraByName(turn.sign), `${at} 단어`);
+      else assert.ok(turn.me, `${at} 상대 말이 없음`);
+      assert.ok(turn.replies.length >= 3 && turn.replies.length <= 4, at);
+      assert.equal(new Set(turn.replies.map((r) => r.word)).size, turn.replies.length, `${at} 대답 겹침`);
+      for (const r of turn.replies) {
+        assert.ok(r.text, at);
+        if (r.extra) { assert.ok(T.extraByName(r.word), `${at} ${r.word}`); assert.ok(!byName.has(r.word)); }
+        else { const w = byName.get(r.word); assert.ok(w, `${at} ${r.word}`); used.add(r.word); if (s.stage) assert.ok(w.stage <= s.stage, `${at} ${r.word} 는 아직 안 배운 단어`); }
+        assert.ok(r.next === "end" || ids.includes(r.next), `${at} → ${r.next}`);
+      }
+    });
+  }
+  assert.deepEqual(words.map((w) => w.name).filter((n) => !used.has(n)), [], "어느 대화에도 안 나오는 단어");
+});
+
+await check("지문자: 어떤 글자도 사전에 있는 지문자로만 풀림 · 적은 글에서 수어 찾기", () => {
+  for (let c = 0xac00; c < 0xd7a4; c += 1) for (const j of spell(String.fromCharCode(c))[0].jamo) if (!T.letterOf(j)) assert.fail(`${String.fromCharCode(c)} 의 ${j}`);
+  assert.deepEqual(spell("수어").map((x) => x.jamo.join("")), ["ㅅㅜ", "ㅇㅓ"]);
+  assert.deepEqual(spell("값")[0].jamo, ["ㄱ", "ㅏ", "ㅂ", "ㅅ"]);
+  assert.deepEqual(spell("A1")[0].jamo, []);
+  const found = (x) => T.findSigns(x).map((f) => f.sign.name);
+  assert.deepEqual(found("화장실은 어디예요?"), ["화장실", "어디"]);
+  assert.deepEqual(found("천천히 말씀해 주세요").slice(0, 2), ["천천히", "말하다"]);
+  assert.deepEqual(found("얼마 전에"), []);
+  assert.deepEqual(found("ㅋㅋㅋ"), []);
+  assert.ok(T.sentencesWith(words.find((w) => w.name === "좋다")).length > 0);
+});
+
+await check("서비스 워커가 맡는 사전 영상 = 앱 단어 42개 = media/sldict 복사본", () => {
+  const sw = fs.readFileSync(path.join(APP, "sw.js"), "utf8");
+  const list = /DICT_COPIES = new Set\("([\d ]+)"/.exec(sw)[1].split(" ").sort();
+  const csv = words.map((w) => /MOV(\d+)_700X466\.mp4$/.exec(w.video)[1]).sort();
+  const files = fs.readdirSync(path.join(APP, "media/sldict")).map((f) => (/^MOV(\d+)_700X466\.mp4$/.exec(f) || [])[1]).filter(Boolean).sort();
+  assert.deepEqual(list, csv); assert.deepEqual(files, csv);
+});
+
+await check("추가 단어·문장·지문자·숫자: 주소가 모두 사전 사이트, 42개와 이름이 안 겹침, 검색됨", () => {
+  const names = new Set(words.map((w) => w.name));
+  for (const x of [...T.EXTRA, ...T.REAL, ...T.LETTERS, ...T.NUMBERS]) {
+    assert.match(x.video, /^https:\/\/sldict\.korean\.go\.kr\/.+\/MOV\d+_700X466\.mp4$/, x.name);
+    assert.match(x.page, /^https:\/\/sldict\.korean\.go\.kr\/.+origin_no=\d+$/, x.name);
+    assert.ok(x.headword, x.name);
+  }
+  for (const x of T.EXTRA) { assert.ok(!names.has(x.name), x.name); assert.ok(T.WORD_TOPICS.includes(x.topic)); assert.ok(x.handshape, x.name); }
+  assert.equal(new Set(T.EXTRA.map((x) => x.name)).size, T.EXTRA.length);
+  assert.deepEqual(W.filterWords(T.EXTRA, "예약").map((x) => x.name), ["예약"]);
+});
+
 // ── 6. 문구 ──
+await check("문구 표: 대화(D- V- W- N- P- G-) 문구·대본·예절에 점수·확률·정답·채점·번역 앱 표현 없음", () => {
+  const bad = /점수|\d+점|\{s\}점|확률|%|퍼센트|정확도|신뢰도|일치율|틀렸|맞았|정답|오답|채점|잘했어요|완벽|합격|성공|실패|번역/;
+  for (const [k, v] of Object.entries(COPY)) if (/^[DVWNPG]-/.test(k)) assert.doesNotMatch(v, bad, `${k}: ${v}`);
+  for (const s of SC.SCENES) for (const x of [s.title, s.role, ...s.turns.flatMap((u) => [u.lead || "", ...u.replies.map((r) => r.text)])]) assert.doesNotMatch(x, bad, `${s.id}: ${x}`);
+  assert.doesNotMatch(JSON.stringify(PHRASES), bad); assert.doesNotMatch(JSON.stringify(MANNERS), bad);
+});
+
 await check("문구 표: 직접 해보기(L-) 문구에 점수·확률·%·맞음/틀림 없음", () => {
   for (const [k, v] of Object.entries(COPY)) {
     if (!k.startsWith("L-")) continue;

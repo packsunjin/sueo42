@@ -11,7 +11,8 @@ export const WORD_TOPICS = D.WORD_TOPICS;
 export const SENTENCE_TOPICS = D.SENTENCE_TOPICS;
 export const EXTRA = D.WORDS.map((w) => ({ id: w.id, name: w.n, headword: w.h, handshape: w.s, video: video(w.v), page: PAGE + w.id, topic: w.t }));
 // letter: 지문자·숫자 표시(사전 쪽에 '일상생활 수어' 같은 분류 이름이 없어 출처 줄이 다름)
-export const LETTERS = D.LETTERS.map((l) => ({ letter: true, id: l.id, name: l.c, headword: l.c, handshape: l.s, video: video(l.v), page: PAGE + l.id, ...photo(l.p) }));
+// moving: 사진 한 장으로는 모양이 다 안 보이는 글자(ㄲ·ㅘ·ㅝ 등, 사전 설명에 '다음'·'옮긴다') → 영상으로 보여 주고 지문자 퀴즈에서는 뺌
+export const LETTERS = D.LETTERS.map((l) => ({ letter: true, moving: /다음|옮긴다/.test(l.s), id: l.id, name: l.c, headword: l.c, handshape: l.s, video: video(l.v), page: PAGE + l.id, ...photo(l.p) }));
 export const NUMBERS = D.NUMBERS.map((n) => ({ letter: true, id: n.id, value: n.k, name: String(n.k), headword: n.h, handshape: n.s, video: video(n.v), page: PAGE + n.id, ...photo(n.p) }));
 // from: 그 문장이 용례로 실린 사전 항목의 첫 표제어(출처 줄에 적음)
 export const REAL = D.SENTENCES.map((s) => ({ id: s.id, topic: s.t, text: s.x, name: s.x, headword: s.w, from: s.w.split(",")[0], video: video(s.v), page: PAGE + s.i, real: true }));
@@ -82,5 +83,15 @@ export function findSigns(text) {
     if (sign && !out.some((o) => o.sign === sign)) out.push({ sign, label: labelFor(sign, token) });
   });
   return out;
+}
+// 이 말이 (한국어 뜻에) 나오는 수어 문장들. 처음 한 번만 만들고 들고 있다
+let uses = null;
+export function sentencesWith(w) {
+  if (!uses || uses.size !== allWords().length) {
+    const map = new Map();
+    for (const s of REAL) for (const f of findSigns(s.text)) { if (!map.has(f.sign)) map.set(f.sign, []); map.get(f.sign).push(s); }
+    uses = { size: allWords().length, map };
+  }
+  return uses.map.get(w) || [];
 }
 export const _forms = FORMS;   // 시험용
