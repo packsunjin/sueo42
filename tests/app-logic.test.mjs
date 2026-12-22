@@ -435,6 +435,14 @@ await check("copy.md 12/22 절이 앱의 글자와 같다(문구·배지·대화
   for (const x of said) assert.ok(part.includes(x), x);
 });
 
+await check("CSS 의 100vh 는 100svh 와 같이 쓴다(폰의 100vh 는 주소창이 숨은 높이라 화면이 밀림)", () => {
+  for (const f of ["app.css", "talk.css"]) {
+    const css = fs.readFileSync(path.join(APP, "css", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const m of css.matchAll(/([a-z-]+): *100vh;(.{0,40})/g)) assert.ok(m[2].includes(`${m[1]}: 100svh`), `${f}: ${m[0]}`);
+    assert.ok(!/calc\([^)]*100vh/.test(css), `${f}: calc 안의 100vh`);
+  }
+});
+
 await check("농인 의견 받기: 묶음 15개, 열쇠 안 겹침, 저장값 검사, 글로 만들기", async () => {
   const R = await imp("js/data/review.js");
   const g = R.reviewGroups({ phrases: "자주 쓰는 말", manners: "대화 예절" }), items = g.flatMap(R.groupItems);

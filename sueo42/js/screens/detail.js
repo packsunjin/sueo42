@@ -28,19 +28,25 @@ export function renderDetail(el, { no }) {
         button(btn("S-09"), () => go(`/lab/word/${w.no}`), { kind: "primary" }),
         button(btn("S-10"), () => startQuiz(w.stage), { kind: "secondary" })));
   el.append(section);
-  const fit = () => { if (section.isConnected) fitVideo(section); else removeEventListener("resize", fit); };
-  addEventListener("resize", fit);
+  let width = innerWidth;
+  const fit = () => { if (section.isConnected) fitVideo(section, el); };
+  const onResize = () => { if (innerWidth !== width) { width = innerWidth; fit(); } };   // 주소창이 숨거나 나올 때도 resize 가 와서, 폭이 바뀔 때만 다시 맞춤
+  addEventListener("resize", onResize);
   fit();
   if (document.fonts) document.fonts.ready.then(fit);
+  return () => removeEventListener("resize", onResize);
 }
 
 // 사전 표제어의 길이가 단어마다 달라서(지하철 5자 ~ 만족 52자) 화면에 다 들어가게 영상 높이를 줄인다. 수형 설명을 펼칠 때는 그대로 두고 화면이 길어진다
-const LONG = 32, MIN_VIDEO = 84;
-function fitVideo(section) {
-  if (section.querySelector("details[open]")) return;
+// 가장 작게는 배포돼 있던 크기쯤(화면 높이의 18.5%, 낮은 화면 15%)까지. 그래도 넘치는 두세 단어는 화면이 조금 밀린다
+const LONG = 32;
+function fitVideo(section, app) {
+  const box = section.querySelector(".video-box");
+  if (!box || section.querySelector("details[open]")) return;
   section.style.removeProperty("--video-h");
-  const over = document.documentElement.scrollHeight - innerHeight, box = section.querySelector(".video-box");
-  if (over > 0 && box) section.style.setProperty("--video-h", `${Math.max(MIN_VIDEO, Math.floor(box.getBoundingClientRect().height - over))}px`);
+  const over = app.getBoundingClientRect().bottom + scrollY - innerHeight;   // 문서 높이가 아니라 내용(#app)의 끝으로 잼
+  const least = innerHeight * (innerHeight > 640 ? 0.185 : 0.15);
+  if (over > 0) section.style.setProperty("--video-h", `${Math.floor(Math.max(least, box.getBoundingClientRect().height - over))}px`);
 }
 
 const fact = (ic, title, value) => h("div", { class: "fact" }, h("span", { class: "fact-icon", "aria-hidden": "true" }, icon(ic)),
