@@ -47,6 +47,7 @@ const ICONS = {
   text: '<path d="M5 6.5V5h14v1.5"/><path d="M12 5v14M9.5 19h5"/>',
   eraser: '<path d="M9 19.5h11"/><path d="m4.5 14 8.5-8.5 6 6-8 8H8z"/><path d="m9 9.5 6 6"/>',
   replay: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4v4h4"/>',
+  speaker: '<path d="M5 9.5v5h3.2l4.8 4v-13l-4.8 4z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.8 6.5a7.8 7.8 0 0 1 0 11"/>',
   slow: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.3l2.8 1.7"/><path d="M9.5 3h5"/>',
   list: '<path d="M8.5 6H20M8.5 12H20M8.5 18H20"/><path d="M4 6h.1M4 12h.1M4 18h.1"/>',
   abc: '<path d="M4 17V7h7"/><path d="M15 6v12M15 12h4"/>',

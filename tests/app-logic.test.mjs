@@ -416,6 +416,18 @@ await check("서비스 워커가 맡는 사전 영상 = 앱 단어 42개 = media
   assert.deepEqual(list, csv); assert.deepEqual(files, csv);
 });
 
+await check("농인 의견 받기: 묶음 15개, 열쇠 안 겹침, 저장값 검사, 글로 만들기", async () => {
+  const R = await imp("js/data/review.js");
+  const g = R.reviewGroups({ phrases: "자주 쓰는 말", manners: "대화 예절" }), items = g.flatMap(R.groupItems);
+  assert.equal(g.length, SC.SCENES.length + 2);
+  assert.equal(new Set(items.map((i) => i.key)).size, items.length);
+  const o = R.cleanOpinions(JSON.parse(`{"${items[0].key}":{"ok":true,"x":1},"a":1,"b":{"ok":"y"},"__proto__":{"ok":true}}`));
+  assert.deepEqual(o[items[0].key], { ok: true }); assert.ok(!("a" in o) && !("b" in o));
+  o[items[1].key] = { ok: false, note: "이렇게\n바꿔요" };
+  const text = R.reviewText(g, o, { title: "의견", them: "상대", me: "대답", ok: "자연스러워요", fix: "고치면 좋겠어요" }, "2026-12-22");
+  assert.match(text, /자연스러워요/); assert.match(text, /고치면 좋겠어요: 이렇게 바꿔요/); assert.equal(text.split("\n").filter((x) => x.startsWith("- ")).length, 2);
+});
+
 await check("추가 단어·문장·지문자·숫자: 주소가 모두 사전 사이트, 42개와 이름이 안 겹침, 검색됨", () => {
   const names = new Set(words.map((w) => w.name));
   for (const x of [...T.EXTRA, ...T.REAL, ...T.LETTERS, ...T.NUMBERS]) {
@@ -431,7 +443,7 @@ await check("추가 단어·문장·지문자·숫자: 주소가 모두 사전 �
 // ── 6. 문구 ──
 await check("문구 표: 대화(D- V- W- N- P- G-) 문구·대본·예절에 점수·확률·정답·채점·번역 앱 표현 없음", () => {
   const bad = /점수|\d+점|\{s\}점|확률|%|퍼센트|정확도|신뢰도|일치율|틀렸|맞았|정답|오답|채점|잘했어요|완벽|합격|성공|실패|번역/;
-  for (const [k, v] of Object.entries(COPY)) if (/^[DVWNPG]-/.test(k)) assert.doesNotMatch(v, bad, `${k}: ${v}`);
+  for (const [k, v] of Object.entries(COPY)) if (/^[DVWNPGO]-/.test(k)) assert.doesNotMatch(v, bad, `${k}: ${v}`);
   for (const s of SC.SCENES) for (const x of [s.title, s.role, ...s.turns.flatMap((u) => [u.lead || "", ...u.replies.map((r) => r.text)])]) assert.doesNotMatch(x, bad, `${s.id}: ${x}`);
   assert.doesNotMatch(JSON.stringify(PHRASES), bad); assert.doesNotMatch(JSON.stringify(MANNERS), bad);
 });

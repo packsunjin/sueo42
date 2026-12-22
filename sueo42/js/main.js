@@ -15,6 +15,7 @@ import { handTracker } from "./ai/hands.js";
 import { preload as preloadModel } from "./ai/model.js";
 import { renderRecords } from "./screens/records.js";
 import { renderInfo } from "./screens/info.js";
+import { renderReview } from "./screens/review.js";
 import { renderTalk, renderScenes, renderManners } from "./screens/talk.js";
 import { renderScene } from "./screens/scene.js";
 import { renderMeet } from "./screens/meet.js";
@@ -125,6 +126,7 @@ function registerRoutes() {
   route("/talk/manners", renderManners);
   route("/records", renderRecords);
   route("/info", renderInfo);
+  route("/review", renderReview);
 }
 
 function boot() {

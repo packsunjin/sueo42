@@ -60,7 +60,9 @@ function badges(s, words) {
 }
 
 function more(s, words) {
-  return [aiCheckCard(s, words), soundRow(),
+  return [aiCheckCard(s, words),
+    h("button", { class: "review-entry", type: "button", onclick: () => go("/review") }, h("span", { class: "fact-icon", "aria-hidden": "true" }, icon("talk", { stroke: 2.2 })), h("strong", {}, t("O-01")), icon("arrow", { stroke: 2.4 })),
+    soundRow(),
     h("div", { class: "btn-row" },
       button(btn("R-12"), () => go("/info"), { kind: "secondary" }),
       button(btn("R-13"), () => confirmModal(t("R-14"), btn("R-15"), btn("R-16"), () => { clearAll(); toast(t("R-17")); go("/home"); }), { kind: "danger" })),

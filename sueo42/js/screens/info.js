@@ -7,6 +7,7 @@ import { isTrialModel } from "../../config.js";
 export function renderInfo(el) {
   el.append(h("section", { class: "info" },
     header(t("I-01"), { backTo: "/records" }),
+    h("p", { class: "info-dream" }, t("I-09")),
     h("ul", { class: "card info-list" },
       item("book", t("I-02")),
       item("talk", t("I-07")),

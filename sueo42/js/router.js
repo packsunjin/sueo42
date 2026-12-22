@@ -23,6 +23,7 @@
 //   #/talk/manners      대화 예절
 //   #/records           S16 내 기록 (S18 은 이 화면 안의 창)
 //   #/info              S17 정보·출처
+//   #/review            (12/22) 농인 의견 받기 (?g=대화 id|phrases|manners → 그 묶음)
 
 const routes = [];
 let cleanup = null;

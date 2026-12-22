@@ -1,5 +1,6 @@
 // [마주 보고 대화하기 #/talk/meet] (12/22) 폰 하나를 둘 사이에 놓고 글·손글씨로 이야기한다. 내가 쓰면 위쪽 절반에 위아래가 뒤집혀 상대가 바로 읽을 수 있다.
 // 통역이 아니다: 쓴 글을 그대로 보여 주고, 글 안에 수어 영상이 있는 말이 있으면 '수어로도 해 볼 수 있는 말'로 알려 줄 뿐이다.
+// [소리로 읽기]: 이 기기에 들어 있는 한국어 목소리만 쓴다(인터넷 목소리는 글이 밖으로 나가므로 안 씀). 그런 목소리가 없으면 버튼이 안 나온다.
 // 쓴 말은 기록에 넣지 않고 어디로도 보내지 않는다(화면을 나가면 사라짐).
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
@@ -22,6 +23,9 @@ export function renderMeet(el) {
   const signs = h("div", { class: "meet-signs" });
   const clearBtn = h("button", { class: "meet-btn", type: "button", onclick: clear });
   const flipBtn = h("button", { class: "meet-btn", type: "button", onclick: () => { S.flip = !S.flip; layout(); } });
+  const synth = window.speechSynthesis;
+  const koVoice = () => (synth ? synth.getVoices().find((v) => /^ko/i.test(v.lang) && v.localService) : null);
+  const readBtn = h("button", { class: "meet-btn", type: "button", "aria-label": t("W-15"), title: t("W-15"), onclick: read }, icon("speaker", { stroke: 2.2 }));
   const seg = [["W-04", "text", false], ["W-05", "pen", true]].map(([id, ic, pen]) =>
     h("button", { class: "meet-seg", type: "button", onclick: () => { S.pen = pen; layout(); if (!pen) input.focus(); } }, icon(ic, { stroke: 2.2 }), h("span", {}, btn(id))));
   const section = h("section", { class: "meet", "aria-label": t("W-01") },
@@ -31,7 +35,7 @@ export function renderMeet(el) {
       h("h1", {}, t("W-01")), flipBtn, clearBtn),
     near.el,
     signs,
-    h("div", { class: "meet-tools" }, h("div", { class: "meet-segs", role: "group" }, seg),
+    h("div", { class: "meet-tools" }, h("div", { class: "meet-segs", role: "group" }, seg), readBtn,
       h("button", { class: "meet-btn wide", type: "button", onclick: openPhrases }, icon("list", { stroke: 2.2 }), h("span", {}, btn("W-06")))));
   el.append(section);
 
@@ -83,6 +87,7 @@ export function renderMeet(el) {
     farHint.hidden = !empty;
     const canUndo = empty && S.undo;
     clearBtn.disabled = empty && !S.undo;
+    drawRead();
     clearBtn.replaceChildren(icon(canUndo ? "replay" : "eraser", { stroke: 2.2 }), h("span", {}, btn(canUndo ? "W-14" : "W-07")));
     const found = findSigns(S.text).slice(0, 6);
     signs.replaceChildren(...(found.length
@@ -90,6 +95,15 @@ export function renderMeet(el) {
       : empty ? [h("p", {}, t("W-03")), h("p", {}, t("W-11"))] : []));
     draw();
   }
+  function drawRead() { readBtn.hidden = !koVoice(); readBtn.disabled = !S.text.trim(); readBtn.setAttribute("aria-pressed", String(!!(synth && synth.speaking))); }
+  function read() {
+    if (synth.speaking) { synth.cancel(); drawRead(); return; }
+    const say = new SpeechSynthesisUtterance(S.text);
+    say.voice = koVoice(); say.lang = "ko-KR";
+    say.onstart = say.onend = say.onerror = () => { if (section.isConnected) drawRead(); };
+    synth.speak(say);
+  }
+  if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", drawRead);   // 목소리 목록은 늦게 오기도 함
   function clear() {
     if (!S.text && !S.strokes.length && S.undo) { S.text = S.undo.text; S.strokes = S.undo.strokes; S.undo = null; }
     else { S.undo = { text: S.text, strokes: S.strokes }; S.text = ""; S.strokes = []; }
@@ -127,6 +141,7 @@ export function renderMeet(el) {
     if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); }
     removeEventListener("resize", fit);
     document.removeEventListener("visibilitychange", keepOn);
+    if (synth) { synth.cancel(); if (synth.removeEventListener) synth.removeEventListener("voiceschanged", drawRead); }
     if (lock) lock.release().catch(() => {});
   };
 }
