@@ -12,16 +12,18 @@ import { partnerLine, nextScene } from "./scene.js";
 const firstPic = (scene) => scene.turns.map(partnerLine).find(Boolean).item;   // 상대가 처음 하는 수어의 사전 그림
 
 // '다음에 할 대화' 카드 — 대화 탭과 홈이 같이 씀(more: 대화 탭에서는 [다른 상황 고르기]도 같이)
-export function sceneCard(scene, { label = t("D-02"), more = false } = {}) {
+// compact: 홈처럼 좁은 자리 — 버튼 줄 없이 카드 전체를 누른다
+export function sceneCard(scene, { label = t("D-02"), more = false, compact = false } = {}) {
   const start = () => go(`/talk/scene/${scene.id}`);
-  return h("div", { class: "scene-card" },
+  return h("div", { class: `scene-card ${compact ? "compact" : ""}` },
     h("button", { class: "scene-card-main", type: "button", onclick: start },
       h("span", { class: "scene-card-pic" }, signThumb(firstPic(scene), "scene-card-img"), h("span", { class: "scene-card-bubble", "aria-hidden": "true" }, icon(scene.icon, { stroke: 2.2 }))),
       h("span", { class: "scene-card-text" },
         h("span", { class: "scene-card-label" }, label),
         h("strong", {}, scene.title),
-        h("span", { class: "scene-card-role" }, scene.role))),
-    h("div", { class: "scene-card-btns" },
+        h("span", { class: "scene-card-role" }, scene.role)),
+      compact ? h("span", { class: "scene-card-arrow", "aria-hidden": "true" }, icon("arrow", { stroke: 2.6 })) : null),
+    compact ? null : h("div", { class: "scene-card-btns" },
       button(btn("D-04"), start, { kind: "primary", cls: "scene-card-go" }),
       more ? button(btn("D-05"), () => go("/talk/scenes"), { kind: "secondary" }) : null));
 }

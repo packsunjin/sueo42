@@ -324,3 +324,10 @@ button.status-chips.on .chip-stat { box-shadow: inset 0 0 0 2px var(--g-600), 0 
   .name-big { width: min(100%, calc(22svh * 700 / 466)); } .name-word { margin: 4px 0; } .name-strip { margin-top: 10px; }
   .letters > .source { margin-top: 4px; }
 }
+
+/* 홈: 오늘의 대화(좁은 카드) + 단계 번호 */
+.scene-card.compact { padding: 11px 12px; margin-bottom: 13px; }
+.scene-card.compact .scene-card-main { grid-template-columns: 92px 1fr 34px; gap: 13px; }
+.scene-card.compact .scene-card-bubble { width: 32px; height: 32px; border-radius: 12px; right: -7px; bottom: -5px; } .scene-card.compact .scene-card-bubble svg { width: 19px; height: 19px; }
+.scene-card.compact .scene-card-text strong { font-size: 20px; } .scene-card.compact .scene-card-role { font-size: 13px; }
+.scene-card-arrow { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; background: var(--g-900); color: #fff; } .scene-card-arrow svg { width: 19px; height: 19px; }

@@ -1321,3 +1321,14 @@ body:has(.home)::before { display: none; }
 .records .badges strong { font-size: 13px; line-height: 1.25; }
 .badge-sheet { padding: 6px 0 2px; gap: 8px; } .badge-sheet .medal { width: 76px; height: 76px; } .badge-sheet .medal svg { width: 34px; height: 34px; } .badge-sheet h2 { margin: 4px 0 0; } .badge-sheet p { margin: 0; } .badge-sheet .btn { margin-top: 10px; min-width: 140px; }
 .detail .bottom-actions { margin-top: 4px; }
+
+/* (12/22) 홈: 단계 번호 7개 → 고른 단계 하나의 길 */
+.stage-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin: 0 0 9px; }
+.stage-tab { position: relative; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 15px; background: #fff; color: var(--g-900); font: 800 17px/1 var(--font); box-shadow: 0 4px 0 rgba(0, 0, 0, .13); cursor: pointer; }
+.stage-tab svg { width: 19px; height: 19px; }
+.stage-tab[aria-pressed="true"] { background: var(--u); box-shadow: 0 4px 0 rgba(0, 0, 0, .24); outline: 3px solid var(--g-900); outline-offset: -3px; }
+.stage-tab { --u: #a6e35a; } .stage-tab[data-stage="2"] { --u: #ffd84d; } .stage-tab[data-stage="3"] { --u: #9ad8ff; } .stage-tab[data-stage="4"] { --u: #ffb5a3; } .stage-tab[data-stage="5"] { --u: #cdb8ff; } .stage-tab[data-stage="6"] { --u: #6fe0c5; } .stage-tab[data-stage="7"] { --u: #ffa6d0; }
+.stage-dot { position: absolute; top: -3px; right: -2px; width: 13px; height: 13px; border-radius: 50%; background: var(--g-500); border: 2px solid var(--scene); }
+.home .goal-card { padding: 11px 14px; margin-bottom: 12px; } .home .goal-ring, .home .goal-ring svg { width: 54px; height: 54px; } .home .goal-ring-icon svg { width: 21px; height: 21px; }
+.home .next-stage { display: flex; margin: 4px auto 14px; }
+.ws-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; } .ws-acts .btn { margin: 0; padding-left: 6px; padding-right: 6px; font-size: 15px; } .word-sheet > .btn-big { width: 100%; margin: 12px 0 0; }
