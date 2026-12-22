@@ -131,12 +131,16 @@ function takeEarly(url) {
   return v && !v.error ? v : null;
 }
 
+// 다시 부를 주소: 앱 단어 42개는 앱에 있는 복사본(고치지 않은 같은 영상), 나머지는 같은 사전 주소
+const spareUrl = (word) => (Number.isInteger(word.no) ? `media/sldict/${word.video.split("/").pop()}` : word.video);
+
 export function dictVideo(word, opts = {}) {
   const wrap = h("div", { class: "video-wrap" });
   const box = h("div", { class: "video-box" });
   const loading = spinner();
   let video;
   let slow = false, waiting = false, first = true;
+  let retried = false, again = 0;      // (12/22) 사전 사이트가 잠깐 오류를 주면 저절로 한 번 더 부름
   const speedBtn = button(btn("C-17"), () => {
     slow = !slow;
     if (video) video.playbackRate = slow ? 0.5 : 1;
@@ -152,15 +156,20 @@ export function dictVideo(word, opts = {}) {
     }),
     opts.extraError || null);
 
-  function mount() {
-    clearTimeout(late);
-    box.replaceChildren();
-    late = setTimeout(() => {
-      if (!wrap.isConnected) return;
-      loading.remove();
-      box.append(trouble());
-      opts.onError && opts.onError();
-    }, CONFIG.VIDEO_SLOW_MS);
+  function mount(auto = false) {
+    clearTimeout(again);
+    if (auto) video.remove();            // 저절로 다시: 기다린 시간은 이어서 세고, 안내가 이미 떠 있으면 그대로 둠
+    else {
+      clearTimeout(late);
+      retried = false;
+      box.replaceChildren();
+      late = setTimeout(() => {
+        if (!wrap.isConnected) return;
+        loading.remove();
+        box.append(trouble());
+        opts.onError && opts.onError();
+      }, CONFIG.VIDEO_SLOW_MS);
+    }
     const kept = first ? takeEarly(word.video) : null;
     first = false;
     video = kept || h("video", { muted: true, playsInline: true, preload: "auto" });
@@ -183,15 +192,16 @@ export function dictVideo(word, opts = {}) {
     else video.addEventListener("loadeddata", ready, { once: true });
     if (opts.onEnded) video.addEventListener("ended", () => opts.onEnded());
     video.addEventListener("error", () => {
-      clearTimeout(late);
       // (12/22) 앱을 새로 올린 직후에는 옛 서비스 워커가 새 사전 영상을 막을 수 있음 → 새 것으로 바뀌면 저절로 한 번 다시 부름
       const sw = navigator.serviceWorker;
       if (sw && sw.addEventListener && !waiting) { waiting = true; sw.addEventListener("controllerchange", () => { if (wrap.isConnected) mount(); }, { once: true }); }
+      if (!retried) { retried = true; again = setTimeout(() => { if (wrap.isConnected) mount(true); }, 700); return; }
+      clearTimeout(late);
       box.replaceChildren(trouble());
       opts.onError && opts.onError();
     }, { once: true });
-    box.append(video, loading);
-    if (!kept) video.src = word.video;
+    if (auto) box.prepend(video); else box.append(video, loading);
+    if (!kept) video.src = auto ? spareUrl(word) : word.video;
   }
   mount();
 

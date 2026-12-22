@@ -913,7 +913,7 @@ h1 { letter-spacing: -.02em; } h2, h3 { letter-spacing: -.01em; }
 /* 18. 넘길 수 있는 단계 칩 표시 */
 .chips { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); padding-right: 24px; }
 /* 19. 랭킹 빈 상태 아래 안내 간격 */
-#app .ranking .empty-state + p, #app .ranking .empty-state + .muted { margin-top: 16px; font-size: 13px; }
+#app .empty-state + p { margin-top: 16px; font-size: 13px; }
 /* 20. 내 문장 만들기 카드 정렬 */
 .sentence-entry { align-items: flex-start; } .sentence-entry-icon { margin-top: 2px; }
 .sentence-entry-text small { font-size: 14px; line-height: 1.45; } .sentence-entry-go { align-self: center; }
