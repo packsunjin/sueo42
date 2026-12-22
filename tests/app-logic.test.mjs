@@ -416,6 +416,23 @@ await check("서비스 워커가 맡는 사전 영상 = 앱 단어 42개 = media
   assert.deepEqual(list, csv); assert.deepEqual(files, csv);
 });
 
+await check("copy.md 12/22 절이 앱의 글자와 같다(문구·배지·대화 대답·자주 쓰는 말·대화 예절)", async () => {
+  const md = fs.readFileSync(path.join(APP, "../docs/spec/copy.md"), "utf8");
+  const part = md.slice(md.indexOf("## 12/22 대화 확장 문구"));
+  assert.ok(part.length > 1000);
+  const { COPY, BADGE_COPY } = await imp("js/copy.js");
+  const rows = new Map([...part.matchAll(/^\| ([A-Z]+-\d+) \| (.*) \|$/gm)].map((m) => [m[1], m[2]]));
+  for (const [id, text] of rows) {
+    const want = COPY[id] !== undefined ? COPY[id] : [BADGE_COPY[id].name, BADGE_COPY[id].how, BADGE_COPY[id].got].join(" | ");
+    assert.equal(text, want, id);
+  }
+  for (const id of Object.keys(COPY)) if (/^[DWVNPGO]-/.test(id)) assert.ok(rows.has(id), id);
+  const PH = await imp("js/data/phrases.js"), MA = await imp("js/data/manners.js");
+  const said = [...SC.SCENES.flatMap((s) => [s.title, s.role, ...s.turns.flatMap((x) => [x.lead, ...x.replies.map((r) => `**${r.extra ? "+" : ""}${r.word}** ${r.text}`)])]),
+    ...PH.PHRASES.flatMap((p) => [p.topic, ...p.list]), ...MA.MANNERS.flatMap((m) => [m.title, m.text])].filter(Boolean);
+  for (const x of said) assert.ok(part.includes(x), x);
+});
+
 await check("농인 의견 받기: 묶음 15개, 열쇠 안 겹침, 저장값 검사, 글로 만들기", async () => {
   const R = await imp("js/data/review.js");
   const g = R.reviewGroups({ phrases: "자주 쓰는 말", manners: "대화 예절" }), items = g.flatMap(R.groupItems);
