@@ -8,7 +8,7 @@ import { LETTERS, NUMBERS, letterOf } from "../data/talk.js";
 import { spell } from "../data/hangul.js";
 import { openSign } from "./scene.js";
 
-const STEP_MS = 1100, MOVE_MS = 2800;      // 차례로 보기: 한 글자를 보여 주는 시간(움직이는 글자는 영상이라 더 길게)
+const STEP_MS = 1100, MOVE_MS = 2800, MOVE_WAIT_MS = 6000;      // 차례로 보기: 한 글자를 보여 주는 시간(움직이는 글자는 영상이라 더 길게, 영상이 안 오면 6초 뒤 넘어감)
 const NAME_MAX = 8, SAMPLE = "수어";   // 아무것도 안 썼을 때 보여 주는 예
 const TABS = [["name", "N-02"], ["letters", "N-03"], ["numbers", "N-04"]];
 
@@ -20,10 +20,10 @@ const pic = (x, cls, big) => {
   return img;
 };
 
-const clip = (x) => {
-  const v = h("video", { class: "name-photo", muted: true, autoplay: true, loop: true, playsInline: true, src: x.video, "aria-label": x.name });
-  v.muted = true; v.setAttribute("playsinline", "");
-  v.play && v.play().catch(() => {});
+const clip = (x) => {          // 움직이는 글자: 영상이 올 때까지는 사전 사진이 보임
+  const v = h("video", { class: "name-photo", muted: true, loop: true, playsInline: true, preload: "auto", poster: x.photo || null, "aria-label": x.name });
+  v.muted = v.defaultMuted = true; v.setAttribute("playsinline", "");
+  v.src = x.video;
   return v;
 };
 
@@ -58,7 +58,7 @@ const grid = (list) => h("ul", { class: "letter-grid" }, list.map((x) => h("li",
 let kept = "";             // 표를 보고 돌아와도 쓰던 이름이 남게(이 창 메모리에만)
 function namePanel(panel, first) {
   if (first) kept = String(first).slice(0, NAME_MAX);
-  let steps = [], now = 0, timer = null;
+  let steps = [], now = 0, timer = null, run = 0;
   const input = h("input", { type: "text", class: "name-input", placeholder: t("N-05"), "aria-label": t("N-05"), maxlength: NAME_MAX, value: kept, autocomplete: "off",
     oninput: () => { kept = input.value; build(); } });
   const word = h("p", { class: "name-word", "aria-hidden": "true" });
@@ -77,7 +77,7 @@ function namePanel(panel, first) {
     now = 0;
     word.replaceChildren(...chars.map((c) => h("span", {}, c.ch)));
     strip.replaceChildren(...steps.map((s, i) => h("li", {}, h("button", { type: "button", "aria-label": s.sign.name, onclick: () => { pause(); show(i); } }, pic(s.sign, "strip-img"), h("strong", {}, s.sign.name)))));
-    steps.forEach((s) => { if (s.sign.photo) new Image().src = s.sign.photo; });     // 넘어갈 때 끊기지 않게 미리 받음
+    steps.forEach((s) => { if (s.sign.moving) s.clip = clip(s.sign); else if (s.sign.photo) new Image().src = s.sign.photo; });     // 넘어갈 때 끊기지 않게 미리 받음
     note.textContent = [chars.some((c) => !c.jamo.length) ? t("N-11") : "", chars.some((c) => c.split) ? t("N-09") : "", t("N-10")].filter(Boolean).join(" ");
     panel.classList.toggle("no-name", !steps.length);
     play.disabled = !steps.length;
@@ -87,17 +87,25 @@ function namePanel(panel, first) {
     now = i;
     const s = steps[i];
     big.hidden = !s;
-    if (s) big.replaceChildren(s.sign.moving ? clip(s.sign) : pic(s.sign, "name-photo", true), h("strong", {}, s.sign.name));
+    if (s) big.replaceChildren(s.clip || pic(s.sign, "name-photo", true), h("strong", {}, s.sign.name));
+    if (s && s.clip) { s.clip.currentTime = 0; s.clip.play().catch(() => {}); }
     [...word.children].forEach((x, k) => x.classList.toggle("on", !!s && k === s.ci));
     [...strip.children].forEach((x, k) => x.classList.toggle("on", k === i));
   }
   function start() {
     show(0); label(true);
-    const wait = () => { timer = setTimeout(() => { if (now + 1 < steps.length) { show(now + 1); wait(); } else pause(); }, steps[now].sign.moving ? MOVE_MS : STEP_MS); };
-    wait();
+    const mine = (run += 1);
+    const next = () => { if (now + 1 < steps.length) { show(now + 1); hold(); } else pause(); };
+    const hold = () => {
+      const s = steps[now];
+      timer = setTimeout(next, s.clip ? (s.clip.readyState >= 2 ? MOVE_MS : MOVE_WAIT_MS) : STEP_MS);
+      // 움직이는 글자는 영상이 나온 때부터 셈
+      if (s.clip && s.clip.readyState < 2) s.clip.addEventListener("loadeddata", () => { if (run === mine && steps[now] === s) { clearTimeout(timer); timer = setTimeout(next, MOVE_MS); } }, { once: true });
+    };
+    hold();
   }
-  function pause() { clearTimeout(timer); timer = null; label(false); }
-  function label(on) { play.replaceChildren(icon(on ? "slow" : "arrow", { stroke: 2.4 }), btn(on ? "N-08" : "N-07")); play.classList.add("btn-icon"); }
+  function pause() { run += 1; clearTimeout(timer); timer = null; label(false); }
+  function label(on) { play.replaceChildren(icon(on ? "pause" : "arrow", { stroke: 2.4 }), btn(on ? "N-08" : "N-07")); play.classList.add("btn-icon"); }
   build();
   return pause;
 }

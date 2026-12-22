@@ -11,7 +11,7 @@
 // - 이 기기 안에만 저장. 다른 곳으로 보내는 것 없음. 카메라 영상은 여기를 지나지 않음
 const VERSION = "sueo42-2026-12-09b";
 const APP = `${VERSION}-app`, ASSET = `${VERSION}-asset`, THUMB = `${VERSION}-thumb`;
-const NET_TIMEOUT_MS = 4000;
+const NET_TIMEOUT_MS = 4000, CDN_STALL_MS = 5000, SITE_STALL_MS = 20000;
 const VIDEO = "sueo42-dict-video-v1";   // 사전 영상 저장본: 버전이 바뀌어도 다시 받지 않게 이름 고정(영상은 그대로라서)
 
 // 설치할 때: index.html 이 미리 받는 파일(모듈·CSS·글꼴·로고) 전부 + 단어 목록. 첫 방문에 이미 받은 파일도 오프라인에서 쓰이게
@@ -104,24 +104,47 @@ async function networkFirst(req, name) {
   return res || Response.error();
 }
 
-// 사전 영상: 저장본(복사본)이 있으면 그것을, 없으면 앱 사이트의 복사본을 받아 저장하고 잘라서 돌려줌
+// 사전 영상: 저장본(복사본)이 있으면 그것을, 없으면 복사본을 받아 저장하고 잘라서 돌려줌
 // (사전 사이트 영상을 서비스 워커가 대신 받아 넘기면 브라우저가 부분 요청을 거부해서 재생이 안 됨 → 같은 영상의 복사본을 씀)
+// (12/09) CDN 복사본 먼저(앱 사이트 전송량 아끼기), 안 되면 앱 사이트 복사본. 저장은 앱 사이트 주소 이름으로
+// (12/22) 브라우저가 영상 하나를 여러 조각으로 달라고 해도 받는 것은 한 번만(loading). CDN 이 멈추면(5초 동안 한 조각도 안 옴) 앱 사이트 복사본으로
+const loading = new Map();      // 저장 이름 → 받는 중인 영상(ArrayBuffer 또는 null)
 async function dictVideo(ev, req, url) {
   const cache = await caches.open(VIDEO);
   const key = localCopy(url);
   const hit = await cache.match(key);
-  if (hit) return sliceRange(req, hit);
-  // (12/09) CDN 복사본 먼저(앱 사이트 전송량 아끼기), 안 되면 앱 사이트 복사본. 저장은 지금처럼 앱 사이트 주소 이름으로
-  let res = await fetch(VIDEO_CDN + url.pathname.split("/").pop()).catch(() => null);
-  if (!res || !res.ok) res = await fetch(key).catch(() => null);
-  if (!res || !res.ok) return Response.error();   // 인터넷도 저장본도 없음 → 화면이 '사전에서 보기' 안내를 띄움
-  ev.waitUntil(cache.put(key, res.clone()).catch(() => {}));
-  return sliceRange(req, res);
+  if (hit) return sliceRange(req, await hit.arrayBuffer());
+  if (!loading.has(key)) {
+    const got = (async () => (await download(VIDEO_CDN + url.pathname.split("/").pop(), CDN_STALL_MS)) || download(key, SITE_STALL_MS))();
+    loading.set(key, got);
+    ev.waitUntil(got.then((buf) => buf && cache.put(key, new Response(buf, { headers: { "Content-Type": "video/mp4", "Content-Length": String(buf.byteLength) } })))
+      .catch(() => {}).then(() => loading.delete(key)));
+  }
+  const buf = await loading.get(key);
+  return buf ? sliceRange(req, buf) : Response.error();   // 인터넷도 저장본도 없음 → 화면이 '사전에서 보기' 안내를 띄움
+}
+
+// 끝까지 받음. stall 동안 아무것도 안 오거나 오류면 null
+async function download(url, stall) {
+  const ctl = new AbortController();
+  let timer = 0;
+  const beat = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), stall); };
+  try {
+    beat();
+    const res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok) return null;
+    const parts = [], reader = res.body.getReader();
+    for (;;) {
+      beat();
+      const { done, value } = await reader.read();
+      if (done) return await new Blob(parts).arrayBuffer();
+      parts.push(value);
+    }
+  } catch (e) { return null; } finally { clearTimeout(timer); }
 }
 
 // 영상 부분 요청(Range: bytes=시작-끝)에 맞춰 저장본에서 그 부분만 돌려줌(영상 내용은 그대로)
-async function sliceRange(req, res) {
-  const buf = await res.arrayBuffer();
+function sliceRange(req, buf) {
   const size = buf.byteLength;
   const base = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes" };
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get("range") || "");

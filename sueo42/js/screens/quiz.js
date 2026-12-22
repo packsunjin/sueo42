@@ -3,7 +3,7 @@
 // 점수·정답·랭킹은 이 기능에만 있다. 한 판 중에는 탭 바를 숨긴다(main.js HIDE_TABBAR).
 import { h, shuffle, sample, charLen } from "../util.js";
 import { t, btn, COPY } from "../copy.js";
-import { header, button, dictVideo, sourceLine, dictLink, go, openModal, confirmModal, icon, holdCelebrations } from "../ui.js";
+import { header, button, dictVideo, preloadVideo, sourceLine, dictLink, go, openModal, confirmModal, icon, holdCelebrations } from "../ui.js";
 import { CONFIG } from "../../config.js";
 import { allWords } from "../data/words.js";
 import { REAL, LETTERS, isDialogue } from "../data/talk.js";
@@ -190,7 +190,7 @@ function renderQuestion(el, round) {
 
   const video = dictVideo(q.word, {
     source: sourceSlot,
-    onReady: () => { if (q.chosen === null) { optionsBox.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); } },
+    onReady: () => { if (q.chosen === null) { optionsBox.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); } preloadQuestion(round); },
     extraError: button(btn("Q-30"), () => skip(), { kind: "secondary" }),
   });
 
@@ -285,7 +285,7 @@ function renderChallenge(el, round) {
 
   const video = dictVideo(q.word, {
     source: sourceLine(q.word, { hideHeadword: true }),
-    onReady: () => { live = true; last = performance.now(); optionsBox.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); },
+    onReady: () => { live = true; last = performance.now(); optionsBox.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); preloadVideo(round.bag[round.bag.length - 1]); },
     extraError: button(btn("Q-30"), () => { stop(); round.items.pop(); round.index = round.items.length; rerender(el); }, { kind: "secondary" }),
   });
 
@@ -389,6 +389,11 @@ function endPractice(el, round) {
   if (!round.review && round.practice && round.stage !== "missed") recordQuizPractice();
   rerender(el);
 }
+// 다음 문제의 영상을 미리 받음(영상 고르기는 두 개)
+function preloadQuestion(round) {
+  const next = round.items[round.index + 1];
+  if (next) (round.game === "reverse" ? next.options : [next.word]).forEach(preloadVideo);
+}
 const leaveRound = (round) => confirmModal(t("Q-27"), btn("Q-28"), btn("Q-29"), () => { const to = homeOf(round); current = null; go(to); });
 
 // 설명 퀴즈: 사전 수형 설명(원문 그대로) → 단어 4개. 문제 중에는 표제어 없는 출처(C-19), 답을 고르면 표제어 출처(C-12)와 사전 영상
@@ -423,6 +428,7 @@ function renderDescQuestion(el, round) {
     h("div", { class: "options" }, optionBtns),
     answerArea);
   el.append(section);
+  preloadVideo(q.word);         // 답을 고르면 나올 영상
 }
 
 // 영상 고르기: 단어 하나 → 사전 영상 2개(편집 없이 그대로) 중 고르기. 두 영상이 다 나오면 고를 수 있다.
@@ -444,7 +450,7 @@ function renderReverseQuestion(el, round) {
     const name = h("span", { class: "rev-name" }, t("Q-66", { n: i + 1 }));
     names.push(name);
     const v = dictVideo(w, { source: h("span"),
-      onReady: () => { ready++; if (ready === q.options.length) cards.forEach((c) => { c.classList.remove("loading-dim"); c.setAttribute("aria-disabled", "false"); }); },
+      onReady: () => { ready++; if (ready === q.options.length) { cards.forEach((c) => { c.classList.remove("loading-dim"); c.setAttribute("aria-disabled", "false"); }); preloadQuestion(round); } },
       extraError: button(btn("Q-30"), skip, { kind: "secondary" }) });
     const card = h("div", { class: "rev-option loading-dim", role: "button", tabindex: "0", "aria-disabled": "true", "aria-label": t("Q-66", { n: i + 1 }) }, v, name);
     const pick = (ev) => {
@@ -493,7 +499,7 @@ function renderOtherQuestion(el, round) {
   const skip = () => { q.skipped = true; if (round.index + 1 < total) next(); else endPractice(el, round); };
   const clue = sent
     ? dictVideo(q.word, { source: h("p", { class: "source" }, t("C-24")), label: t("V-01"), extraError: button(btn("Q-30"), skip, { kind: "secondary" }),
-        onReady: () => { if (q.chosen === null) { options.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); } } })
+        onReady: () => { if (q.chosen === null) { options.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); } preloadQuestion(round); } })
     : h("div", { class: "letter-card" }, letterPhoto(q.word, skip), h("p", { class: "source" }, t("C-27")));
   function choose(w) {
     if (q.chosen !== null) return;

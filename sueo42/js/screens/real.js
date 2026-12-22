@@ -2,7 +2,7 @@
 // 따라 할 때는 내 모습을 거울처럼 비추기만 한다: AI 가 보지 않고, 저장·기록도 하지 않는다.
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
-import { header, button, dictVideo, spinner, signThumb, icon, go } from "../ui.js";
+import { header, button, dictVideo, preloadVideo, spinner, signThumb, icon, go } from "../ui.js";
 import { REAL, SENTENCE_TOPICS, realById, realOfTopic, isDialogue, findSigns } from "../data/talk.js";
 import { stopCamera } from "../ai/camera.js";
 import { openCamera, cameraError } from "./lab.js";
@@ -61,7 +61,7 @@ export function renderRealOne(el, { id }) {
   document.addEventListener("visibilitychange", onHide);
 
   const move = (d) => go(`/talk/real/${list[(at + d + list.length) % list.length].id}`);
-  const clip = dictVideo(s, { label: t("V-01") });
+  const clip = dictVideo(s, { label: t("V-01"), onReady: () => preloadVideo(list[(at + 1) % list.length]) });
   clip.querySelector(".video-tools").append(camBtn);
   const mirrorNote = h("p", { class: "muted small mirror-note" }, t("V-12"));
   const section = h("section", { class: "real-one" },

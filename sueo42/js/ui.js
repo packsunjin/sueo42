@@ -47,6 +47,7 @@ const ICONS = {
   text: '<path d="M5 6.5V5h14v1.5"/><path d="M12 5v14M9.5 19h5"/>',
   eraser: '<path d="M9 19.5h11"/><path d="m4.5 14 8.5-8.5 6 6-8 8H8z"/><path d="m9 9.5 6 6"/>',
   replay: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4v4h4"/>',
+  pause: '<path d="M9 6.5v11"/><path d="M15 6.5v11"/>',
   speaker: '<path d="M5 9.5v5h3.2l4.8 4v-13l-4.8 4z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.8 6.5a7.8 7.8 0 0 1 0 11"/>',
   slow: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.3l2.8 1.7"/><path d="M9.5 3h5"/>',
   list: '<path d="M8.5 6H20M8.5 12H20M8.5 18H20"/><path d="M4 6h.1M4 12h.1M4 18h.1"/>',
@@ -111,12 +112,31 @@ export function spinner(text = t("C-08")) {
 // ── 사전 영상 칸: 자동 재생·반복·소리 없음, 로딩 표시, 실패 시 E-02, [느리게 보기] ──
 // opts.onReady / opts.onError / opts.extraError(오류 상자 아래 덧붙일 요소) / opts.source(출처 줄 요소)
 // (12/22) opts.loop: false 면 한 번만 재생(상황 대화의 상대 말) / opts.onEnded: 한 번 끝났을 때 / opts.label: 읽기 프로그램용 이름
+// (12/22) 다음에 볼 영상을 미리 받아 둠: 대화·문제가 넘어갈 때 기다리지 않게. 같은 주소의 영상 칸이 생기면 받아 둔 것을 그대로 쓴다.
+// 데이터 절약을 켠 폰에서는 하지 않고, 화면 밖 영상을 미리 받지 않는 브라우저에서는 전처럼 그때 받는다
+const early = new Map();      // 주소 → video
+export function preloadVideo(word) {
+  if (!word || !word.video || early.has(word.video) || (navigator.connection && navigator.connection.saveData)) return;
+  const v = h("video", { muted: true, playsInline: true, preload: "auto" });
+  v.setAttribute("playsinline", "");
+  v.muted = v.defaultMuted = true;
+  v.addEventListener("error", () => early.delete(word.video), { once: true });
+  v.src = word.video;
+  early.set(word.video, v);
+  if (early.size > 3) { const [url, old] = early.entries().next().value; early.delete(url); old.removeAttribute("src"); old.load(); }
+}
+function takeEarly(url) {
+  const v = early.get(url);
+  early.delete(url);
+  return v && !v.error ? v : null;
+}
+
 export function dictVideo(word, opts = {}) {
   const wrap = h("div", { class: "video-wrap" });
   const box = h("div", { class: "video-box" });
   const loading = spinner();
   let video;
-  let slow = false, waiting = false;
+  let slow = false, waiting = false, first = true;
   const speedBtn = button(btn("C-17"), () => {
     slow = !slow;
     if (video) video.playbackRate = slow ? 0.5 : 1;
@@ -141,12 +161,16 @@ export function dictVideo(word, opts = {}) {
       box.append(trouble());
       opts.onError && opts.onError();
     }, CONFIG.VIDEO_SLOW_MS);
-    video = h("video", { muted: true, autoplay: true, loop: opts.loop !== false, playsInline: true, preload: "auto",
-      "aria-label": opts.label || t("L-10") });
+    const kept = first ? takeEarly(word.video) : null;
+    first = false;
+    video = kept || h("video", { muted: true, playsInline: true, preload: "auto" });
+    video.autoplay = true;
+    video.loop = opts.loop !== false;
+    video.setAttribute("aria-label", opts.label || t("L-10"));
     video.setAttribute("playsinline", "");
     video.muted = true;
     video.defaultMuted = true;
-    video.addEventListener("loadeddata", () => {
+    const ready = () => {
       clearTimeout(late);
       loading.remove();
       const box2 = box.querySelector(".video-error");
@@ -154,7 +178,9 @@ export function dictVideo(word, opts = {}) {
       video.playbackRate = slow ? 0.5 : 1;
       video.play().catch(() => {});
       opts.onReady && opts.onReady();
-    }, { once: true });
+    };
+    if (video.readyState >= 2) queueMicrotask(ready);        // 미리 받아 둔 것: 부른 쪽 준비가 끝난 바로 뒤에
+    else video.addEventListener("loadeddata", ready, { once: true });
     if (opts.onEnded) video.addEventListener("ended", () => opts.onEnded());
     video.addEventListener("error", () => {
       clearTimeout(late);
@@ -165,7 +191,7 @@ export function dictVideo(word, opts = {}) {
       opts.onError && opts.onError();
     }, { once: true });
     box.append(video, loading);
-    video.src = word.video;
+    if (!kept) video.src = word.video;
   }
   mount();
 

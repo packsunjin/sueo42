@@ -4,7 +4,7 @@
 // 카메라·기록·손 좌표는 lab.js 의 흐름을 그대로 쓴다.
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
-import { header, button, dictVideo, errorBox, spinner, openModal, signThumb, sourceLine, icon, go } from "../ui.js";
+import { header, button, dictVideo, preloadVideo, errorBox, spinner, openModal, signThumb, sourceLine, icon, go } from "../ui.js";
 import { allWords } from "../data/words.js";
 import { extraByName, realById } from "../data/talk.js";
 import { SCENES, REPAIR, sceneById, sceneWords, sceneLength, turnOf, turnWords } from "../data/scenes.js";
@@ -52,6 +52,11 @@ function headRow(c, opts = leaveBtn()) {
   return head;
 }
 
+// 다음 차례(들)의 상대 영상을 미리 받음: 대답하면 바로 이어지게. 길이 갈리면 둘까지
+function preloadNext(c) {
+  [...new Set(c.turn.replies.map((r) => r.next))].filter((id) => id !== "end").slice(0, 2).forEach((id) => { const line = partnerLine(turnOf(c.scene, id)); if (line) preloadVideo(line.item); });
+}
+
 // ── 시작: 누구와 어떤 자리인지 + 이 대화에서 쓰는 말 미리 보기 ──
 function showOpening(c) {
   const s = c.scene;
@@ -66,6 +71,8 @@ function showOpening(c) {
     h("p", { class: "muted small" }, t("D-20")),
     h("div", { class: "bottom-actions sticky-actions" }, button(btn("D-22"), () => showPartner(c), { kind: "primary", cls: "btn-big" })),
   ], { tabbar: false });
+  const line = partnerLine(c.turn);
+  if (line) preloadVideo(line.item);
 }
 
 // 단어 수어 보기 창(아래에서 올라옴). act: 창 안 버튼들
@@ -103,7 +110,7 @@ function showPartner(c, { rate = 1, said = null } = {}) {
     bubble.classList.add("wait");
     bubble.append(h("span", {}, t("D-23")), h("button", { class: "link-btn", type: "button", onclick: reveal }, btn("D-24")));
     video = dictVideo(line.item, { loop: false, label: line.text, onEnded: reveal, onError: reveal, source: sourceLine(line.item, { link: false }),
-      onReady: () => { if (rate !== 1) video.replay(rate); }, extraError: h("p", { class: "muted small" }, t("D-42")) });
+      onReady: () => { if (rate !== 1) video.replay(rate); preloadNext(c); }, extraError: h("p", { class: "muted small" }, t("D-42")) });
     video.querySelector(".video-tools").remove();
   }
   c.video = video;
@@ -126,7 +133,7 @@ function showPartner(c, { rate = 1, said = null } = {}) {
     h("ul", { class: "reply-grid" }, turn.replies.map((r) => { const w = wordOf(r.word); return h("li", {},
       h("button", { class: "reply-card", type: "button", onclick: () => openReply(c, r, w) },
         signThumb(w, "reply-thumb"), h("span", { class: "reply-text" }, h("strong", {}, r.text), h("small", {}, r.word)))); })));
-  if (!line) reveal();
+  if (!line) { reveal(); preloadNext(c); }
 }
 const rateOnly = (rate) => rate !== 1;
 
