@@ -74,6 +74,8 @@ body:has(.scene)::before, body:has(.scene)::after, body:has(.real-one)::before, 
 .scene-role-icon svg { width: 23px; height: 23px; }
 .scene-prep { padding: 14px 14px 10px; border-radius: 24px; background: #fff; box-shadow: var(--block); }
 .scene-prep h2 { font-size: 16px; margin-bottom: 10px; }
+.scene-prep + p { margin-top: 18px; }
+#app .word-list + .source { margin-top: 16px; }
 .say-grid { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .say-chip { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 4px 7px; border: 2px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer; font-size: 13px; font-weight: 800; line-height: 1.2; }
 .say-thumb { display: block; width: 100%; aspect-ratio: 215 / 161; object-fit: contain; border-radius: 9px; }
@@ -304,11 +306,14 @@ body:has(.scene)::before, body:has(.scene)::after, body:has(.real-one)::before, 
 button.status-chips { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; }
 button.status-chips.on .chip-stat { box-shadow: inset 0 0 0 2px var(--g-600), 0 3px 0 rgba(15, 61, 43, .12); }
 
+/* 마주 보기 가운데 줄: 좁은 폰에서는 제목을 눈에만 안 보이게(잘린 글자 대신) */
+@media (max-width: 389px) {
+  .meet-mid { position: relative; justify-content: space-between; } .meet-mid h1 { position: absolute; flex: none; width: 1px; height: 1px; clip-path: inset(50%); }
+}
 @media (max-width: 360px) {
   .scene-card-main { grid-template-columns: 96px 1fr; } .scene-card-text strong { font-size: 20px; }
   .talk-tile strong { font-size: 15px; } .talk-tile-icon { width: 34px; height: 34px; }
   .reply-thumb, .say-block-img { width: 48px; } .topic-img { width: 58px; }
-  .meet-mid h1 { display: none; } .meet-mid { justify-content: space-between; }
 }
 @media (max-height: 600px) {
   .scene.choosing > .talk-bubble.mini { display: none; }
@@ -317,7 +322,10 @@ button.status-chips.on .chip-stat { box-shadow: inset 0 0 0 2px var(--g-600), 0 
   .sign-sheet:has(.sheet-acts) .video-box { width: min(100%, calc(24svh * 700 / 466)); } .sign-sheet .handshape { font-size: 13.5px; margin-top: 4px; }
   .talk-hub .screen-head { display: none; } .scene-card { padding: 11px; } .scene-card-role, .meet-entry-text span { display: none; } .meet-entry { padding: 9px; } .talk-tiles { gap: 9px; margin: 11px 0 6px; } .talk-tile { min-height: 50px; padding: 6px 10px; }
   .scene-prep { padding: 10px 12px 6px; }
-  .manner-card { min-height: 40svh; padding: 18px; } .manner-icon { width: 56px; height: 56px; border-radius: 19px; }
+  .opening .scene-role { padding: 9px 12px; margin-bottom: 8px; } .opening .scene-role-icon { width: 38px; height: 38px; border-radius: 13px; }
+  .scene-prep h2 { margin-bottom: 6px; } .scene-prep .say-grid { gap: 6px; } #app .scene-prep .source { margin: 5px 0 0; }
+  #app .scene-prep + p { margin: 13px 0 0; } #app .manner-count { margin: 16px 0 6px; }
+  .manner-card { min-height: 40svh; padding: 15px 18px 10px; gap: 7px; } .manner-icon { width: 56px; height: 56px; border-radius: 19px; }
   .pair-art { margin: 6px 0 10px; } .pair-art span { width: 76px; height: 76px; border-radius: 26px; } .pair-art svg { width: 42px; height: 42px; }
   .pair-steps { margin-top: 10px; gap: 7px; } .pair-steps li { padding: 6px 10px; font-size: 16px; }
   .pair-secret .video-box { width: min(100%, calc(26svh * 700 / 466)); } .pair-secret { padding: 12px; }
