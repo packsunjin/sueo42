@@ -222,7 +222,20 @@ button.card:active { transform: translateY(3px); border-bottom-width: 2px; }
 .video-box { position: relative; aspect-ratio: 700 / 466; background: #fff; border-radius: 24px; overflow: hidden; border: 0; box-shadow: var(--block); }
 .video-box video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
 .video-box .loading { position: absolute; inset: 0; justify-content: center; background: var(--surface); }
-.video-error { position: absolute; inset: 0; padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+/* 사전 영상이 안 올 때(12/22): 영상 칸이 글·버튼만큼 늘어난다. 늦게 오는 영상은 뒤에서 계속 받음 */
+.video-error { padding: 14px 16px 16px; display: grid; gap: 10px; justify-items: center; text-align: center; background: #fff; color: var(--g-900); }
+.video-error p { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.45; text-wrap: balance; }
+.video-error-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+:is(#app, .modal-layer) .video-wrap > .video-box.has-error { width: 100%; height: auto; max-height: none; aspect-ratio: auto; }
+.video-box.has-error video { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.video-wrap.no-video > .video-tools { display: none; }
+/* 작은 칸(직접 해보기의 작은 영상 창, 영상 고르기 카드)은 크기를 두고 [다시 시도]만 */
+.practice-stage > .video-box .video-error, .pip-float .video-error, .rev-option .video-error { position: absolute; inset: 0; padding: 6px; align-content: center; background: none; }
+.practice-stage > .video-box .video-error p, .pip-float .video-error p, .practice-stage > .video-box .video-error .btn + .btn, .pip-float .video-error .btn + .btn { display: none; }
+.practice-stage > .video-box .video-error, .pip-float .video-error { justify-items: start; padding-left: 10px; }
+.practice-stage > .video-box .video-error .btn, .pip-float .video-error .btn { min-height: 34px; padding: 2px 12px; font-size: 13px; }
+#app .rev-option .video-wrap > .video-box.has-error { height: 15svh; }
+.rev-trouble { display: grid; justify-items: center; gap: 10px; margin-top: 14px; text-align: center; } .rev-trouble p { margin: 0; font-size: 15px; font-weight: 600; }
 .video-tools { display: flex; justify-content: flex-end; margin: 10px 0 4px; }
 .source { font-size: 13px; color: var(--c-muted); margin: 4px 0 0; overflow-wrap: anywhere; line-height: 1.5; }
 .dict-link { font-size: 13px; }

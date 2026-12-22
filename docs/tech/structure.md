@@ -321,7 +321,7 @@ out = [ (px_0−px_0)/size, (py_0−py_0)/size, (px_1−px_0)/size, (py_1−py_0
 |---|---|
 | `tools/build-talk.py` | 국립국어원 한국수어사전에서 추가 단어 129·지문자 40·숫자·문장 115 를 읽어 `talk-data.js` 를 만듦(라이선스 표시·주소 확인) |
 | `js/data/talk-data.js`, `talk.js`, `hangul.js` | 만든 자료 / 찾기·문장 색인·글 속 수어 찾기 / 한글을 자음·모음으로 나눔 |
-| `js/data/scenes.js`, `phrases.js`, `manners.js` | 상황 대화 대본 / 자주 쓰는 말 / 대화 예절(출처) — 팀이 쓴 글, copy.md 와 같게 |
+| `js/data/scenes.js`, `phrases.js`, `manners.js` | 상황 대화 대본 / 자주 쓰는 말 / 대화 예절(출처) — AI 도구로 쓴 초안(팀 확인·농인 감수 전), copy.md 와 같게 |
 | `js/data/review.js`, `js/screens/review.js` | 농인 의견 받기(묶음 만들기·글로 바꾸기 / 화면) |
 | `js/screens/talk.js`, `scene.js`, `meet.js`, `real.js`, `letters.js`, `pair.js` | 대화 탭 / 상황 대화 / 마주 보기 / 실제 문장 / 이름·숫자 / 둘이서 맞히기 |
 | `css/talk.css` | 위 화면 모양 |
@@ -329,5 +329,5 @@ out = [ (px_0−px_0)/size, (py_0−py_0)/size, (px_1−px_0)/size, (py_1−py_0
 - 상황 대화의 카메라·기록·손 좌표는 `lab.js` 것을 그대로 쓴다(`enterCam`·`camParts`·`begin` 을 내보냄). 순위는 `ai/model.js rankBest(창들, 단어들, 개수)` 에 그 차례 대답 단어만 넣는다. 출력 숫자는 전과 같이 정렬에만 쓰고 버린다.
 - 새 화면 파일을 만들면 `index.html` 의 `modulepreload` 줄에도 넣는다(서비스 워커가 이 줄을 보고 미리 저장함).
 - 서비스 워커(`sw.js`): 42개 단어 영상만 맡는다(목록이 words.csv·media/sldict 와 같은지 시험이 봄). 한 영상을 여러 조각으로 달라고 해도 한 번만 받고, CDN 이 5초 동안 멈추면 앱 사이트 복사본으로 넘어간다. 문장·지문자·추가 단어 영상은 손대지 않고 사전 사이트로 보낸다.
-- 영상 칸(`ui.js dictVideo`): 사전 사이트가 오류를 주면 0.7초 뒤 저절로 한 번 더 부른다(42개 단어는 `media/sldict/` 복사본, 나머지는 같은 주소). 그래도 안 되거나 12초 넘게 안 오면 [다시 시도]·[사전에서 보기]를 띄운다.
+- 영상 칸(`ui.js dictVideo`): 사전 사이트가 오류를 주면 0.7초 뒤 저절로 한 번 더 부른다(42개 단어는 `media/sldict/` 복사본, 나머지는 같은 주소). 그래도 안 되거나 12초 넘게 안 오면 안내를 띄우고 칸이 안내만큼 늘어난다(`.has-error`). 퀴즈는 `opts.skip`, 작은 카드는 `opts.small`. 칸(`box`)은 직접 해보기에서 다른 자리로 옮겨지므로 화면에 있는지는 `box.isConnected` 로 본다.
 - 시험: `tests/app-logic.test.mjs` 가 대본(단계 제한·42개 모두 나옴·끝까지 이어짐), 지문자 표, 문구 금지어, copy.md 와 같은지, 의견 글을 본다.

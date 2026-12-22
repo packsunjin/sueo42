@@ -125,6 +125,7 @@ body:has(.scene)::before, body:has(.scene)::after, body:has(.real-one)::before, 
 
 /* 내 차례: 카메라 + 이 차례 대답들 */
 .talk-bubble.mini { display: flex; align-items: center; gap: 9px; padding: 5px 14px 5px 5px; margin-bottom: 8px; font-size: 15px; }
+#app .talk-bubble.mini.words { padding: 9px 15px; margin-bottom: 8px; }
 .bubble-thumb { width: 50px; flex: none; aspect-ratio: 215 / 161; object-fit: contain; border-radius: 12px; background: #fff; }
 .say-row { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
 .say-pill { min-height: 40px; padding: 6px 15px; border: 2px solid #bfdcc9; border-radius: 999px; background: #fff; font-size: 15px; font-weight: 800; color: var(--g-900); cursor: pointer; }

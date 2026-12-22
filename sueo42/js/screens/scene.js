@@ -16,7 +16,7 @@ const CIRCLED = ["①", "②", "③", "④", "⑤", "⑥"];
 const wordOf = (name) => allWords().find((w) => w.name === name) || extraByName(name);
 const REPAIR_TEXT = { [REPAIR.again]: "D-35", [REPAIR.slow]: "D-36" };
 
-// 상대 말: { video, page, … , text } — 문장이면 사전 문장 원문, 단어면 팀이 적은 말(같은 수어를 쓰는 다른 인사말이 있어서)
+// 상대 말: { video, page, … , text } — 문장이면 사전 문장 원문, 단어면 붙여 둔 말(같은 수어를 쓰는 다른 인사말이 있어서)
 export function partnerLine(turn) {
   if (turn.real) { const r = realById(turn.real); return { ...r, item: r }; }
   if (turn.sign) { const w = wordOf(turn.sign); return { ...w, item: w, text: turn.text }; }
@@ -169,7 +169,7 @@ function showAnswer(c) {
   screen("practice", [
     headRow(c, { onBack: () => showPartner(c) }),
     trialBlock(false),
-    line ? h("p", { class: "talk-bubble them mini" }, signThumb(line.item, "bubble-thumb"), h("span", {}, line.text)) : h("p", { class: "scene-lead" }, c.turn.lead),
+    line ? h("p", { class: "talk-bubble them mini words" }, line.text) : h("p", { class: "scene-lead" }, c.turn.lead),   // 말만(사전 그림을 넣으면 출처 줄도 있어야 함)
     c.stage,
     h("div", { class: "track-state" }, c.handState, c.bodyState),
     c.tray,

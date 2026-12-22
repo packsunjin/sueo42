@@ -427,6 +427,8 @@ await check("copy.md 12/22 절이 앱의 글자와 같다(문구·배지·대화
     assert.equal(text, want, id);
   }
   for (const id of Object.keys(COPY)) if (/^[DWVNPGO]-/.test(id)) assert.ok(rows.has(id), id);
+  const { ERROR_COPY } = await imp("js/copy.js");
+  for (const id of [...Object.keys(COPY), ...Object.keys(ERROR_COPY), ...Object.keys(BADGE_COPY)]) if (!/^ST-T/.test(id)) assert.ok(md.includes(id), `${id} 가 copy.md 에 없음`);   // ST-T1~3 은 한 줄로 적혀 있음
   const PH = await imp("js/data/phrases.js"), MA = await imp("js/data/manners.js");
   const said = [...SC.SCENES.flatMap((s) => [s.title, s.role, ...s.turns.flatMap((x) => [x.lead, ...x.replies.map((r) => `**${r.extra ? "+" : ""}${r.word}** ${r.text}`)])]),
     ...PH.PHRASES.flatMap((p) => [p.topic, ...p.list]), ...MA.MANNERS.flatMap((m) => [m.title, m.text])].filter(Boolean);

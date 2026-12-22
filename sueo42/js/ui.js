@@ -110,7 +110,9 @@ export function spinner(text = t("C-08")) {
 }
 
 // ── 사전 영상 칸: 자동 재생·반복·소리 없음, 로딩 표시, 실패 시 E-02, [느리게 보기] ──
-// opts.onReady / opts.onError / opts.extraError(오류 상자 아래 덧붙일 요소) / opts.source(출처 줄 요소)
+// opts.onReady / opts.onError / opts.source(출처 줄 요소)
+// (12/22) 못 불러왔을 때: opts.skip 이 있으면(퀴즈) [사전에서 보기] 대신 [이 문제 건너뛰기](사전 쪽에 답이 적혀 있음) / opts.extraError 안내 아래 덧붙일 글 /
+//         opts.small 이면 [다시 시도]만(영상 고르기 카드가 작아서, 안내와 건너뛰기는 카드 아래에)
 // (12/22) opts.loop: false 면 한 번만 재생(상황 대화의 상대 말) / opts.onEnded: 한 번 끝났을 때 / opts.label: 읽기 프로그램용 이름
 // (12/22) 다음에 볼 영상을 미리 받아 둠: 대화·문제가 넘어갈 때 기다리지 않게. 같은 주소의 영상 칸이 생기면 받아 둔 것을 그대로 쓴다.
 // 데이터 절약을 켠 폰에서는 하지 않고, 화면 밖 영상을 미리 받지 않는 브라우저에서는 전처럼 그때 받는다
@@ -149,12 +151,26 @@ export function dictVideo(word, opts = {}) {
 
   // (12/22) 안내 칸: 영상이 끊겼을 때 + VIDEO_SLOW_MS 넘게 안 올 때(사전 사이트가 응답이 없으면 '불러오는 중'에 갇히지 않게). 늦게라도 오면 치우고 재생
   let late = 0;
-  const trouble = () => h("div", { class: "video-error" },
-    errorBox("E-02", {
-      [btn("C-11")]: () => mount(),
-      [btn("C-13")]: () => window.open(word.page, "_blank", "noopener"),
-    }),
-    opts.extraError || null);
+  // 칸은 안내 글·버튼만큼 늘어난다(.has-error) — 작은 영상 칸 안에서 버튼이 잘리지 않게
+  const setTrouble = (on) => {
+    const old = box.querySelector(".video-error");
+    if (old) old.remove();
+    box.classList.toggle("has-error", on);
+    wrap.classList.toggle("no-video", on);
+  };
+  const trouble = () => {
+    loading.remove();
+    setTrouble(true);
+    box.append(h("div", { class: "video-error", role: "alert" },
+      opts.small ? null : h("p", {}, opts.skip ? t("Q-78") : ERROR_COPY["E-02"].text),
+      h("div", { class: "video-error-acts" },
+        button(btn("C-11"), () => mount(), { kind: "chip" }),
+        opts.small ? null
+          : opts.skip ? button(btn("Q-30"), opts.skip, { kind: "chip" })
+            : button(btn("C-13"), () => window.open(word.page, "_blank", "noopener"), { kind: "chip" })),
+      opts.extraError || null));
+    opts.onError && opts.onError();
+  };
 
   function mount(auto = false) {
     clearTimeout(again);
@@ -163,12 +179,8 @@ export function dictVideo(word, opts = {}) {
       clearTimeout(late);
       retried = false;
       box.replaceChildren();
-      late = setTimeout(() => {
-        if (!wrap.isConnected) return;
-        loading.remove();
-        box.append(trouble());
-        opts.onError && opts.onError();
-      }, CONFIG.VIDEO_SLOW_MS);
+      setTrouble(false);
+      late = setTimeout(() => { if (box.isConnected) trouble(); }, CONFIG.VIDEO_SLOW_MS);
     }
     const kept = first ? takeEarly(word.video) : null;
     first = false;
@@ -182,8 +194,7 @@ export function dictVideo(word, opts = {}) {
     const ready = () => {
       clearTimeout(late);
       loading.remove();
-      const box2 = box.querySelector(".video-error");
-      if (box2) box2.remove();
+      setTrouble(false);
       video.playbackRate = slow ? 0.5 : 1;
       video.play().catch(() => {});
       opts.onReady && opts.onReady();
@@ -194,11 +205,11 @@ export function dictVideo(word, opts = {}) {
     video.addEventListener("error", () => {
       // (12/22) 앱을 새로 올린 직후에는 옛 서비스 워커가 새 사전 영상을 막을 수 있음 → 새 것으로 바뀌면 저절로 한 번 다시 부름
       const sw = navigator.serviceWorker;
-      if (sw && sw.addEventListener && !waiting) { waiting = true; sw.addEventListener("controllerchange", () => { if (wrap.isConnected) mount(); }, { once: true }); }
-      if (!retried) { retried = true; again = setTimeout(() => { if (wrap.isConnected) mount(true); }, 700); return; }
+      if (sw && sw.addEventListener && !waiting) { waiting = true; sw.addEventListener("controllerchange", () => { if (box.isConnected) mount(); }, { once: true }); }
+      if (!retried) { retried = true; again = setTimeout(() => { if (box.isConnected) mount(true); }, 700); return; }
       clearTimeout(late);
-      box.replaceChildren(trouble());
-      opts.onError && opts.onError();
+      video.remove();
+      trouble();
     }, { once: true });
     if (auto) box.prepend(video); else box.append(video, loading);
     if (!kept) video.src = auto ? spareUrl(word) : word.video;

@@ -1,4 +1,4 @@
-// [대화 예절] (12/22) 농인과 이야기할 때 지키면 좋은 것. 아래 자료를 읽고 팀이 짧게 다시 썼다(원문을 옮기지 않음). 카드마다 어느 자료에서 왔는지 적는다.
+// [대화 예절] (12/22) 농인과 이야기할 때 지키면 좋은 것. 아래 자료를 읽고 짧게 다시 쓴 AI 도구 초안(원문을 옮기지 않음, 팀 확인 전). 카드마다 어느 자료에서 왔는지 적는다.
 export const MANNER_SOURCES = {
   nikl: { name: "국립국어원 「수어 소개」", url: "https://www.korean.go.kr/front/page/pageView.do?page_id=P000300" },
   ansan: { name: "안산시농아인협회 「농인의 이해」", url: "https://ansandeaf.co.kr/language/deaf.php" },

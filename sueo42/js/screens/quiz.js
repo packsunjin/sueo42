@@ -85,6 +85,8 @@ export const correctCount = (round) => round.items.filter((q) => q.chosen === ke
 
 // (11/24) 틀린 문제만 다시: 결과 화면에서 틀린 단어로 짧은 판. 랭킹·최고 점수·판 수에는 넣지 않음(일부 단어만이라).
 // 고른 답은 그대로 단어 기록(별·오늘의 목표)에 들어감
+// (12/22) 한 문제라도 골랐는지: 영상이 안 와서 모두 건너뛴 판은 판 수·학습한 날·배지에 넣지 않음
+const played = (round) => round.items.some((q) => q.chosen !== null);
 export const missedWords = (round) => round.items.filter((q) => !q.skipped && q.chosen !== null && q.chosen !== keyOf(q.word)).map((q) => q.word);
 export function startReview(round, all = allWords(), rnd = Math.random) {
   const ws = missedWords(round);
@@ -191,7 +193,7 @@ function renderQuestion(el, round) {
   const video = dictVideo(q.word, {
     source: sourceSlot,
     onReady: () => { if (q.chosen === null) { optionsBox.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); } preloadQuestion(round); },
-    extraError: button(btn("Q-30"), () => skip(), { kind: "secondary" }),
+    skip: () => skip(),
   });
 
   function choose(w) {
@@ -245,10 +247,10 @@ function renderQuestion(el, round) {
     round.done = true;
     playDone();
     if (round.review) { rerender(el); return; }   // 다시 풀기 판은 랭킹·최고 점수·판 수에 안 넣음
-    if (round.practice) { if (round.stage !== "missed") recordQuizPractice(); rerender(el); return; }   // 게임 판: 판 수만(최고 점수·랭킹 없음). 틀린 단어 판은 판 수에도 안 넣음
+    if (round.practice) { if (round.stage !== "missed" && played(round)) recordQuizPractice(); rerender(el); return; }   // 게임 판: 판 수만(최고 점수·랭킹 없음). 틀린 단어 판은 판 수에도 안 넣음
     const prevBest = getState().best[round.stage];
     round.isBest = round.score > 0 && (prevBest === undefined || round.score > prevBest);
-    recordQuizRound(round.stage, round.score);
+    if (played(round)) recordQuizRound(round.stage, round.score);
     rerender(el);
   }
 
@@ -286,7 +288,7 @@ function renderChallenge(el, round) {
   const video = dictVideo(q.word, {
     source: sourceLine(q.word, { hideHeadword: true }),
     onReady: () => { live = true; last = performance.now(); optionsBox.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); preloadVideo(round.bag[round.bag.length - 1]); },
-    extraError: button(btn("Q-30"), () => { stop(); round.items.pop(); round.index = round.items.length; rerender(el); }, { kind: "secondary" }),
+    skip: () => { stop(); round.items.pop(); round.index = round.items.length; rerender(el); },
   });
 
   function tick() {
@@ -322,7 +324,7 @@ function renderChallenge(el, round) {
     const prevBest = getState().best[round.stage];
     round.items = round.items.filter((x) => x.chosen !== null);   // 안 푼 마지막 문제는 뺌
     round.isBest = round.score > 0 && (prevBest === undefined || round.score > prevBest);
-    recordQuizRound(round.stage, round.score);
+    if (played(round)) recordQuizRound(round.stage, round.score);
     rerender(el);
   }
 
@@ -386,7 +388,7 @@ function endPractice(el, round) {
   round.done = true;
   playDone();
   // 판 수만(최고 점수·랭킹 없음). 틀린 단어 판은 일부 단어만이라 판 수에 안 넣음(11/24 '틀린 문제만 다시'와 같은 기준)
-  if (!round.review && round.practice && round.stage !== "missed") recordQuizPractice();
+  if (!round.review && round.practice && round.stage !== "missed" && played(round)) recordQuizPractice();
   rerender(el);
 }
 // 다음 문제의 영상을 미리 받음(영상 고르기는 두 개)
@@ -439,19 +441,20 @@ function renderReverseQuestion(el, round) {
   const section = h("section", { class: "quiz-play game-play-reverse" });
   const top = quizTop(round, total, () => leaveRound(round));
   const answerArea = h("div", { class: "answer-area" });
-  let ready = 0, skipped = false;
+  const ready = new Set();       // 영상이 나온 카드(같은 영상이 다시 불려도 한 번만 셈)
+  let skipped = false;
   const skip = () => {   // 영상을 못 불러온 문제: 점수·기록 없이 넘어감
     if (skipped || q.chosen !== null) return;
     skipped = true; q.skipped = true;
     if (round.index + 1 < total) { round.index++; rerender(el); } else endPractice(el, round);
   };
+  const trouble = h("div", { class: "rev-trouble", role: "status" }, h("p", {}, t("Q-78")), button(btn("Q-30"), skip, { kind: "secondary" }));
   const names = [];
   const cards = q.options.map((w, i) => {
     const name = h("span", { class: "rev-name" }, t("Q-66", { n: i + 1 }));
     names.push(name);
-    const v = dictVideo(w, { source: h("span"),
-      onReady: () => { ready++; if (ready === q.options.length) { cards.forEach((c) => { c.classList.remove("loading-dim"); c.setAttribute("aria-disabled", "false"); }); preloadQuestion(round); } },
-      extraError: button(btn("Q-30"), skip, { kind: "secondary" }) });
+    const v = dictVideo(w, { source: h("span"), small: true, onError: () => { if (q.chosen !== null) return; cards[i].classList.remove("loading-dim"); answerArea.replaceChildren(trouble); },
+      onReady: () => { ready.add(i); if (ready.size === q.options.length && q.chosen === null) { trouble.remove(); cards.forEach((c) => { c.classList.remove("loading-dim"); c.setAttribute("aria-disabled", "false"); }); preloadQuestion(round); } } });
     const card = h("div", { class: "rev-option loading-dim", role: "button", tabindex: "0", "aria-disabled": "true", "aria-label": t("Q-66", { n: i + 1 }) }, v, name);
     const pick = (ev) => {
       if (ev && ev.target && ev.target.closest && ev.target.closest("button")) return;   // 영상 칸 안 [다시 시도] 등은 고르기가 아님
@@ -498,7 +501,7 @@ function renderOtherQuestion(el, round) {
   const next = () => { round.index++; rerender(el); };
   const skip = () => { q.skipped = true; if (round.index + 1 < total) next(); else endPractice(el, round); };
   const clue = sent
-    ? dictVideo(q.word, { source: h("p", { class: "source" }, t("C-24")), label: t("V-01"), extraError: button(btn("Q-30"), skip, { kind: "secondary" }),
+    ? dictVideo(q.word, { source: h("p", { class: "source" }, t("C-24")), label: t("V-01"), skip,
         onReady: () => { if (q.chosen === null) { options.classList.remove("loading-dim"); optionBtns.forEach((b) => (b.disabled = false)); } preloadQuestion(round); } })
     : h("div", { class: "letter-card" }, letterPhoto(q.word, skip), h("p", { class: "source" }, t("C-27")));
   function choose(w) {
