@@ -76,7 +76,7 @@ export function openSign(w, { say, act } = {}) {
     say ? h("p", { class: "sign-say" }, `“${say}”`) : null,
     v,
     h("p", { class: "handshape" }, w.handshape),
-    act ? h("div", { class: "btn-col" }, act(() => m.close())) : null), { sheet: true, onClose: () => v.pause() });
+    act ? h("div", { class: "sheet-acts" }, act(() => m.close())) : null), { sheet: true, onClose: () => v.pause() });
   return m;
 }
 
@@ -85,28 +85,29 @@ function showPartner(c, { rate = 1, said = null } = {}) {
   const turn = c.turn, line = partnerLine(turn);
   const last = c.log[c.log.length - 1];
   const bubble = h("p", { class: "talk-bubble them", "aria-live": "polite" });
-  const replies = h("div", { class: "reply-zone", hidden: true });
-  let open = false;
-  const reveal = () => {      // 뜻과 대답은 영상을 한 번 다 본 뒤에(급하면 [뜻 먼저 보기])
-    if (open) return;
-    open = true;
+  const replies = h("div", { class: "reply-zone" });
+  const root = () => c.el.querySelector(".lab-talk");
+  let known = false;
+  const reveal = () => {      // 뜻과 대답은 영상을 한 번 다 본 뒤에(급하면 [바로 보기]). 그때 영상은 조금 작아짐
+    if (root()) root().classList.add("open");
+    if (known) return;
+    known = true;
     bubble.classList.remove("wait");
     if (line) bubble.replaceChildren(line.text);
-    replies.hidden = false;
     answerBtn.hidden = false;
   };
-  const answerBtn = button([icon("camera", { stroke: 2.2 }), btn("D-28")], () => openCam(), { kind: "primary", cls: "btn-big btn-icon" });
+  const answerBtn = button([icon("camera", { stroke: 2.2 }), btn(line ? "D-28" : "D-45")], () => openCam(), { kind: "primary", cls: "btn-big btn-icon" });
   answerBtn.hidden = !!line;
   let video = null;
   if (line) {
     bubble.classList.add("wait");
-    bubble.append(t("D-23"), " ", h("button", { class: "link-btn", type: "button", onclick: reveal }, btn("D-24")));
+    bubble.append(h("span", {}, t("D-23")), h("button", { class: "link-btn", type: "button", onclick: reveal }, btn("D-24")));
     video = dictVideo(line.item, { loop: false, label: line.text, onEnded: reveal, onError: reveal, source: sourceLine(line.item, { link: false }),
       onReady: () => { if (rate !== 1) video.replay(rate); }, extraError: h("p", { class: "muted small" }, t("D-42")) });
     video.querySelector(".video-tools").remove();
   }
   c.video = video;
-  const again = (r) => { if (video) video.replay(r); };
+  const again = (r) => { if (root()) root().classList.remove("open"); video.replay(r); };   // 상대가 한 번 더: 영상만 다시 크게
   const me = selfView();
   screen("talk", [
     headRow(c),
@@ -121,7 +122,7 @@ function showPartner(c, { rate = 1, said = null } = {}) {
     h("div", { class: "bottom-actions sticky-actions scene-actions" }, me ? h("span", { class: "self-view" }, me) : null, answerBtn),
   ]);
   if (me) me.play().catch(() => {});
-  replies.append(h("h2", { class: "reply-title" }, t("D-27")),
+  replies.append(h("p", { class: "reply-title" }, t(line ? "D-27" : "D-44")),
     h("ul", { class: "reply-grid" }, turn.replies.map((r) => { const w = wordOf(r.word); return h("li", {},
       h("button", { class: "reply-card", type: "button", onclick: () => openReply(c, r, w) },
         signThumb(w, "reply-thumb"), h("span", { class: "reply-text" }, h("strong", {}, r.text), h("small", {}, r.word)))); })));
@@ -132,7 +133,7 @@ const rateOnly = (rate) => rate !== 1;
 // 대답을 누르면: 그 수어를 보고 [수어로 답하기] 또는 [이 말로 답하기]
 function openReply(c, r, w) {
   openSign(w, { say: r.text, act: (close) => [
-    r.extra ? null : button(btn("D-28"), () => { close(); openCam(); }, { kind: "primary" }),
+    r.extra ? null : button(btn(c.turn.me ? "D-45" : "D-28"), () => { close(); openCam(); }, { kind: "primary" }),
     button(btn("D-29"), () => { close(); if (!r.extra) recordTalkPick(w.no); choose(c, r); }, { kind: r.extra ? "primary" : "secondary" })] });
 }
 
@@ -150,7 +151,7 @@ function choose(c, r) {
 function showAnswer(c) {
   const line = partnerLine(c.turn);
   const startBtn = button(btn("M-21"), () => {
-    if (c.ranked) { recordLabRetry(); c.ranked = null; }      // 고르지 않고 다시 동작 = 다시 하기
+    if (c.ranked) { recordLabRetry(); c.ranked = null; trayHint(c); }      // 고르지 않고 다시 동작 = 다시 하기
     begin();
   }, { kind: "primary", cls: "btn-big", disabled: true });
   c.frames = [];
@@ -171,7 +172,17 @@ function showAnswer(c) {
   trayHint(c);
   initCamera();
 }
+// 후보를 고르는 동안 카메라 칸에 방금 한 내 동작을 되풀이해 보여 준다(이 기기 메모리에만, 다시 하면 바로 지움 — lab.js 녹화를 그대로 씀)
+function showClip(c) {
+  hideClip(c);
+  if (!c.clipUrl) return;
+  c.clipEl = h("div", { class: "clip-layer" }, h("video", { class: "clip", src: c.clipUrl, muted: true, autoplay: true, loop: true, playsInline: true }), h("span", { class: "pip-label" }, t("L-26")));
+  c.box.append(c.clipEl);
+}
+function hideClip(c) { if (c.clipEl) { c.clipEl.remove(); c.clipEl = null; } }
+
 function trayHint(c) {
+  hideClip(c);
   choosing(c, false);
   c.tray.replaceChildren(h("p", { class: "tray-hint" }, t("D-32")),
     h("ul", { class: "say-row" }, turnWords(c.turn).map((name) => h("li", {}, h("button", { class: "say-pill", type: "button", onclick: () => openSign(wordOf(name)) }, name)))));
@@ -193,6 +204,8 @@ async function onFrames(c, frames) {
   if (r.error) { c.tray.replaceChildren(errorBox(r.error === "E-08" ? "E-08" : "E-10", { [btn("C-11")]: () => trayHint(c), [btn("L-31")]: () => trayHint(c) })); return; }
   c.ranked = r;
   showCandidates(c, r.names);
+  await Promise.race([c.clipDone || null, new Promise((res) => setTimeout(res, 1500))]);   // 녹화 마무리(보통 수십 ms)
+  if (c.ranked === r && c.mode === "practice") showClip(c);
 }
 
 // 후보 = 이 차례 대답 전부(AI 가 비슷해 보인다고 본 순서). 버튼 모양은 모두 같음 — 순서 말고 확신 정도는 보여 주지 않는다
@@ -201,13 +214,15 @@ function showCandidates(c, names) {
   const block = (name, no) => {
     const r = c.turn.replies.find((x) => x.word === name);
     return h("li", {}, h("button", { class: "word-block say-block", type: "button", onclick: () => pick(c, name, r) },
-      h("span", {}, no ? h("span", { class: "cand-no", "aria-hidden": "true" }, no) : null, name), h("small", {}, r ? r.text : t(REPAIR_TEXT[name]))));
+      signThumb(wordOf(name), "say-block-img"),
+      h("span", { class: "say-block-text" }, h("strong", {}, no ? h("span", { class: "cand-no", "aria-hidden": "true" }, no) : null, name), h("small", {}, r ? r.text : t(REPAIR_TEXT[name])))));
   };
   const extras = c.turn.replies.filter((x) => x.extra);
   c.tray.replaceChildren(...[h("p", { class: "tray-title" }, t("D-33")),
     h("ul", { class: "block-list say-list" }, names.map((n, i) => block(n, CIRCLED[i] || String(i + 1)))),
     extras.length ? h("p", { class: "muted small" }, t("D-34")) : null,
-    extras.length ? h("ul", { class: "block-list say-list" }, extras.map((x) => block(x.word))) : null].filter(Boolean));
+    extras.length ? h("ul", { class: "block-list say-list" }, extras.map((x) => block(x.word))) : null,
+    h("p", { class: "source" }, t("C-19"))].filter(Boolean));
 }
 
 function pick(c, name, r) {
@@ -234,11 +249,10 @@ function showEnd(c) {
     })),
     h("p", { class: "muted small" }, t("D-38")),
     h("p", { class: "source" }, t("C-24")),
-    h("div", { class: "btn-col bottom-actions" },
-      button(btn("D-39", { "제목": next.title }), () => go(`/talk/scene/${next.id}`), { kind: "primary" }),
+    h("div", { class: "bottom-actions sticky-actions end-acts" },
       button(btn("D-40"), () => { Object.assign(c, { turn: c.scene.turns[0], log: [], step: 1 }); showPartner(c); }, { kind: "secondary" }),
-      button(btn("D-41"), () => go("/talk/scenes"), { kind: "secondary" })),
-  ], { tabbar: true });
+      button(btn("D-39", { "제목": next.title }), () => go(`/talk/scene/${next.id}`), { kind: "primary" })),
+  ]);
 }
 export function openLine(line) {
   const v = dictVideo(line.item);

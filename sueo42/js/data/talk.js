@@ -10,8 +10,9 @@ const photo = (p) => (p ? { photo: `${D.MEDIA}${p}_700X466.jpg`, small: `${D.MED
 export const WORD_TOPICS = D.WORD_TOPICS;
 export const SENTENCE_TOPICS = D.SENTENCE_TOPICS;
 export const EXTRA = D.WORDS.map((w) => ({ id: w.id, name: w.n, headword: w.h, handshape: w.s, video: video(w.v), page: PAGE + w.id, topic: w.t }));
-export const LETTERS = D.LETTERS.map((l) => ({ id: l.id, name: l.c, headword: l.c, handshape: l.s, video: video(l.v), page: PAGE + l.id, ...photo(l.p) }));
-export const NUMBERS = D.NUMBERS.map((n) => ({ id: n.id, value: n.k, name: String(n.k), headword: n.h, handshape: n.s, video: video(n.v), page: PAGE + n.id, ...photo(n.p) }));
+// letter: 지문자·숫자 표시(사전 쪽에 '일상생활 수어' 같은 분류 이름이 없어 출처 줄이 다름)
+export const LETTERS = D.LETTERS.map((l) => ({ letter: true, id: l.id, name: l.c, headword: l.c, handshape: l.s, video: video(l.v), page: PAGE + l.id, ...photo(l.p) }));
+export const NUMBERS = D.NUMBERS.map((n) => ({ letter: true, id: n.id, value: n.k, name: String(n.k), headword: n.h, handshape: n.s, video: video(n.v), page: PAGE + n.id, ...photo(n.p) }));
 // from: 그 문장이 용례로 실린 사전 항목의 첫 표제어(출처 줄에 적음)
 export const REAL = D.SENTENCES.map((s) => ({ id: s.id, topic: s.t, text: s.x, name: s.x, headword: s.w, from: s.w.split(",")[0], video: video(s.v), page: PAGE + s.i, real: true }));
 
@@ -70,6 +71,7 @@ export function findSigns(text) {
   const tokens = String(text).normalize("NFC").replace(/안\s+(돼|되|됩)/g, "안$1").split(/[\s,.!?~·"'“”‘’()]+/).filter(Boolean);
   tokens.forEach((token, i) => {
     if (token === "약" && /^[\d한두세네몇]/.test(tokens[i + 1] || "")) return;   // '약 10분'의 약
+    if (token === "얼마" && /^(전|뒤|후|안)/.test(tokens[i + 1] || "")) return;       // '얼마 전에'의 얼마(값을 묻는 말이 아님)
     if (token.startsWith("있") && /고$/.test(tokens[i - 1] || "")) return;             // '배우고 있어요'의 있어요
     const noun = nouns.filter((n) => n.re.test(token)).sort((a, b) => b.w.name.length - a.w.name.length)[0];
     let sign = noun && noun.w;

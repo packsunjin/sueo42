@@ -34,6 +34,10 @@ async function startCamera(video) {
   return rawStartCamera(video);
 }
 
+// (12/22) 거울(실제 수어 문장 따라 하기)도 같은 안내를 거쳐 카메라를 켜고, 오류 상자도 같은 것을 씀
+export { startCamera as openCamera };
+export const cameraError = (err, retry) => errorBox(err, { [btn("C-11")]: retry, [IN_APP_GO]: () => { inAppOk = true; retry(); } });
+
 const wordByName = (name) => allWords().find((w) => w.name === name);
 
 // 같은 단계에서 번호가 다음인 단어(마지막 다음은 첫 단어)
@@ -221,7 +225,7 @@ export function screen(mode, children, { tabbar = false } = {}) {
   ctx.mode = mode;
   setLeaveGuard(null);
   setTabbar(!tabbar);
-  ctx.el.replaceChildren(h("section", { class: `lab lab-${mode}${ctx.sentence ? " has-sentence" : ""}${ctx.cls ? ` ${ctx.cls}` : ""}` }, children));
+  ctx.el.replaceChildren(h("section", { class: `lab lab-${mode}${ctx.sentence || ctx.show ? " has-sentence" : ""}${ctx.cls ? ` ${ctx.cls}` : ""}` }, children));
   window.scrollTo(0, 0);
 }
 
@@ -401,11 +405,11 @@ async function sentenceRank(c, frames) {
 
 // 후보를 고르는 동안: 카메라를 조금 줄이고 손·어깨 칩을 숨겨 블록이 한 화면에 들어오게
 export const choosing = (c, on) => { const sec = c.el.querySelector(".lab"); if (sec) sec.classList.toggle("choosing", on); sizeSentenceStage(c); };
-// 카메라 높이: 평소 38svh, 후보 고를 때 30svh(키 작은 화면은 30·24). CSS max-height 와 같은 값
+// 카메라 높이: 평소 38svh, 후보 고를 때 30svh(키 작은 화면은 30·24). CSS max-height 는 이보다 작지 않게
 function sizeSentenceStage(c) {
   if (!c.stage || !c.camRatio) return;
   const short = innerHeight <= 600, on = c.el.querySelector(".lab.choosing");
-  const hv = on ? (short ? 24 : 30) : (short ? 30 : 38);
+  const hv = on ? (c.show ? (short ? 22 : 25) : short ? 24 : 30) : (short ? 30 : 38);   // 상황 대화는 대답에 한국어 말이 한 줄 더 있어 조금 더 작게
   c.stage.style.width = `min(100%, calc(${hv}svh * ${c.camRatio.toFixed(4)}))`;
 }
 function showBlocks(c) {

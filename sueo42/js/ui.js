@@ -51,6 +51,17 @@ const ICONS = {
   list: '<path d="M8.5 6H20M8.5 12H20M8.5 18H20"/><path d="M4 6h.1M4 12h.1M4 18h.1"/>',
   abc: '<path d="M4 17V7h7"/><path d="M15 6v12M15 12h4"/>',
   manner: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  // 상황 대화의 자리 그림
+  film: '<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M8 6v12M16 6v12M3.5 10H8M3.5 14H8M16 10h4.5M16 14h4.5"/>',
+  ball: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/><path d="M6 6c3 3.4 3 8.6 0 12M18 6c-3 3.4-3 8.6 0 12"/>',
+  ticket: '<path d="M3.5 7h17v3a2 2 0 0 0 0 4v3h-17v-3a2 2 0 0 0 0-4z"/><path d="M14.5 9.5v5"/>',
+  bell: '<path d="M4.5 17a7.5 7.5 0 0 1 15 0z"/><path d="M3 20h18M12 9.5V6.5M10 6h4"/>',
+  bag: '<rect x="4" y="8" width="16" height="11.5" rx="2"/><path d="M9 8V5h6v3M4 13.5h16"/>',
+  cross: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  fork: '<path d="M7 3.5v17M4.5 3.5v4a2.5 2.5 0 0 0 5 0v-4"/><path d="M17 20.5v-17c-2.2 1.6-3 4.4-3 8h3"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="m9.5 15 1.8 1.8 3.2-3.6"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  bowl: '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M9.5 7.5c0-1.5 1.2-1.5 1.2-3M13.5 7.5c0-1.5 1.2-1.5 1.2-3"/>',
   cpu: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
 };
 export function icon(name, { stroke = 2, fill = "none" } = {}) {
@@ -157,10 +168,11 @@ export function dictVideo(word, opts = {}) {
 }
 
 // 출처 줄 C-12(표제어 있음) 또는 C-19(표제어 없음, 뜻 맞히기 문제 중)
-// (12/22) 문장 영상(word.real)은 용례가 실린 항목 이름을 적은 C-23
+// (12/22) 문장 영상(word.real)은 용례가 실린 항목 이름을 적은 C-23, 지문자·숫자(word.letter)는 C-26
 export function sourceLine(word, { hideHeadword = false, link = true } = {}) {
   return h("p", { class: "source" },
-    hideHeadword ? t(word.real ? "C-24" : "C-19") : word.real ? t("C-23", { "표제어": word.from }) : t("C-12", { "사전 표제어": word.headword }),
+    hideHeadword ? t(word.real ? "C-24" : word.letter ? "C-27" : "C-19")
+      : word.real ? t("C-23", { "표제어": word.from }) : word.letter ? t("C-26", { "표제어": word.headword }) : t("C-12", { "사전 표제어": word.headword }),
     link && !hideHeadword ? [" ", dictLink(word)] : null);
 }
 

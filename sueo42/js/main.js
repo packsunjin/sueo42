@@ -15,20 +15,28 @@ import { handTracker } from "./ai/hands.js";
 import { preload as preloadModel } from "./ai/model.js";
 import { renderRecords } from "./screens/records.js";
 import { renderInfo } from "./screens/info.js";
+import { renderTalk, renderScenes, renderManners } from "./screens/talk.js";
+import { renderScene } from "./screens/scene.js";
+import { renderMeet } from "./screens/meet.js";
+import { renderReal, renderRealOne } from "./screens/real.js";
+import { renderLetters } from "./screens/letters.js";
+import { renderPair } from "./screens/pair.js";
 
 // (12/02 탭 개편) 홈(단계 길) · 뜻 맞히기(복습) · 직접 해보기(카메라 연습장) · 챌린지(60초 + 랭킹) · 내 기록.
 // 검색은 맨 위 상태 줄 돋보기 버튼으로 옮김(탭이 6개면 글자가 안 들어가서)
+// (12/22) '대화' 탭을 홈 다음에 넣고, 내 기록은 맨 위 연속·레벨 칩을 누르면 열리게 옮김(탭은 5개 그대로)
 const TABS = [
   { label: "C-02", icon: "home", path: "/home", match: ["/home"] },
-  { label: "C-04", icon: "quiz", path: "/quiz", match: ["/quiz", "/quiz/play/:stage"] },
+  { label: "C-25", icon: "talk", path: "/talk", match: ["/talk", "/talk/scenes", "/talk/scene/:id", "/talk/meet", "/talk/real", "/talk/real/:id", "/talk/name", "/talk/pair", "/talk/manners"] },
   { label: "C-05", icon: "camera", path: "/lab", match: ["/lab", "/lab/word/:no", "/lab/sentence", "/lab/sentence/:id", "/lab/live"] },
+  { label: "C-04", icon: "quiz", path: "/quiz", match: ["/quiz", "/quiz/play/:stage"] },
   { label: "C-22", icon: "trophy", path: "/challenge", match: ["/challenge", "/ranking"] },
-  { label: "C-06", icon: "chart", path: "/records", match: ["/records", "/info"] },
 ];
 const SEARCH_MATCH = ["/search", "/word/:no"];
+const RECORD_MATCH = ["/records", "/info"];
 let lastPattern = "";
 // 탭 바를 숨기는 화면 — 뜻 맞히기 한 판(S5·S6). 직접 해보기 S11~S13 은 screens/lab.js 가 화면마다 직접 숨긴다
-const HIDE_TABBAR = ["/quiz/play/:stage"];
+const HIDE_TABBAR = ["/quiz/play/:stage", "/talk/meet", "/talk/real/:id", "/talk/pair", "/talk/name"];
 
 const statusEl = document.getElementById("status");
 const tabbarEl = document.getElementById("tabbar");
@@ -42,7 +50,8 @@ function drawStatus() {
     // (12/08 사장) 발표자료 PDF 로고(하트·새끼손가락 + "수어42" 글자)를 그대로 씀 → 글자가 로고 안에 있어 brand-name 글자는 뺌
     h("span", { class: "brand" }, h("img", { class: "brand-logo", src: "img/logo-full.png", alt: t("C-01") })),
     h("span", { class: "status-right" },
-      h("span", { class: "status-chips", role: "img", "aria-label": t("C-07", { n: lv, d }) },
+      h("button", { class: `status-chips ${RECORD_MATCH.includes(lastPattern) ? "on" : ""}`, type: "button", "aria-label": `${t("C-06")}, ${t("C-07", { n: lv, d })}`,
+        "aria-current": RECORD_MATCH.includes(lastPattern) ? "page" : false, onclick: () => go("/records") },
         h("span", { class: `chip-stat streak ${lit ? "lit" : ""}`, "aria-hidden": "true" }, flame(lit), String(d)),
         h("span", { class: "chip-stat level", "aria-hidden": "true" }, icon("up", { stroke: 2.6 }), String(lv))),
       h("button", { class: `status-search ${SEARCH_MATCH.includes(lastPattern) ? "on" : ""}`, type: "button", "aria-label": t("C-03"),
@@ -105,6 +114,15 @@ function registerRoutes() {
   route("/lab/live", renderLabLive);
   route("/lab/sentence", renderSentencePick);
   route("/lab/sentence/:id", renderLabSentence);
+  route("/talk", renderTalk);
+  route("/talk/scenes", renderScenes);
+  route("/talk/scene/:id", renderScene);
+  route("/talk/meet", renderMeet);
+  route("/talk/real", renderReal);
+  route("/talk/real/:id", renderRealOne);
+  route("/talk/name", renderLetters);
+  route("/talk/pair", renderPair);
+  route("/talk/manners", renderManners);
   route("/records", renderRecords);
   route("/info", renderInfo);
 }
@@ -127,7 +145,7 @@ function boot() {
   renderStart(app, () => {
     statusEl.hidden = false;
     registerRoutes();
-    setHooks({ before: (pattern) => { lastPattern = pattern; closeOpenSheets(); holdCelebrations(false); drawStatus(); drawTabs(pattern); if (pattern.startsWith("/lab")) warmLab(); } });
+    setHooks({ before: (pattern) => { lastPattern = pattern; closeOpenSheets(); holdCelebrations(false); drawStatus(); drawTabs(pattern); if (pattern.startsWith("/lab") || pattern.startsWith("/talk/scene")) warmLab(); } });
     // 데이터 절약·느린 망이 아니면 첫 화면 3초 뒤 미리 불러 둠(직접 해보기를 누르면 바로 시작)
     const net = navigator.connection;
     if (!(net && (net.saveData || /(^|-)2g|3g/.test(net.effectiveType || "")))) setTimeout(warmLab, 3000);
