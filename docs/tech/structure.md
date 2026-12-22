@@ -109,7 +109,7 @@ sueo42/
     screens/start.js       S0 첫 화면(불러오기, 실패 시 E-01)
     screens/home.js        S1 홈
     screens/search.js      S2 검색
-    screens/detail.js      S3 단어 상세(사전 영상·수형 설명·출처 C-12)
+    screens/detail.js      S3 단어 상세(사전 영상·수형 설명·출처 C-19 + 사전 링크, 화면에 맞춰 영상 높이 조절)
     screens/quiz.js        S4 단계 고르기, S5·S5' 문제·정답 보기, S6 결과, S7 별명 창, S8 랭킹
     screens/lab-pick.js    S9 직접 해보기 단어 고르기
     screens/lab-intro.js   S10 카메라 안내(처음 한 번, cameraIntroSeen)

@@ -3,7 +3,7 @@
 // '이 말이 나오는 곳': 이 말을 쓰는 상황 대화와 수어 문장으로 이어 준다.
 import { h } from "../util.js";
 import { t, btn, stageLabel } from "../copy.js";
-import { header, dictVideo, button, go, icon, openModal, signThumb } from "../ui.js";
+import { header, dictVideo, dictLink, button, go, icon, openModal, signThumb } from "../ui.js";
 import { wordByNo } from "../data/words.js";
 import { extraById, sentencesWith } from "../data/talk.js";
 import { SCENES, sceneWords } from "../data/scenes.js";
@@ -13,12 +13,12 @@ export function renderDetail(el, { no }) {
   const extra = /^x\d+$/.test(no);
   const w = extra ? extraById(no.slice(1)) : wordByNo(no);
   if (!w) { go("/search"); return; }
-  el.append(h("section", { class: "detail" },
+  const section = h("section", { class: "detail" },
     header(w.name, { backTo: "/search" }),
     h("p", { class: "stage-tag", "data-stage": w.stage }, extra ? w.topic : stageLabel(w.stage)),
-    dictVideo(w),
+    dictVideo(w, { source: h("p", { class: "source" }, t("C-19"), " ", dictLink(w)) }),   // 표제어는 바로 아래 '사전 표제어'에 있어서 출처 줄에는 다시 쓰지 않음
     h("p", { class: "hint" }, t("S-11")),
-    h("dl", { class: "facts-card" },
+    h("dl", { class: w.headword.length > LONG ? "facts-card long" : "facts-card" },
       fact("book", t("S-06"), w.headword),
       // (11/24 스크롤 줄이기) 수형 설명은 눌러서 펼침(뜻 맞히기 결과 판과 같은 방식)
       fact("hand", t("S-07"), h("details", { class: "shape-more" }, h("summary", {}, btn("L-12")), h("p", {}, w.handshape), h("small", { class: "muted block" }, t("S-08")))),
@@ -26,7 +26,21 @@ export function renderDetail(el, { no }) {
     extra ? h("p", { class: "muted small" }, t("S-13"))
       : h("div", { class: "btn-col bottom-actions" },
         button(btn("S-09"), () => go(`/lab/word/${w.no}`), { kind: "primary" }),
-        button(btn("S-10"), () => startQuiz(w.stage), { kind: "secondary" }))));
+        button(btn("S-10"), () => startQuiz(w.stage), { kind: "secondary" })));
+  el.append(section);
+  const fit = () => { if (section.isConnected) fitVideo(section); else removeEventListener("resize", fit); };
+  addEventListener("resize", fit);
+  fit();
+  if (document.fonts) document.fonts.ready.then(fit);
+}
+
+// 사전 표제어의 길이가 단어마다 달라서(지하철 5자 ~ 만족 52자) 화면에 다 들어가게 영상 높이를 줄인다. 수형 설명을 펼칠 때는 그대로 두고 화면이 길어진다
+const LONG = 32, MIN_VIDEO = 84;
+function fitVideo(section) {
+  if (section.querySelector("details[open]")) return;
+  section.style.removeProperty("--video-h");
+  const over = document.documentElement.scrollHeight - innerHeight, box = section.querySelector(".video-box");
+  if (over > 0 && box) section.style.setProperty("--video-h", `${Math.max(MIN_VIDEO, Math.floor(box.getBoundingClientRect().height - over))}px`);
 }
 
 const fact = (ic, title, value) => h("div", { class: "fact" }, h("span", { class: "fact-icon", "aria-hidden": "true" }, icon(ic)),
