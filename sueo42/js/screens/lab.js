@@ -117,21 +117,42 @@ async function startFile(c) {
   try { await camVideo.play(); } catch { /* 눌러서 재생 */ }
   return null;
 }
-// #/lab/live (12/02) 자유 연습 — 목표 단어 없음, 기록 없음
-export function renderLabLive(el) {
+// ── 카메라를 쓰는 화면의 시작과 정리(단어·자유 연습·문장·상황 대화가 같이 씀) ──
+// extra.show(c): 카메라 화면 그리기, extra.onFrames(c, frames): 기록이 끝났을 때, extra.home: 카메라 안내의 [뒤로] 주소, extra.cls: 화면에 붙일 이름
+export function enterCam(el, extra = {}) {
   clearTimeout(stopTimer);
   preload();
-  ctx = { el, word: null, live: true, mode: null, frames: [], timers: [], raf: 0, stopReplay: null, retried: false, ranked: null };
-  if (getState().cameraIntroSeen) showLive();
-  else showIntro();
-  const mine = ctx;
+  ctx = { el, word: null, mode: null, frames: [], timers: [], raf: 0, stopReplay: null, retried: false, ranked: null, ...extra };
+  return ctx;
+}
+export function leaveCam(mine) {        // 이 주소를 떠날 때 부를 함수를 돌려줌
   return () => {
     teardown(mine);
     dropClip(mine);
     if (ctx === mine) ctx = null;
     clearTimeout(stopTimer);
-    stopTimer = setTimeout(() => { if (!ctx) { stopCamera(); camVideo.srcObject = null; clearFile(mine); } }, 0);
+    stopTimer = setTimeout(() => { if (!ctx) { stopCamera(); camVideo.srcObject = null; clearFile(mine); } }, 0); // 다음 화면도 카메라를 쓰면 안 끔
   };
+}
+// 카메라 안내(처음 한 번)를 본 적이 있으면 바로 카메라 화면, 아니면 안내부터
+export function openCam() {
+  if (getState().cameraIntroSeen) showPractice();
+  else showIntro();
+}
+// 카메라 화면마다 같은 부품(카메라 칸·점 그림·숫자 안내·손과 어깨 상태·알림)
+export const camParts = () => ({
+  box: h("div", { class: "cam-box" }), overlay: h("canvas", { class: "cam-overlay" }), cue: h("div", { class: "cam-cue", hidden: true }),
+  handState: h("span", { class: "track-pill" }, t("L-20")), bodyState: h("span", { class: "track-pill" }, t("L-44")), notice: h("div"),
+  ready: false, bodyHist: [], fixedBody: null,
+});
+// 카메라가 켜져 있으면 내 모습(작게 보여 줄 때 씀), 꺼져 있으면 null
+export const selfView = () => (cameraOn() ? camVideo : null);
+
+// #/lab/live (12/02) 자유 연습 — 목표 단어 없음, 기록 없음
+export function renderLabLive(el) {
+  const c = enterCam(el, { live: true });
+  openCam();
+  return leaveCam(c);
 }
 
 // ── (12/02) 자유 연습: 손을 비추면 AI 가 손을 점 21개로 보고(카메라 위에 그림), 1.2초마다 지금 비슷해 보이는 동작 ①②③(AI 추정)을 바꿔 보여 준다.
@@ -184,19 +205,9 @@ function showLive() {
 export function renderLabWord(el, { no }) {
   const word = wordByNo(no);
   if (!word) { go("/lab"); return; }
-  clearTimeout(stopTimer);
-  preload();
-  ctx = { el, word, mode: null, frames: [], timers: [], raf: 0, stopReplay: null, retried: false, ranked: null };
-  if (getState().cameraIntroSeen) showPractice();
-  else showIntro();
-  const mine = ctx;
-  return () => {                        // 이 주소를 떠날 때
-    teardown(mine);
-    dropClip(mine);
-    if (ctx === mine) ctx = null;
-    clearTimeout(stopTimer);
-    stopTimer = setTimeout(() => { if (!ctx) { stopCamera(); camVideo.srcObject = null; clearFile(mine); } }, 0); // 다음 화면도 연습이면 안 끔
-  };
+  const c = enterCam(el, { word });
+  openCam();
+  return leaveCam(c);
 }
 
 function teardown(c) {
@@ -205,16 +216,16 @@ function teardown(c) {
   if (c.stopReplay) { c.stopReplay(); c.stopReplay = null; }
 }
 
-function screen(mode, children, { tabbar = false } = {}) {
+export function screen(mode, children, { tabbar = false } = {}) {
   teardown(ctx);
   ctx.mode = mode;
   setLeaveGuard(null);
   setTabbar(!tabbar);
-  ctx.el.replaceChildren(h("section", { class: `lab lab-${mode}${ctx.sentence ? " has-sentence" : ""}` }, children));
+  ctx.el.replaceChildren(h("section", { class: `lab lab-${mode}${ctx.sentence ? " has-sentence" : ""}${ctx.cls ? ` ${ctx.cls}` : ""}` }, children));
   window.scrollTo(0, 0);
 }
 
-const trialBlock = (withLine) => isTrialModel()
+export const trialBlock = (withLine) => isTrialModel()
   ? h("p", { class: "trial-line" }, trialTag(), withLine ? [" ", h("span", { class: "muted small" }, t("L-04"))] : null)
   : null;
 
@@ -236,7 +247,7 @@ function showIntro() {
     showPractice();
   }, { kind: "primary", cls: "btn-big" });
   screen("intro", [
-    header(t("L-05"), { onBack: () => go("/lab") }),
+    header(t("L-05"), { onBack: ctx.onIntroBack || (() => go("/lab")) }),
     h("p", {}, t("L-06")),
     h("p", {}, t("L-07")),
     errSlot,
@@ -269,31 +280,19 @@ function poseFigure() {
 // 예시 문장의 단어를 하나씩 동작 → AI 후보 5개(AI 추정) → 사람이 방금 한 단어를 고름. 동작 1번마다 기회 1번(AI 순위와 상관없음 — AI 순위가 점수가 되지 않게, 사장 결정).
 // 후보에 없으면 다시 동작(또 1번). 기회 = 단어 수 × 2. '틀렸어요'·점수·% 는 쓰지 않는다
 export function renderLabSentence(el, { id }) {
-  clearTimeout(stopTimer);
+  let c;
   if (id === "free") {   // (11/25) 내 문장 만들기: 정해진 문장 없이 동작한 단어를 사람이 골라 쌓음. 기회 없음
-    preload();
-    ctx = { el, word: null, mode: null, frames: [], timers: [], raf: 0, stopReplay: null, retried: false, ranked: null,
-      sentence: { free: true, picked: [], sen: { text: "" } } };
+    c = enterCam(el, { sentence: { free: true, picked: [], sen: { text: "" } } });
   } else {
     const sen = sentenceById(id);
     if (!sen) { go("/lab/sentence"); return; }
     const words = sen.words.map(wordByName);
     if (words.some((w) => !w)) { go("/lab/sentence"); return; }
-    preload();
     const total = words.length * CHANCE_PER_WORD;
-    ctx = { el, word: words[0], mode: null, frames: [], timers: [], raf: 0, stopReplay: null, retried: false, ranked: null,
-      sentence: { sen, words, idx: 0, left: total, total } };
+    c = enterCam(el, { word: words[0], sentence: { sen, words, idx: 0, left: total, total } });
   }
-  if (getState().cameraIntroSeen) showPractice();
-  else showIntro();
-  const mine = ctx;
-  return () => {
-    teardown(mine);
-    dropClip(mine);
-    if (ctx === mine) ctx = null;
-    clearTimeout(stopTimer);
-    stopTimer = setTimeout(() => { if (!ctx) { stopCamera(); camVideo.srcObject = null; clearFile(mine); } }, 0);
-  };
+  openCam();
+  return leaveCam(c);
 }
 
 // 문장 = 블록(11/25 사장: "문장에 블록 합치고 화면 안 가리게 블록 형태로만"). 띠 없이 작은 블록만 카메라 위에 뜸
@@ -319,7 +318,7 @@ function sentenceBar(c, { pop = -1 } = {}) {
 }
 const sentenceBack = () => go("/lab/sentence");
 const FREE_MAX = 8;          // 내 문장은 단어 8개까지
-const FREE_RECORD_SEC = 4;   // 내 문장: 무슨 단어를 할지 모르므로 기록 길이를 정해 둠
+export const FREE_RECORD_SEC = 4;   // 내 문장·상황 대화: 무슨 단어를 할지 모르므로 기록 길이를 정해 둠
 const CIRCLED = ["①", "②", "③", "④", "⑤"];
 
 // ── 문장 만들기 놀이 화면: 내 카메라만(사전 영상 없음, 11/25 사장 수정) + 카메라 위 문장 + 아래 단어 블록 ──
@@ -401,7 +400,7 @@ async function sentenceRank(c, frames) {
 }
 
 // 후보를 고르는 동안: 카메라를 조금 줄이고 손·어깨 칩을 숨겨 블록이 한 화면에 들어오게
-const choosing = (c, on) => { const sec = c.el.querySelector(".lab"); if (sec) sec.classList.toggle("choosing", on); sizeSentenceStage(c); };
+export const choosing = (c, on) => { const sec = c.el.querySelector(".lab"); if (sec) sec.classList.toggle("choosing", on); sizeSentenceStage(c); };
 // 카메라 높이: 평소 38svh, 후보 고를 때 30svh(키 작은 화면은 30·24). CSS max-height 와 같은 값
 function sizeSentenceStage(c) {
   if (!c.stage || !c.camRatio) return;
@@ -493,7 +492,7 @@ function showSentenceEnd(done) {
 }
 
 // 손 좌표 → 모델 입력 준비(거울처럼 따라 했는지 보고 그대로·뒤집은 것 중 필요한 것만)
-function makePreps(frames) {
+export function makePreps(frames) {
   const opts = { flip: CONFIG.HANDEDNESS_FLIP, minFrames: CONFIG.LAB_MIN_HAND_FRAMES };
   const plan = mirrorPlan(frames, CONFIG.HANDEDNESS_FLIP);
   const preps = [];
@@ -503,7 +502,8 @@ function makePreps(frames) {
 }
 
 // ── S11 연습 ──
-function showPractice() {
+export function showPractice() {
+  if (ctx.show) { ctx.show(ctx); return; }      // (12/22) 상황 대화는 자기 화면(screens/scene.js)을 그림
   if (ctx.sentence) { showSentencePlay(); return; }
   if (ctx.live) { showLive(); return; }
   const w = ctx.word;
@@ -554,7 +554,7 @@ function showPractice() {
 }
 
 // 카메라·MediaPipe 켜기(이미 켜져 있으면 바로). 끝나면 [동작 시작]을 누를 수 있다
-async function initCamera() {
+export async function initCamera() {
   const c = ctx;
   if (!c || c.mode !== "practice") return;
   c.ready = false;
@@ -600,7 +600,7 @@ function fitCameraBox(c) {
   if (!(vw > 0 && vh > 0)) return;
   c.box.style.aspectRatio = `${vw} / ${vh}`;
   { const st = c.box.closest(".practice-stage"); if (st) st.style.setProperty("--cam-ratio", `${vw} / ${vh}`); }   // (11/28) 사전 영상 창도 같은 비율로
-  if (c.sentence) {   // 문장 만들기: 카메라를 감싼 칸(위에 뜬 문장 포함)의 너비를 카메라에 맞춤 → 넓은 화면에서도 문장이 카메라 밖으로 안 나감
+  if (c.sentence || c.show) {   // 문장 만들기·상황 대화: 카메라를 감싼 칸(위에 뜬 문장 포함)의 너비를 카메라에 맞춤 → 넓은 화면에서도 문장이 카메라 밖으로 안 나감
     c.camRatio = vw / vh;
     sizeSentenceStage(c);
     c.box.style.width = "100%";
@@ -722,7 +722,7 @@ function recordSeconds(c) {
 }
 
 // [동작 시작] → 사전 영상 멈춤 → 3·2·1 → 기록(사전 영상 길이) → 분석
-function begin() {
+export function begin() {
   const c = ctx;
   if (!c.ready || landscape()) return;
   c.startBtn.disabled = true;
@@ -749,7 +749,9 @@ function begin() {
     later(c.recSec * 1000, () => {
       c.mode = "analyzing";
       stopClip(c);
-      if (c.sentence) sentenceRank(c, c.frames.slice()); else analyze(c.frames.slice());
+      if (c.onFrames) c.onFrames(c, c.frames.slice());
+      else if (c.sentence) sentenceRank(c, c.frames.slice());
+      else analyze(c.frames.slice());
     });
     const bar = h("span", { class: "rec-bar-fill" });
     show(h("strong", {}, t("L-17")), h("small", {}, t("L-18")), h("span", { class: "rec-bar" }, bar));

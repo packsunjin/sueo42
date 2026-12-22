@@ -40,6 +40,17 @@ const ICONS = {
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-7a1.5 1.5 0 0 1 3 0V12"/><path d="M14 11.5V6a1.5 1.5 0 0 1 3 0v8.5a6.5 6.5 0 0 1-11.4 4.3L3.8 16a1.6 1.6 0 0 1 2.4-2.1L8 15.5"/>',
   shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a2 2 0 0 0 2.5 4H8M16 6h3a2 2 0 0 1-2.5 4H16"/><path d="M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z"/>',
+  talk: '<path d="M3.5 4.5h11v8h-6l-3 2.6v-2.6h-2z"/><path d="M17 9h3.5v8h-2v2.6l-3-2.6H10v-2"/>',
+  people: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.4"/><path d="M2.8 19.5c.4-3.6 2.4-5.4 5.2-5.4s4.8 1.8 5.2 5.4"/><path d="M15.2 14.4c3-.4 5.2 1.3 5.8 4.6"/>',
+  flip: '<path d="M4 12h16"/><path d="M12 3.5 8.5 7h7z"/><path d="M12 20.5 8.5 17h7z"/>',
+  pen: '<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/><path d="m13.5 7 3.5 3.5"/>',
+  text: '<path d="M5 6.5V5h14v1.5"/><path d="M12 5v14M9.5 19h5"/>',
+  eraser: '<path d="M9 19.5h11"/><path d="m4.5 14 8.5-8.5 6 6-8 8H8z"/><path d="m9 9.5 6 6"/>',
+  replay: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4v4h4"/>',
+  slow: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.3l2.8 1.7"/><path d="M9.5 3h5"/>',
+  list: '<path d="M8.5 6H20M8.5 12H20M8.5 18H20"/><path d="M4 6h.1M4 12h.1M4 18h.1"/>',
+  abc: '<path d="M4 17V7h7"/><path d="M15 6v12M15 12h4"/>',
+  manner: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   cpu: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
 };
 export function icon(name, { stroke = 2, fill = "none" } = {}) {
@@ -87,12 +98,13 @@ export function spinner(text = t("C-08")) {
 
 // ── 사전 영상 칸: 자동 재생·반복·소리 없음, 로딩 표시, 실패 시 E-02, [느리게 보기] ──
 // opts.onReady / opts.onError / opts.extraError(오류 상자 아래 덧붙일 요소) / opts.source(출처 줄 요소)
+// (12/22) opts.loop: false 면 한 번만 재생(상황 대화의 상대 말) / opts.onEnded: 한 번 끝났을 때 / opts.label: 읽기 프로그램용 이름
 export function dictVideo(word, opts = {}) {
   const wrap = h("div", { class: "video-wrap" });
   const box = h("div", { class: "video-box" });
   const loading = spinner();
   let video;
-  let slow = false;
+  let slow = false, waiting = false;
   const speedBtn = button(btn("C-17"), () => {
     slow = !slow;
     if (video) video.playbackRate = slow ? 0.5 : 1;
@@ -101,8 +113,8 @@ export function dictVideo(word, opts = {}) {
 
   function mount() {
     box.replaceChildren();
-    video = h("video", { muted: true, autoplay: true, loop: true, playsInline: true, preload: "auto",
-      "aria-label": t("L-10") });
+    video = h("video", { muted: true, autoplay: true, loop: opts.loop !== false, playsInline: true, preload: "auto",
+      "aria-label": opts.label || t("L-10") });
     video.setAttribute("playsinline", "");
     video.muted = true;
     video.defaultMuted = true;
@@ -112,7 +124,11 @@ export function dictVideo(word, opts = {}) {
       video.play().catch(() => {});
       opts.onReady && opts.onReady();
     }, { once: true });
+    if (opts.onEnded) video.addEventListener("ended", () => opts.onEnded());
     video.addEventListener("error", () => {
+      // (12/22) 앱을 새로 올린 직후에는 옛 서비스 워커가 새 사전 영상을 막을 수 있음 → 새 것으로 바뀌면 저절로 한 번 다시 부름
+      const sw = navigator.serviceWorker;
+      if (sw && sw.addEventListener && !waiting) { waiting = true; sw.addEventListener("controllerchange", () => { if (wrap.isConnected) mount(); }, { once: true }); }
       box.replaceChildren(h("div", { class: "video-error" },
         errorBox("E-02", {
           [btn("C-11")]: () => mount(),
@@ -128,14 +144,23 @@ export function dictVideo(word, opts = {}) {
 
   wrap.append(box, h("div", { class: "video-tools" }, speedBtn), opts.source || sourceLine(word));
   wrap.pause = () => video && video.pause();
+  wrap.replay = (rate = 1) => {   // 처음부터 다시(상황 대화의 '다시'·'천천히')
+    if (!video || !video.isConnected) { mount(); return; }
+    slow = rate < 1;
+    speedBtn.textContent = slow ? btn("C-18") : btn("C-17");
+    video.playbackRate = rate;
+    video.currentTime = 0;
+    video.play().catch(() => {});
+  };
   wrap.duration = () => (video ? video.duration : NaN);   // 직접 해보기 녹화 길이용(초, 모르면 NaN)
   return wrap;
 }
 
 // 출처 줄 C-12(표제어 있음) 또는 C-19(표제어 없음, 뜻 맞히기 문제 중)
+// (12/22) 문장 영상(word.real)은 용례가 실린 항목 이름을 적은 C-23
 export function sourceLine(word, { hideHeadword = false, link = true } = {}) {
   return h("p", { class: "source" },
-    hideHeadword ? t("C-19") : t("C-12", { "사전 표제어": word.headword }),
+    hideHeadword ? t(word.real ? "C-24" : "C-19") : word.real ? t("C-23", { "표제어": word.from }) : t("C-12", { "사전 표제어": word.headword }),
     link && !hideHeadword ? [" ", dictLink(word)] : null);
 }
 

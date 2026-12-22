@@ -58,9 +58,12 @@ self.addEventListener("activate", (ev) => {
     .then(() => self.clients.claim()));
 });
 
-const isDictVideo = (url) => url.hostname === "sldict.korean.go.kr" && /\/MOV\d+_700X466\.mp4$/.test(url.pathname);
+// (12/22) 복사본이 있는 앱 단어 42개의 영상 번호만 여기서 맡는다(words.csv·media/sldict 와 같은지 시험이 봄).
+// 그 밖의 사전 영상(대화 문장·지문자·숫자·추가 단어)은 복사본이 없으므로 손대지 않고 사전 사이트로 바로 보낸다
+const DICT_COPIES = new Set("000234643 000235261 000236158 000236222 000236772 000237322 000240437 000241390 000241968 000242040 000246514 000248334 000249438 000249452 000249484 000249486 000249602 000250265 000250731 000251527 000252603 000253037 000253623 000254088 000254997 000255212 000255291 000255598 000256303 000256441 000257295 000257698 000257966 000257974 000258455 000258529 000259166 000259382 000260406 000360016 000360081 000360709".split(" "));
+const isDictVideo = (url) => url.hostname === "sldict.korean.go.kr" && DICT_COPIES.has((/\/MOV(\d+)_700X466\.mp4$/.exec(url.pathname) || [])[1]);
 const localCopy = (url) => new URL(`media/sldict/${url.pathname.split("/").pop()}`, self.registration.scope).href;
-const isThumb = (url) => url.hostname === "sldict.korean.go.kr" && /_215X161\.jpg$/.test(url.pathname);
+const isThumb = (url) => url.hostname === "sldict.korean.go.kr" && (/_215X161\.jpg$/.test(url.pathname) || /\/IMG\d+_700X466\.jpg$/.test(url.pathname));   // 작은 그림 + 지문자·숫자 사진(약 11KB)
 
 self.addEventListener("fetch", (ev) => {
   const req = ev.request;

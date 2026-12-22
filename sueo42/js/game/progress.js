@@ -3,6 +3,7 @@
 import { CONFIG } from "../../config.js";
 import { addDays } from "../util.js";
 import { SENTENCES } from "../data/sentences.js";
+import { SCENES } from "../data/scenes.js";
 
 // 배지 8개(순서 = copy.md B-01~B-08)
 export const BADGES = [
@@ -23,15 +24,25 @@ export const BADGES = [
   // (11/27) 문장 만들기 참여 배지(끝까지 만든 것만 봄, AI 순위·기회 쓴 수는 안 봄)
   { id: "sent1",   copy: "B-15" },                    // 문장 하나 끝까지 만들기
   { id: "final7",  copy: "B-16", goal: 7 },           // 단계 마무리 문장 7개 모두
+  // (12/22) 대화 참여 배지(끝까지 이어 간 것만 봄, AI 순위·무엇을 골랐는지는 안 봄)
+  { id: "talk1",   copy: "B-17" },                    // 상황 대화 하나 끝까지
+  { id: "pair1",   copy: "B-20" },                    // 둘이서 맞히기 한 판
+  { id: "talk7",   copy: "B-18", goal: 7 },           // 단계 마무리 대화 7개 모두
+  { id: "talkall", copy: "B-19", goal: SCENES.length }, // 상황 대화 모두
 ];
 const FINAL_IDS = SENTENCES.filter((x) => x.stage).map((x) => String(x.id));
 export const sentencesDone = (state) => Object.keys(state.sentences || {}).length;
 export const finalsDone = (state) => FINAL_IDS.filter((id) => state.sentences && state.sentences[id]).length;
 
+const STAGE_SCENES = SCENES.filter((x) => x.stage).map((x) => x.id);
+export const sceneDone = (state, id) => !!(state.scenes && state.scenes[id]);
+export const scenesDone = (state) => SCENES.filter((x) => sceneDone(state, x.id)).length;
+export const stageScenesDone = (state) => STAGE_SCENES.filter((id) => sceneDone(state, id)).length;
+
 export function emptyState() {
   return {
     version: 1,
-    words: {},          // { "번호": { quiz, lab } }
+    words: {},          // { "번호": { quiz, lab, talk? } } — talk: 대화에서 눌러서 고른 대답·둘이서 맞히기에서 보여 준 횟수(12/22)
     labTries: 0,        // 결과 화면 세 버튼 누른 총횟수(배지 3)
     quizRounds: 0,
     days: [],           // 학습한 날 YYYY-MM-DD
@@ -41,6 +52,9 @@ export function emptyState() {
     ranking: [],        // [{ name, score, stage, date, at }]
     lastName: "",
     cameraIntroSeen: false,
+    scenes: {},         // (12/22) 끝까지 한 상황 대화 { 대화 id: 처음 끝낸 날 } — 참여 기록
+    pairs: 0,           // (12/22) 둘이서 맞히기를 끝까지 한 판 수
+    others: 0,          // (12/22) 문장 퀴즈·지문자 퀴즈에서 푼 문제 수(42개 단어가 아니라 따로 셈)
     sentences: {},      // (11/27) 끝까지 만든 문장 { 문장 id: 처음 끝낸 날 } — 참여 기록(맞고 틀림 아님)
     aiChecks: [],       // (11/25) 직접 해보기에서 사람이 AI 추정을 확인한 기록 [{ ai: AI ①번 단어 번호, me: 사람이 고른 단어 번호 }] 최근 200개
     daily: {},          // (11/19) { YYYY-MM-DD: 그날 레벨 점수 } — 오늘의 목표
@@ -52,19 +66,20 @@ export function emptyState() {
 export const dailyPoints = (state, day) => (state.daily && state.daily[day]) || 0;
 export const goalDone = (state, day) => dailyPoints(state, day) >= CONFIG.DAILY_GOAL;
 export const goalDays = (state) => Object.keys(state.daily || {}).filter((d) => goalDone(state, d)).length;
-export const wordTries = (state, no) => { const c = wc(state, no); return (c.quiz || 0) + (c.lab || 0); };
+const sumOf = (c) => (c.quiz || 0) + (c.lab || 0) + (c.talk || 0);
+export const wordTries = (state, no) => sumOf(wc(state, no));
 export function wordStars(state, no) {
   const n = wordTries(state, no);
   return CONFIG.STAR_STEPS.filter((k) => n >= k).length;
 }
 export function maxTries(state) {
   let m = 0;
-  for (const c of Object.values(state.words)) m = Math.max(m, (c.quiz || 0) + (c.lab || 0));
+  for (const c of Object.values(state.words)) m = Math.max(m, sumOf(c));
   return m;
 }
 
 const wc = (state, no) => state.words[String(no)] || { quiz: 0, lab: 0 };
-export const isTried = (state, no) => { const c = wc(state, no); return (c.quiz || 0) + (c.lab || 0) > 0; };
+export const isTried = (state, no) => sumOf(wc(state, no)) > 0;
 
 export function triedCount(state, words) {
   return words.filter((w) => isTried(state, w.no)).length;
@@ -86,15 +101,15 @@ export function continueStage(state, words) {
 }
 
 export function totals(state) {
-  let quiz = 0, lab = 0;
-  for (const c of Object.values(state.words)) { quiz += c.quiz || 0; lab += c.lab || 0; }
-  return { quiz, lab };
+  let quiz = 0, lab = 0, talk = 0;
+  for (const c of Object.values(state.words)) { quiz += c.quiz || 0; lab += c.lab || 0; talk += c.talk || 0; }
+  return { quiz, lab, talk };
 }
 
-// 레벨 점수 = 뜻 맞히기 문제 수 × 1 + 직접 해보기 기록 수 × 2
+// 레벨 점수 = (뜻 맞히기 문제 수 + 눌러서 고른 대답 + 문장·지문자 문제 수) × 1 + 직접 해보기 기록 수 × 2
 export function levelScore(state) {
-  const { quiz, lab } = totals(state);
-  return quiz * CONFIG.LEVEL_QUIZ_POINTS + lab * CONFIG.LEVEL_LAB_POINTS;
+  const { quiz, lab, talk } = totals(state);
+  return (quiz + talk + (state.others || 0)) * CONFIG.LEVEL_QUIZ_POINTS + lab * CONFIG.LEVEL_LAB_POINTS;
 }
 
 // { level, toNext(다음 레벨까지 남은 횟수, 최고면 null), ratio(막대 0~1) }
@@ -137,6 +152,8 @@ export function badgeProgress(id, state, words) {
     case "all42": return { k: triedCount(state, words), n: words.length };
     case "quiz10": return { k: Math.min(state.quizRounds, 10), n: 10 };
     case "final7": return { k: finalsDone(state), n: FINAL_IDS.length };
+    case "talk7": return { k: stageScenesDone(state), n: STAGE_SCENES.length };
+    case "talkall": return { k: scenesDone(state), n: SCENES.length };
     case "goal7": return { k: Math.min(goalDays(state), 7), n: 7 };
     case "star3": { const top = CONFIG.STAR_STEPS[CONFIG.STAR_STEPS.length - 1]; return { k: Math.min(maxTries(state), top), n: top }; }
     default: return null;
@@ -164,6 +181,10 @@ export function earnedBadgeIds(state, words, today) {
     streak14: st >= 14,
     sent1: sentencesDone(state) >= 1,
     final7: FINAL_IDS.length > 0 && finalsDone(state) >= FINAL_IDS.length,
+    talk1: scenesDone(state) >= 1,
+    pair1: (state.pairs || 0) >= 1,
+    talk7: stageScenesDone(state) >= STAGE_SCENES.length,
+    talkall: scenesDone(state) >= SCENES.length,
   };
   return BADGES.map((b) => b.id).filter((id) => ok[id]);
 }
@@ -228,6 +249,13 @@ export const RECORD = {
   },
   labChoice: (no) => (s) => { bump(s, no, "lab"); s.labTries += 1; }, // [맞아요]·[다른 동작이었어요]→고름
   labRetry: () => (s) => { s.labTries += 1; },                  // [다시 해보기]
+  talkPick: (no) => (s) => { bump(s, no, "talk"); },             // (12/22) 대화에서 눌러서 고른 대답 · 둘이서 맞히기에서 보여 준 단어
+  sceneDone: (id, day) => (s) => {                               // (12/22) 상황 대화를 끝까지 한 날(처음 한 번만)
+    if (!s.scenes || typeof s.scenes !== "object") s.scenes = {};
+    if (!s.scenes[id]) s.scenes[id] = day;
+  },
+  pairDone: () => (s) => { s.pairs = (s.pairs || 0) + 1; },
+  other: () => (s) => { s.others = (s.others || 0) + 1; },
 };
 
 // 랭킹: 점수 높은 순, 동점은 먼저 올린 것(at 작은 것) 위, 상위 N개

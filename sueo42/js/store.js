@@ -2,6 +2,7 @@
 import { CONFIG } from "../config.js";
 import { emptyState, applyRecord, RECORD, sortRanking, BADGES } from "./game/progress.js";
 import { allWords } from "./data/words.js";
+import { SCENES } from "./data/scenes.js";
 import { localDate } from "./util.js";
 
 let state = emptyState();
@@ -22,6 +23,7 @@ const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isNoKey = (k) => /^[1-9]\d{0,3}$/.test(k);                              // 단어 번호·단계 번호 열쇠("__proto__" 같은 것 막음)
 const AI_CHECK_MAX = 200;   // AI 확인 기록은 최근 200번만
 const BADGE_IDS = new Set(BADGES.map((b) => b.id));
+const SCENE_IDS = new Set(SCENES.map((x) => x.id));
 
 function cleanRankRow(r) {
   if (!isObj(r)) return null;
@@ -39,8 +41,8 @@ export function normalize(raw) {
   if (isObj(raw.words)) {
     for (const [k, c] of Object.entries(raw.words)) {
       if (!isNoKey(k) || !isObj(c)) continue;
-      const quiz = count(c.quiz), lab = count(c.lab);
-      if (quiz + lab > 0) s.words[k] = { quiz, lab };
+      const quiz = count(c.quiz), lab = count(c.lab), talk = count(c.talk);
+      if (quiz + lab + talk > 0) s.words[k] = talk ? { quiz, lab, talk } : { quiz, lab };
     }
   }
   if (Array.isArray(raw.days)) s.days = [...new Set(raw.days.filter(isDay))].sort();
@@ -66,6 +68,11 @@ export function normalize(raw) {
   if (isObj(raw.sentences)) {   // (11/27) 끝까지 만든 문장
     for (const [k, d] of Object.entries(raw.sentences)) if (/^\d{1,3}$/.test(k) && isDay(d)) s.sentences[k] = d;
   }
+  if (isObj(raw.scenes)) {   // (12/22) 끝까지 한 상황 대화
+    for (const [k, d] of Object.entries(raw.scenes)) if (SCENE_IDS.has(k) && isDay(d)) s.scenes[k] = d;
+  }
+  s.pairs = count(raw.pairs);
+  s.others = count(raw.others);
   if (isObj(raw.daily)) {   // (11/19) 오늘의 목표
     for (const [k, v] of Object.entries(raw.daily)) if (isDay(k) && Number.isFinite(v) && v > 0) s.daily[k] = Math.floor(v);
   }
@@ -135,6 +142,12 @@ export const recordSentenceDone = (id) => record((st) => {
   if (!st.sentences[id]) st.sentences[id] = localDate();
 }, { from: "lab" });
 export const recordLabRetry = () => record(RECORD.labRetry(), { from: "lab" });        // 1-6 에서 씀
+
+// (12/22) 대화: 눌러서 고른 대답 / 끝까지 한 대화 / 둘이서 맞히기 한 판. 생긴 일은 토스트로만(직접 해보기와 같은 기준)
+export const recordTalkPick = (no) => record(RECORD.talkPick(no), { from: "lab" });
+export const recordSceneDone = (id) => record(RECORD.sceneDone(id, localDate()), { from: "lab" });
+export const recordPairDone = () => record(RECORD.pairDone(), { from: "lab" });
+export const recordOther = () => record(RECORD.other());   // 문장·지문자 퀴즈 한 문제
 
 // 랭킹에 올리기(학습 기록이 아니므로 학습한 날에 넣지 않음). 돌려주는 값: 올린 줄의 at
 export function addRanking({ name, score, stage }) {
