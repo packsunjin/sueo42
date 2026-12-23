@@ -49,6 +49,10 @@ const ICONS = {
   replay: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4v4h4"/>',
   pause: '<path d="M9 6.5v11"/><path d="M15 6.5v11"/>',
   speaker: '<path d="M5 9.5v5h3.2l4.8 4v-13l-4.8 4z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.8 6.5a7.8 7.8 0 0 1 0 11"/>',
+  play: '<path d="M7.5 4.8v14.4L19 12z" fill="currentColor"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  mic: '<rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
+  next: '<path d="m9 5 7 7-7 7"/>',
   slow: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.3l2.8 1.7"/><path d="M9.5 3h5"/>',
   list: '<path d="M8.5 6H20M8.5 12H20M8.5 18H20"/><path d="M4 6h.1M4 12h.1M4 18h.1"/>',
   abc: '<path d="M4 17V7h7"/><path d="M15 6v12M15 12h4"/>',
@@ -140,6 +144,8 @@ export function dictVideo(word, opts = {}) {
   const wrap = h("div", { class: "video-wrap" });
   const box = h("div", { class: "video-box" });
   const loading = spinner();
+  const still = signThumb(word, "hero-still");      // (12/23) 영상이 오기 전에 사전 그림을 먼저(빈 칸으로 기다리지 않게)
+  if (still) still.loading = "eager";
   let video;
   let slow = false, waiting = false, first = true;
   let retried = false, again = 0;      // (12/22) 사전 사이트가 잠깐 오류를 주면 저절로 한 번 더 부름
@@ -160,6 +166,7 @@ export function dictVideo(word, opts = {}) {
   };
   const trouble = () => {
     loading.remove();
+    if (still) still.remove();
     setTrouble(true);
     box.append(h("div", { class: "video-error", role: "alert" },
       opts.small ? null : h("p", {}, opts.skip ? t("Q-78") : ERROR_COPY["E-02"].text),
@@ -194,6 +201,7 @@ export function dictVideo(word, opts = {}) {
     const ready = () => {
       clearTimeout(late);
       loading.remove();
+      if (still) still.remove();
       setTrouble(false);
       video.playbackRate = slow ? 0.5 : 1;
       video.play().catch(() => {});
@@ -211,12 +219,14 @@ export function dictVideo(word, opts = {}) {
       video.remove();
       trouble();
     }, { once: true });
-    if (auto) box.prepend(video); else box.append(video, loading);
+    if (auto) box.prepend(video); else box.append(...[still, video, loading].filter(Boolean));
     if (!kept) video.src = auto ? spareUrl(word) : word.video;
   }
   mount();
 
-  wrap.append(box, h("div", { class: "video-tools" }, speedBtn), opts.source || sourceLine(word));
+  // (12/23) 영상 바로 아래 띠 하나: 왼쪽 출처, 오른쪽 누르는 것(느리게 보기 등). opts.tools: false 면 출처만, 배열이면 그 버튼들을 앞에 더 놓음
+  wrap.append(box, h("div", { class: "video-bar" }, opts.source || sourceLine(word),
+    opts.tools === false ? null : h("div", { class: "video-tools" }, opts.tools || null, speedBtn)));
   wrap.pause = () => video && video.pause();
   wrap.replay = (rate = 1) => {   // 처음부터 다시(상황 대화의 '다시'·'천천히')
     if (!video || !video.isConnected) { mount(); return; }
@@ -232,15 +242,48 @@ export function dictVideo(word, opts = {}) {
 
 // 출처 줄 C-12(표제어 있음) 또는 C-19(표제어 없음, 뜻 맞히기 문제 중)
 // (12/22) 문장 영상(word.real)은 용례가 실린 항목 이름을 적은 C-23, 지문자·숫자(word.letter)는 C-26
+const shortHead = (x) => { const a = x.split(","); return a.length > 3 ? `${a.slice(0, 3).join(",")}…` : x; };     // 표제어가 많은 항목은 앞의 셋만(전체는 사전 링크에서)
 export function sourceLine(word, { hideHeadword = false, link = true } = {}) {
   return h("p", { class: "source" },
     hideHeadword ? t(word.real ? "C-24" : word.letter ? "C-27" : "C-19")
-      : word.real ? t("C-23", { "표제어": word.from }) : word.letter ? t("C-26", { "표제어": word.headword }) : t("C-12", { "사전 표제어": word.headword }),
+      : word.real ? t("C-23", { "표제어": word.from }) : word.letter ? t("C-26", { "표제어": word.headword }) : t("C-12", { "사전 표제어": shortHead(word.headword) }),
     link && !hideHeadword ? [" ", dictLink(word)] : null);
 }
 
 export function dictLink(word) {
   return h("a", { class: "dict-link", href: word.page, target: "_blank", rel: "noopener" }, btn("C-13"));
+}
+
+// ── (12/23) 두 사람 화면: 위(넓은 화면은 왼쪽) = 상대, 아래(오른쪽) = 나 ──
+export const duo = (them, me, { cls = "" } = {}) => h("section", { class: `duo ${cls}` }, h("div", { class: "duo-them" }, them), h("div", { class: "duo-me" }, me));
+
+// 홈 맨 위의 말 거는 사람: 소리 없이 두 번 보여 주고 쉰다. 데이터 절약·움직임 줄이기를 켰거나 저절로 재생이 안 되면 사전 그림과 재생 버튼만.
+// 못 불러와도 오류 상자 없이 그림과 재생 버튼으로 둔다(홈의 다른 것은 그대로 쓸 수 있게)
+export function greetVideo(item, { times = 2 } = {}) {
+  const box = h("div", { class: "video-box" });
+  const still = signThumb(item, "hero-still");
+  const playBtn = h("button", { class: "hero-play", type: "button", "aria-label": btn("C-29"), hidden: true, onclick: () => start() }, h("span", {}, icon("play", { stroke: 1.5 })));
+  let video = null, left = times, spare = false;
+  function make(src) {
+    video = h("video", { muted: true, playsInline: true, preload: "auto", "aria-label": t("L-10") });
+    video.setAttribute("playsinline", ""); video.muted = video.defaultMuted = true;
+    video.style.opacity = "0";
+    video.addEventListener("loadeddata", () => { video.style.opacity = "1"; if (still) still.style.visibility = "hidden"; });
+    video.addEventListener("ended", () => { if (--left > 0) video.play().catch(() => {}); else playBtn.hidden = false; });
+    video.addEventListener("error", () => { video.remove(); video = null; if (!spare) { spare = true; make(spareUrl(item)); video.play().catch(() => {}); } else { if (still) still.style.visibility = ""; playBtn.hidden = false; spare = false; } }, { once: true });
+    video.src = src;
+    box.insertBefore(video, playBtn);
+  }
+  function start() {
+    left = times; playBtn.hidden = true;
+    if (!video) make(item.video);
+    else video.currentTime = 0;
+    video.play().catch(() => { playBtn.hidden = false; });
+  }
+  box.append(...[still, playBtn].filter(Boolean));
+  const quiet = (navigator.connection && navigator.connection.saveData) || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (quiet) playBtn.hidden = false; else start();
+  return box;
 }
 
 // ── 레벨 막대 ──
@@ -300,6 +343,7 @@ export function showStorageWarning() {
 }
 
 // ── 토스트(2.5초, 차례로) ──
+let celebrateHold = false, celebrateQueue = [];      // 아래 holdCelebrations
 const toastQueue = [];
 let toastBusy = false;
 export function toast(text, onClick, kind = "info") {
@@ -307,7 +351,8 @@ export function toast(text, onClick, kind = "info") {
   if (!toastBusy) nextToast();
 }
 function nextToast() {
-  const item = toastQueue.shift();
+  const at = toastQueue.findIndex((x) => !celebrateHold || x.kind === "info");      // 문제·대화 중에는 기록 알림을 끝날 때까지 미룸
+  const item = at < 0 ? null : toastQueue.splice(at, 1)[0];
   if (!item) { toastBusy = false; return; }
   toastBusy = true;
   const el = h("div", { class: "toast", role: "status", onclick: () => { item.onClick && item.onClick(); } },
@@ -324,18 +369,18 @@ function nextToast() {
 // 기록 이벤트 → 토스트 문구(T-01~T-04)
 // ── (11/19) 축하 화면: 레벨·단계·배지·오늘의 목표(모두 참여 기준). 직접 해보기에서 생긴 일은 여기 오지 않음(main.js) ──
 // 뜻 맞히기 문제를 푸는 동안에는 모아 뒀다가 결과 화면에서 한 번에 보여 준다(holdCelebrations)
-let celebrateHold = false, celebrateQueue = [];
 export function holdCelebrations(on) {
   celebrateHold = on;
+  if (!on && !toastBusy) nextToast();
   if (!on && celebrateQueue.length) { const q = celebrateQueue; celebrateQueue = []; celebrate(q); }
 }
 const CELEBRATE_ICON = { level: "up", stage: "check", badge: "medal", goal: "target" };
 const CONFETTI = ["#17804f", "#a6e35a", "#ffc23d", "#1c9cf0", "#ff4b2b"];
 export function celebrate(events) {
-  playDone();
   const big = events.filter((e) => CELEBRATE_ICON[e.type]);
   if (!big.length) return;
   if (celebrateHold) { celebrateQueue.push(...big); return; }
+  playDone();
   const order = ["level", "badge", "stage", "goal"];
   big.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   const top = big[0];

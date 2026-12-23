@@ -2,6 +2,7 @@
 //
 // 주소 목록 (screens.md)
 //   #/home              S1 홈
+//   #/lesson/:id        (12/23) 수업: 상대 말 보기 → 단어 → 대답 (id 는 1a~7b)
 //   #/search            S2 검색
 //   #/word/:no          S3 단어 상세
 //   #/quiz              S4 뜻 맞히기 단계 고르기

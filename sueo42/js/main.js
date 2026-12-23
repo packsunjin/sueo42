@@ -3,7 +3,8 @@ import { h, localDate } from "./util.js";
 import { t } from "./copy.js";
 import { route, startRouter, setHooks, go } from "./router.js";
 import { initStore, getState, onChange, setEventSink, setStorageWarn, markStorageWarned } from "./store.js";
-import { levelInfo, streak, learnedToday } from "./game/progress.js";
+import { levelInfo, streak, learnedToday, dailyPoints } from "./game/progress.js";
+import { CONFIG } from "../config.js";
 import { toast, eventToastText, eventToastKind, showStorageWarning, icon, celebrate, holdCelebrations } from "./ui.js";
 import { renderStart } from "./screens/start.js";
 import { renderHome } from "./screens/home.js";
@@ -18,6 +19,7 @@ import { renderInfo } from "./screens/info.js";
 import { renderReview } from "./screens/review.js";
 import { renderTalk, renderScenes, renderManners } from "./screens/talk.js";
 import { renderScene } from "./screens/scene.js";
+import { renderLesson } from "./screens/lesson.js";
 import { renderMeet } from "./screens/meet.js";
 import { renderReal, renderRealOne } from "./screens/real.js";
 import { renderLetters } from "./screens/letters.js";
@@ -27,7 +29,7 @@ import { renderPair } from "./screens/pair.js";
 // 검색은 맨 위 상태 줄 돋보기 버튼으로 옮김(탭이 6개면 글자가 안 들어가서)
 // (12/22) '대화' 탭을 홈 다음에 넣고, 내 기록은 맨 위 연속·레벨 칩을 누르면 열리게 옮김(탭은 5개 그대로)
 const TABS = [
-  { label: "C-02", icon: "home", path: "/home", match: ["/home"] },
+  { label: "C-02", icon: "home", path: "/home", match: ["/home", "/lesson/:id"] },
   { label: "C-25", icon: "talk", path: "/talk", match: ["/talk", "/talk/scenes", "/talk/scene/:id", "/talk/meet", "/talk/real", "/talk/real/:id", "/talk/name", "/talk/pair", "/talk/manners"] },
   { label: "C-05", icon: "camera", path: "/lab", match: ["/lab", "/lab/word/:no", "/lab/sentence", "/lab/sentence/:id", "/lab/live"] },
   { label: "C-04", icon: "quiz", path: "/quiz", match: ["/quiz", "/quiz/play/:stage"] },
@@ -51,14 +53,21 @@ function drawStatus() {
     // (12/08 사장) 발표자료 PDF 로고(하트·새끼손가락 + "수어42" 글자)를 그대로 씀 → 글자가 로고 안에 있어 brand-name 글자는 뺌
     h("span", { class: "brand" }, h("img", { class: "brand-logo", src: "img/logo-full.png", alt: t("C-01") })),
     h("span", { class: "status-right" },
-      h("button", { class: `status-chips ${RECORD_MATCH.includes(lastPattern) ? "on" : ""}`, type: "button", "aria-label": `${t("C-06")}, ${t("C-07", { n: lv, d })}`,
+      h("button", { class: `status-chips ${RECORD_MATCH.includes(lastPattern) ? "on" : ""}`, type: "button", "aria-label": `${t("C-06")}, ${t("C-07", { n: lv, d })}, ${t("H-16")} ${t("H-17", { k: dailyPoints(s, today), n: CONFIG.DAILY_GOAL })}`,
         "aria-current": RECORD_MATCH.includes(lastPattern) ? "page" : false, onclick: () => go("/records") },
-        h("span", { class: `chip-stat streak ${lit ? "lit" : ""}`, "aria-hidden": "true" }, flame(lit), String(d)),
-        h("span", { class: "chip-stat level", "aria-hidden": "true" }, icon("up", { stroke: 2.6 }), String(lv))),
+        // (12/23) 불꽃을 두른 고리 = 오늘의 목표(홈의 목표 카드를 여기로 옮김)
+        h("span", { class: `chip-stat streak ${lit ? "lit" : ""}`, "aria-hidden": "true" }, goalRing(dailyPoints(s, today) / CONFIG.DAILY_GOAL, flame(lit)), String(d)),
+        h("span", { class: "chip-stat level", "aria-hidden": "true" }, h("small", {}, "Lv."), String(lv))),
       h("button", { class: `status-search ${SEARCH_MATCH.includes(lastPattern) ? "on" : ""}`, type: "button", "aria-label": t("C-03"),
         "aria-current": SEARCH_MATCH.includes(lastPattern) ? "page" : false, onclick: () => go("/search") }, icon("search", { stroke: 2.4 }))));
 }
 
+function goalRing(part, inner) {
+  const el = h("span", { class: "goal-ring" }), C = 2 * Math.PI * 13;
+  el.innerHTML = `<svg class="ring" viewBox="0 0 30 30" aria-hidden="true"><circle class="bg" cx="15" cy="15" r="13"/>${part > 0 ? `<circle class="fg" cx="15" cy="15" r="13" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - Math.min(1, part))).toFixed(1)}"/>` : ""}</svg>`;
+  el.append(inner);
+  return el;
+}
 function flame(filled) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -104,6 +113,7 @@ function drawTabs(pattern) {
 
 function registerRoutes() {
   route("/home", renderHome);
+  route("/lesson/:id", renderLesson);
   route("/search", renderSearch);
   route("/word/:no", renderDetail);
   route("/quiz", renderQuizHome);
@@ -147,7 +157,7 @@ function boot() {
   renderStart(app, () => {
     statusEl.hidden = false;
     registerRoutes();
-    setHooks({ before: (pattern) => { lastPattern = pattern; closeOpenSheets(); holdCelebrations(false); drawStatus(); drawTabs(pattern); if (pattern.startsWith("/lab") || pattern.startsWith("/talk/scene")) warmLab(); } });
+    setHooks({ before: (pattern) => { lastPattern = pattern; closeOpenSheets(); holdCelebrations(false); drawStatus(); drawTabs(pattern); if (/^\/(lab|lesson|talk\/scene)/.test(pattern)) warmLab(); } });
     // 데이터 절약·느린 망이 아니면 첫 화면 3초 뒤 미리 불러 둠(직접 해보기를 누르면 바로 시작)
     const net = navigator.connection;
     if (!(net && (net.saveData || /(^|-)2g|3g/.test(net.effectiveType || "")))) setTimeout(warmLab, 3000);

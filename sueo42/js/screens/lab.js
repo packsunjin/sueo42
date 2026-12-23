@@ -143,14 +143,22 @@ export function openCam() {
   if (getState().cameraIntroSeen) showPractice();
   else showIntro();
 }
-// 카메라 화면마다 같은 부품(카메라 칸·점 그림·숫자 안내·손과 어깨 상태·알림)
-export const camParts = () => ({
-  box: h("div", { class: "cam-box" }), overlay: h("canvas", { class: "cam-overlay" }), cue: h("div", { class: "cam-cue", hidden: true }),
-  handState: h("span", { class: "track-pill" }, t("L-20")), bodyState: h("span", { class: "track-pill" }, t("L-44")), notice: h("div"),
-  ready: false, bodyHist: [], fixedBody: null,
-});
+// 카메라 화면마다 같은 부품: 카메라 칸(stage 는 남는 자리, box 는 카메라 비율 그대로)·점 그림·숫자 안내·손과 어깨 상태(카메라 아래쪽에 얹음)·알림
+export const camParts = () => {
+  const box = h("div", { class: "cam-box" });
+  const handState = h("span", { class: "track-pill" }, t("L-20")), bodyState = h("span", { class: "track-pill" }, t("L-44"));
+  return { box, stage: h("div", { class: "cam-stage" }, box), overlay: h("canvas", { class: "cam-overlay" }), cue: h("div", { class: "cam-cue", hidden: true }),
+    handState, bodyState, track: h("div", { class: "track-state" }, handState, bodyState), notice: h("div", { class: "cam-notice" }), ready: false, bodyHist: [], fixedBody: null };
+};
 // 카메라가 켜져 있으면 내 모습(작게 보여 줄 때 씀), 꺼져 있으면 null
 export const selfView = () => (cameraOn() ? camVideo : null);
+
+// (12/23) 거울: 카메라만 켜고 내 모습을 돌려준다(AI 가 보지 않음). 못 켜면 { err }
+export async function mirrorOn() {
+  const err = await startCamera(camVideo);
+  if (!err) camVideo.play().catch(() => {});
+  return err ? { err } : { video: camVideo };
+}
 
 // #/lab/live (12/02) 자유 연습 — 목표 단어 없음, 기록 없음
 export function renderLabLive(el) {
@@ -165,27 +173,19 @@ export function renderLabLive(el) {
 const LIVE_EVERY_MS = 1200, LIVE_FRAMES = 75, LIVE_RANK = 3;
 const CIRCLED3 = ["①", "②", "③"];
 function showLive() {
-  const box = h("div", { class: "cam-box" });
-  const overlay = h("canvas", { class: "cam-overlay" });
-  const cue = h("div", { class: "cam-cue", hidden: true });
-  const handState = h("span", { class: "track-pill" }, t("L-20"));
-  const bodyState = h("span", { class: "track-pill" }, t("L-44"));
-  const notice = h("div");
+  const parts = camParts();
   const startBtn = h("button", { type: "button", hidden: true });   // 연습 화면과 같은 카메라 준비 과정을 쓰려고 둔 자리(보이지 않음)
-  const stage = h("div", { class: "practice-stage live-stage" });
   const ranks = h("ol", { class: "live-ranks", "aria-live": "polite" },
     CIRCLED3.map((no) => h("li", { class: "live-rank empty" }, h("span", { class: "live-no", "aria-hidden": "true" }, no), "…")));
   const hint = h("p", { class: "live-hint" }, t("L-73"));
-  stage.append(box);
   ctx.frames = [];
-  Object.assign(ctx, { box, overlay, cue, handState, bodyState, notice, startBtn, stage, ready: false, bodyHist: [], fixedBody: null, ranks, hint, liveBusy: false });
+  Object.assign(ctx, parts, { startBtn, ranks, hint, liveBusy: false });
   screen("practice", [
     header(t("L-70"), { onBack: () => go("/lab") }),
     trialBlock(false),
-    stage,
-    h("div", { class: "track-state" }, handState, bodyState),
+    parts.stage,
     h("div", { class: "live-panel" }, h("p", { class: "live-label" }, t("L-72")), ranks, hint),
-    notice,
+    parts.notice,
   ]);
   initCamera();
   const c = ctx;
@@ -223,7 +223,7 @@ function teardown(c) {
 export function screen(mode, children, { tabbar = false } = {}) {
   teardown(ctx);
   ctx.mode = mode;
-  setLeaveGuard(null);
+  setLeaveGuard(ctx.guard || null);      // (12/23) 수업은 어느 화면에서 나가도 한 번 물어봄
   setTabbar(!tabbar);
   ctx.el.replaceChildren(h("section", { class: `lab lab-${mode}${ctx.sentence || ctx.show ? " has-sentence" : ""}${ctx.cls ? ` ${ctx.cls}` : ""}` }, children));
   window.scrollTo(0, 0);
@@ -329,32 +329,25 @@ const CIRCLED = ["①", "②", "③", "④", "⑤"];
 function showSentencePlay() {
   const c = ctx, S = c.sentence;
   c.frames = [];
-  const box = h("div", { class: "cam-box" });
-  const overlay = h("canvas", { class: "cam-overlay" });
-  const cue = h("div", { class: "cam-cue", hidden: true });
-  const handState = h("span", { class: "track-pill" }, t("L-20"));
-  const bodyState = h("span", { class: "track-pill" }, t("L-44"));
-  const notice = h("div");
-  const tray = h("div", { class: "block-tray", "aria-live": "polite" });
+  const parts = camParts();
+  const tray = h("div", { class: "tray", "aria-live": "polite" });
   const startBtn = button(btn("M-21"), () => {
     if (c.ranked) { recordLabRetry(); c.ranked = null; }   // 후보를 고르지 않고 다시 동작 = 다시 하기
     begin();
   }, { kind: "primary", cls: "btn-big", disabled: true });
   const bar = h("div", { class: "sentence-slot" });
-  const stage = h("div", { class: "practice-stage sentence-stage" }, box, bar);
   // 녹화 길이 = 그 단어 사전 영상 길이(영상은 보여 주지 않고 길이 정보만 읽음)
   const meta = document.createElement("video");
   meta.preload = "metadata"; meta.muted = true; meta.src = (c.word && c.word.video) || "";
-  Object.assign(c, { dict: { duration: () => (S.free ? FREE_RECORD_SEC : meta.duration), pause() {} }, box, overlay, cue, handState, bodyState, notice, startBtn, stage, tray, bar,
-    ranked: null, ready: false, bodyHist: [], fixedBody: null });
+  Object.assign(c, parts, { dict: { duration: () => (S.free ? FREE_RECORD_SEC : meta.duration), pause() {} }, startBtn, tray, bar, ranked: null });
   screen("practice", [
     header(S.free ? t("M-24") : t("M-01"), { onBack: sentenceBack }),
     trialBlock(false),
-    stage,
-    h("div", { class: "track-state" }, handState, bodyState),
+    bar,
+    parts.stage,
     tray,
-    notice,
-    h("div", { class: "bottom-actions sticky-actions" }, startBtn),
+    parts.notice,
+    h("div", { class: "bottom-actions" }, startBtn),
   ]);
   bar.replaceChildren(sentenceBar(c));
   trayHint(c);
@@ -403,15 +396,12 @@ async function sentenceRank(c, frames) {
   showBlocks(c);
 }
 
-// 후보를 고르는 동안: 카메라를 조금 줄이고 손·어깨 칩을 숨겨 블록이 한 화면에 들어오게
-export const choosing = (c, on) => { const sec = c.el.querySelector(".lab"); if (sec) sec.classList.toggle("choosing", on); sizeSentenceStage(c); };
-// 카메라 높이: 평소 38svh, 후보 고를 때 30svh(키 작은 화면은 30·24). CSS max-height 는 이보다 작지 않게
-function sizeSentenceStage(c) {
-  if (!c.stage || !c.camRatio) return;
-  const short = innerHeight <= 600, on = c.el.querySelector(".lab.choosing");
-  const hv = on ? (c.show ? (short ? 22 : 25) : short ? 24 : 30) : (short ? 30 : 38);   // 상황 대화는 대답에 한국어 말이 한 줄 더 있어 조금 더 작게
-  c.stage.style.width = `min(100%, calc(${hv}svh * ${c.camRatio.toFixed(4)}))`;
-}
+// 후보를 고르는 동안: 손·어깨 칩을 숨기고, [동작 시작]이 후보보다 눈에 띄지 않게 한다
+export const choosing = (c, on) => {
+  const sec = c.el.querySelector(".lab");
+  if (sec) sec.classList.toggle("choosing", on);
+  if (c.startBtn) { c.startBtn.classList.toggle("btn-secondary", on); c.startBtn.classList.toggle("btn-primary", !on); c.startBtn.textContent = btn(on ? "L-31" : "M-21"); }
+};
 function showBlocks(c) {
   if (c.sentence.free) { showFreeBlocks(c); return; }
   const S = c.sentence, target = S.words[S.idx], names = c.ranked.names;
@@ -516,44 +506,36 @@ export function showPractice() {
   const shapeText = h("p", { class: "handshape", hidden: true }, w.handshape);
   const shapeBtn = button(btn("L-12"), () => { shapeText.hidden = !shapeText.hidden; }, { kind: "chip" });
 
-  const box = h("div", { class: "cam-box" });
-  const overlay = h("canvas", { class: "cam-overlay" });
-  const cue = h("div", { class: "cam-cue", hidden: true });
-  const handState = h("span", { class: "track-pill" }, t("L-20"));
-  const bodyState = h("span", { class: "track-pill" }, t("L-44"));
-  const notice = h("div");
+  const parts = camParts();
   const startBtn = button(btn("L-15"), () => begin(), { kind: "primary", cls: "btn-big", disabled: true });
 
   // (11/24) 한 화면 연습: 휴대폰에서 사전 영상·내 카메라·[동작 시작]이 스크롤 없이 함께 보이게.
   // 내 카메라를 크게, 사전 영상은 그 위에 떠 있고 사용자가 옮기고 크기를 바꿈(11/25 사장 지시). 사전 영상은 편집하지 않고 크기만 바꿔 보여 줌
   const dictBox = dict.querySelector(".video-box");
   const dictTools = dict.querySelector(".video-tools");
-  const dictSource = dict.lastElementChild;
-  const stage = h("div", { class: "practice-stage" });
+  const dictSource = dict.querySelector(".source");
+  dictTools.append(shapeBtn);
   // (11/25) 사전 영상은 카메라 위에 떠 있고, 끌어서 옮기고·모서리 손잡이/두 손가락으로 크기를 바꾼다(js/pip.js). 두 번 누르면 크게↔작게
   const moveBtn = h("button", { class: "pip-btn pip-move", type: "button", "aria-label": t("L-48") }, icon("move", { stroke: 2.4 }));
   const sizeBtn = h("button", { class: "pip-btn pip-size", type: "button", "aria-label": t("L-47") }, icon("expand", { stroke: 2.4 }));
   dictBox.classList.add("pip-target", "pip-float");
   dictBox.append(h("span", { class: "pip-label" }, t("L-10")), moveBtn, sizeBtn);
-  stage.append(box);
-  Object.assign(ctx, { dict, box, overlay, cue, handState, bodyState, notice, startBtn, stage, ready: false, bodyHist: [], fixedBody: null });
+  Object.assign(ctx, parts, { dict, startBtn });
 
   screen("practice", [
     header(t("L-09", { "단어": w.name }), { onBack: () => go("/lab") }),
     trialBlock(false),
-    ctx.retried ? h("p", { class: "info-line" }, t("L-39")) : null,
-    stage,
-    h("div", { class: "track-state" }, handState, bodyState),
-    h("div", { class: "practice-tools" }, dictTools, shapeBtn),
-    shapeText,
+    parts.stage,
     dictSource,
+    h("div", { class: "practice-tools" }, dictTools),
+    shapeText,
     isLowData(w) ? h("p", { class: "info-line" }, t("L-13")) : null,
-    notice,
-    h("p", { class: "muted small" }, ctx.file ? t("L-50", { "이름": ctx.file.name }) : t("L-14")),
-    h("div", { class: "bottom-actions sticky-actions" }, startBtn),
+    parts.notice,
+    h("p", { class: "muted small" }, ctx.retried ? t("L-39") : ctx.file ? t("L-50", { "이름": ctx.file.name }) : t("L-14")),
+    h("div", { class: "bottom-actions" }, startBtn),
   ]);
   ctx.retried = false;
-  makeFloating(stage, dictBox, moveBtn, sizeBtn);   // 화면에 놓인 뒤에 띄움(처음 자리를 카메라 칸 기준으로 잡으려고)
+  makeFloating(parts.stage, dictBox, moveBtn, sizeBtn);   // 화면에 놓인 뒤에 띄움(처음 자리를 카메라 칸 기준으로 잡으려고)
   initCamera();
 }
 
@@ -570,8 +552,6 @@ export async function initCamera() {
   if (!c.file) clearFile(c);
   const err = c.file ? await startFile(c) : await startCamera(camVideo);
   if (ctx !== c || c.mode !== "practice") return;
-  const tracks = (on) => { const el = c.stage && c.stage.parentElement && c.stage.parentElement.querySelector(".track-state"); if (el) el.hidden = !on; };
-  tracks(!err);   // (11/25) 오류 안내가 떠 있을 때는 '손·어깨 상태' 칩을 숨겨 서로 다른 말을 하지 않게
   if (err) {   // 카메라가 안 되면 파일로 해 보는 길도 같이 보여 줌
     c.box.replaceChildren(errorBox(err, { [btn("C-11")]: () => initCamera(), [IN_APP_GO]: () => { inAppOk = true; initCamera(); } }));
     return;
@@ -582,12 +562,11 @@ export async function initCamera() {
   try { if (!viaWorker) await handTracker.load(); }
   catch (e) {
     console.warn("MediaPipe 불러오기 실패:", e && e.message);
-    if (ctx === c) tracks(false);
     if (ctx === c) c.box.replaceChildren(errorBox("E-07", { [btn("C-11")]: () => initCamera() }));
     return;
   }
   if (ctx !== c || c.mode !== "practice") return;
-  c.box.replaceChildren(camVideo, c.overlay, c.cue);   // (12/04 사장) [내 영상 파일로 해보기] 버튼 없앰
+  c.box.replaceChildren(camVideo, c.overlay, c.track, c.cue);   // (12/04 사장) [내 영상 파일로 해보기] 버튼 없앰
   camVideo.play().catch(() => {});
   // 이 기기에서 손 찾기가 빠른 방식(GPU/CPU)을 한 번 고른다(처음 한 번만 1~2초, 그동안 [동작 시작]은 잠김)
   if (viaWorker) await handTracker.tuneWorker(camVideo); else await handTracker.tune(camVideo);
@@ -598,17 +577,10 @@ export async function initCamera() {
 }
 
 // (11/24) 카메라 상자 비율 = 실제 카메라 비율(휴대폰은 세로 3:4 등). 전에는 4:3 고정에 영상을 잘라 보여 줘서
-// 뼈대(캔버스, 늘어남)와 영상(잘림)이 어긋날 수 있었음. 높이는 화면의 52% 까지
+// 뼈대(캔버스, 늘어남)와 영상(잘림)이 어긋날 수 있었음. (12/23) 크기는 CSS 가 정함: 남는 자리(.cam-stage)에 꽉 차게 → 후보가 나오면 저절로 줄어듦
 function fitCameraBox(c) {
   const vw = camVideo.videoWidth, vh = camVideo.videoHeight;
-  if (!(vw > 0 && vh > 0)) return;
-  c.box.style.aspectRatio = `${vw} / ${vh}`;
-  { const st = c.box.closest(".practice-stage"); if (st) st.style.setProperty("--cam-ratio", `${vw} / ${vh}`); }   // (11/28) 사전 영상 창도 같은 비율로
-  if (c.sentence || c.show) {   // 문장 만들기·상황 대화: 카메라를 감싼 칸(위에 뜬 문장 포함)의 너비를 카메라에 맞춤 → 넓은 화면에서도 문장이 카메라 밖으로 안 나감
-    c.camRatio = vw / vh;
-    sizeSentenceStage(c);
-    c.box.style.width = "100%";
-  } else c.box.style.width = `min(100%, calc(52svh * ${(vw / vh).toFixed(4)}))`;
+  if (vw > 0 && vh > 0) c.box.closest(".cam-stage").style.setProperty("--cam-r", (vw / vh).toFixed(4));
 }
 
 function syncOrientation() {
@@ -736,7 +708,6 @@ export function begin() {
   c.lastBody = null;
   c.recSec = recordSeconds(c);   // 카운트다운 동안 영상 정보가 오면 녹화 시작 때 다시 정한다
   dropClip(c);
-  if (c.stage) { c.stage.classList.remove("swap"); }   // 동작할 때는 늘 내 카메라를 크게
   const later = (ms, fn) => c.timers.push(setTimeout(fn, ms));
   const show = (...kids) => { c.cue.hidden = false; c.cue.replaceChildren(...kids); };
   [3, 2, 1].forEach((n, i) => later(i * 1000, () => show(h("span", { class: "count" }, t("L-16", { "3/2/1": n })))));
@@ -815,7 +786,7 @@ function showResult(selected) {
 
   // (11/24 스크롤 줄이기) 사전 영상 출처 줄은 좁은 왼쪽 칸 대신 두 영상 아래 넓게(내용 그대로)
   const selVideo = dictVideo(sel);
-  const selSource = selVideo.lastElementChild;
+  const selSource = selVideo.querySelector(".source");
   selSource.remove();
   screen("result", [
     header(t("L-01"), { onBack: () => go("/lab") }),

@@ -426,13 +426,15 @@ await check("copy.md 12/22 절이 앱의 글자와 같다(문구·배지·대화
     const want = COPY[id] !== undefined ? COPY[id] : [BADGE_COPY[id].name, BADGE_COPY[id].how, BADGE_COPY[id].got].join(" | ");
     assert.equal(text, want, id);
   }
-  for (const id of Object.keys(COPY)) if (/^[DWVNPGO]-/.test(id)) assert.ok(rows.has(id), id);
+  for (const id of Object.keys(COPY)) if (/^[DWVNPGOK]-/.test(id)) assert.ok(rows.has(id), id);
   const { ERROR_COPY } = await imp("js/copy.js");
   for (const id of [...Object.keys(COPY), ...Object.keys(ERROR_COPY), ...Object.keys(BADGE_COPY)]) if (!/^ST-T/.test(id)) assert.ok(md.includes(id), `${id} 가 copy.md 에 없음`);   // ST-T1~3 은 한 줄로 적혀 있음
   const PH = await imp("js/data/phrases.js"), MA = await imp("js/data/manners.js");
   const said = [...SC.SCENES.flatMap((s) => [s.title, s.role, ...s.turns.flatMap((x) => [x.lead, ...x.replies.map((r) => `**${r.extra ? "+" : ""}${r.word}** ${r.text}`)])]),
     ...PH.PHRASES.flatMap((p) => [p.topic, ...p.list]), ...MA.MANNERS.flatMap((m) => [m.title, m.text])].filter(Boolean);
   for (const x of said) assert.ok(part.includes(x), x);
+  const LE = await imp("js/data/lessons.js");      // (12/23) 수업 첫 화면의 자리 설명
+  for (const l of LE.LESSONS) assert.ok(part.includes(`| ${l.id} | ${l.words.join(", ")} | ${LE.lessonTurns(l).map((x) => x.lead).join(" / ")} |`), l.id);
 });
 
 await check("CSS 의 100vh 는 100svh 와 같이 쓴다(폰의 100vh 는 주소창이 숨은 높이라 화면이 밀림)", () => {
