@@ -47,7 +47,7 @@ section.letters { display: flex; flex-direction: column; min-height: var(--fit);
 .letters-panel { flex: 1; display: flex; flex-direction: column; margin-top: 12px; }
 .name-input { width: 100%; min-height: 54px; padding: 0 18px; border: 0; border-radius: 18px 18px var(--tip) 18px; background: #e6f6cf; color: var(--me-ink); font-size: 20px; font-weight: 800; letter-spacing: -.02em; } .name-input::placeholder { font-size: 17px; color: #55703f; font-weight: 600; } .name-input:focus { outline: 3px solid var(--me-2); outline-offset: 0; border-radius: 18px 18px var(--tip) 18px; }
 .name-about { margin-top: 9px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
-.name-word { margin: auto 0 6px; padding-top: 8px; display: flex; justify-content: center; gap: .16em; font-size: clamp(28px, 6svh, 46px); font-weight: 800; line-height: 1.2; color: #a9b9b0; transition: color 160ms; } .name-word .on { color: var(--ink); }
+.name-word { margin: auto 0 6px; padding-top: 8px; display: flex; justify-content: center; gap: .16em; font-size: clamp(28px, 6svh, 46px); font-weight: 800; line-height: 1.2; color: #7d9086; transition: color 160ms; } .name-word .on { color: var(--ink); }
 .name-big { position: relative; width: min(100%, calc(26svh * 700 / 466)); margin: 0 auto; padding: 0; border: 0; border-radius: 26px 26px 8px 26px; overflow: hidden; background: #fff; } .name-photo { width: 100%; aspect-ratio: 700 / 466; object-fit: contain; }
 .name-big strong { position: absolute; left: 10px; bottom: 10px; min-width: 50px; height: 50px; padding: 0 12px; display: grid; place-items: center; border-radius: 17px 17px 5px 17px; background: var(--me); color: var(--me-ink); font-size: 26px; }
 .name-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 10px 0 auto; } .name-strip li { width: clamp(40px, calc((100% - (var(--n, 4) - 1) * 4px) / var(--n, 4)), 54px); } .name-strip button { width: 100%; padding: 3px 3px 1px; border: 0; border-radius: 13px; background: none; } .name-strip .on button { background: var(--me); } .name-strip strong { display: block; font-size: 14px; line-height: 1.35; } .strip-img { width: 100%; aspect-ratio: 215 / 161; object-fit: contain; border-radius: 10px; }
@@ -162,6 +162,8 @@ section.letters { display: flex; flex-direction: column; min-height: var(--fit);
 .badge-sheet { display: grid; justify-items: center; gap: 8px; text-align: center; } .badge-sheet .medal { width: 92px; height: 92px; } .badge-sheet .medal svg { width: 44px; height: 44px; } .badge-sheet h2 { margin-top: 6px; } .badge-sheet .btn { width: 100%; margin-top: 12px; }
 .ai-check-sub { margin-top: 10px; font-size: 14px; } .ai-pairs li { padding: 4px 0; font-size: 15px; font-weight: 600; } .ai-check > p { margin-top: 5px; font-size: 13.5px; line-height: 1.5; } .rec-rows .row { min-height: 62px; } .rec-body > .btn-row { margin-top: auto; }
 
+@media (max-height: 650px) and (min-height: 601px) and (max-width: 599px) { .lab.real-one .duo-them .video-box:not(.has-error) { height: min(31.5svh, 66.571vw); } .name-big { width: min(100%, calc(24svh * 700 / 466)); } }
+
 /* ── 정보·출처 ── */
 .info-dream { margin: 6px 0 18px; font-size: clamp(23px, 6.7vw, 27px); font-weight: 800; letter-spacing: -.045em; line-height: 1.35; text-wrap: balance; } .info-list { padding: 6px 16px; } .info-list li { display: flex; gap: 11px; padding: 10px 0; font-size: 14px; line-height: 1.5; } .info-list li + li { border-top: 1px solid var(--line); } .fact-icon { height: 21px; flex: none; display: grid; place-items: center; color: var(--green); } .fact-icon svg { width: 20px; height: 20px; }
 
@@ -180,9 +182,15 @@ section.letters { display: flex; flex-direction: column; min-height: var(--fit);
 @media (max-width: 374px) { .records .card { padding-block: 11px; } .rec-rows .row { min-height: 46px; } .rec-body { gap: 8px; margin-top: 10px; } .rec-dots .dots42 { gap: 16px; } .rec-dots .dots-hand { grid-template-columns: repeat(5, 16px); gap: 8px; } .rec-dots .dots-hand i { width: 16px; height: 16px; } .week li { width: 12px; height: 12px; } .badge strong { font-size: 11.5px; } .medal { width: 48px; height: 48px; } .result-acts .btn { font-size: 14.5px; } .game-tile { padding: 11px 13px 12px; } .game-tile strong { font-size: 17px; } }
 @media (max-height: 739px) and (max-width: 599px) {   /* 짧은 폰 화면: 밀지 않아도 다 보이게 */
   .sentence-pick > .muted { font-size: 13.5px; line-height: 1.45; } .sentence-pick > .muted.small { padding-top: 6px; font-size: 12.5px; } .sentence-list { gap: 5px 8px; margin-top: 8px; } .sentence-list button { min-height: 36px; padding-block: 3px; font-size: 14.5px; } .detail .bottom-actions { grid-template-columns: 1.25fr 1fr; } .detail .bottom-actions .btn { min-height: 52px; padding-inline: 8px; font-size: 15.5px; }
-  .tile-still { width: 112px; } .tile-photo { width: 116px; } .game-tile { padding: 12px 15px 13px; } .game-tile strong { margin-top: 8px; }
+  .manner-icon svg { width: 19svh; } .tile-still { width: 112px; } .tile-photo { width: 116px; } .game-tile { padding: 12px 15px 13px; } .game-tile strong { margin-top: 8px; }
 }
 @media (max-height: 640px) { .game-grid { grid-auto-rows: minmax(130px, 1fr); gap: 8px; } .game-sub { display: none; } .live-card { min-height: 170px; padding: 8px 20px 16px; } .lab-hub .row { min-height: 52px; } .sentence-pick > .muted.small { display: none; } .sentence-list { margin-top: 2px; } .sentence-list button { min-height: 37px; font-size: 14px; padding: 4px 12px; } }
+@media (max-height: 600px) and (max-width: 599px) {   /* 주소창이 있는 작은 아이폰(375x553) */
+  .lab-intro { gap: 7px; } .lab-intro p { font-size: 15px; line-height: 1.5; } .lab-intro p + p { font-size: 14px; line-height: 1.45; } .pose-figure { min-height: 90px; margin: 0; }
+  .meet-entry-art i { height: 33px; } .meet-entry-text { padding: 8px 18px 10px; } .talk-tiles, .talk-chats { margin-top: 8px; } .talk-tile-icon { width: 50px; height: 44px; } .chat-row { min-height: 57px; padding-block: 3px; } .chat-pic { width: 62px; }
+  .live-card { min-height: 156px; } .name-big { width: min(100%, calc(22svh * 700 / 466)); } .topic-grid { gap: 7px 10px; } .topic-text { padding-top: 3px; line-height: 1.22; }
+  .manner-card { padding: 16px 20px 10px; } .manner-icon svg { width: 13svh; } .manner-card h2 { padding-top: 8px; font-size: 24px; } .manner-card p { margin-top: 6px; font-size: 16.5px; line-height: 1.45; } .manner-src { margin-top: 6px; }
+}
 @media (max-height: 600px) {  .quiz-play > .video-wrap .video-box:not(.has-error) { height: min(33svh, 66.571vw); } .dial { min-height: 90px; } .challenge-hero { padding: 16px; gap: 10px; } .desc-card { padding: 14px 18px 16px; } .quiz-play > .question { font-size: 19px; } }
 
 /* ── 넓은 화면(노트북·태블릿 가로): 첫 화면들은 큰 칸을 왼쪽, 목록을 오른쪽에 ── */

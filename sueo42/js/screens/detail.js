@@ -41,9 +41,12 @@ export function renderDetail(el, { no }) {
 function fitVideo(section, app) {
   const box = section.querySelector(".video-box");
   if (!box || innerWidth >= 900) return;
-  section.style.removeProperty("--video-h");
-  const over = app.getBoundingClientRect().bottom + scrollY - innerHeight;   // 문서 높이가 아니라 내용(#app)의 끝으로 잼
-  if (over > 0) section.style.setProperty("--video-h", `${Math.floor(Math.max(innerHeight * 0.2, box.getBoundingClientRect().height - over))}px`);
+  const pills = section.querySelectorAll(".say-row .say-pill"), spare = pills.length > 2 ? pills[1] : null;      // '이 말이 나오는 곳'이 셋이면 두 번째 대화
+  const left = () => app.getBoundingClientRect().bottom + scrollY - innerHeight;   // 문서 높이가 아니라 내용(#app)의 끝으로 잼
+  const shrink = () => { section.style.removeProperty("--video-h"); const over = left(); if (over > 0) section.style.setProperty("--video-h", `${Math.floor(Math.max(innerHeight * 0.2, box.getBoundingClientRect().height - over))}px`); };
+  if (spare) spare.hidden = false;
+  shrink();
+  if (spare && left() > 0) { spare.hidden = true; shrink(); }      // 그래도 넘치면(설명이 긴 단어) 하나를 접음
 }
 
 // 이 말이 나오는 곳: 상황 대화 두 개까지 + 수어 문장

@@ -112,6 +112,7 @@
 }
 /* 아주 낮은 화면(주소창이 있는 작은 폰) */
 @media (max-height: 600px) {
+  .lab.lesson:not(.mirroring) .duo-them .video-box:not(.has-error) { height: min(31svh, 66.571vw); }
   .lab .duo-them .video-box:not(.has-error) { height: min(33svh, 66.571vw); } .cam-stage { min-height: 150px; } .btn-big { min-height: 50px; } .sticky-actions { padding-top: 8px; }
   .pick { padding-block: 6px; font-size: 15px; } .picks { margin-top: 10px; gap: 7px; } .pick-area .pick { min-height: 44px; } .duo-me > .ask, .duo-me > .pick-area, .duo-me > .reply-zone { padding-top: 10px; } .note-slot { min-height: 34px; } .note { margin-top: 8px; font-size: 16px; } .soon, .soon-title { display: none; }
   .word-say { margin: 8px 0 4px; } .word-say h2 { font-size: 24px; } .handshape { font-size: 14px; line-height: 1.45; } .mirror-slot { min-height: 50px; margin-top: 8px; } .mirror-open { min-height: 46px; } .say.them.tail { margin-top: 9px; padding-block: 8px 9px; }

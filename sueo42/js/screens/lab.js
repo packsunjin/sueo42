@@ -182,14 +182,14 @@ function showLive() {
   const startBtn = h("button", { type: "button", hidden: true });   // 연습 화면과 같은 카메라 준비 과정을 쓰려고 둔 자리(보이지 않음)
   const ranks = h("ol", { class: "live-ranks", "aria-live": "polite" },
     CIRCLED3.map((no) => h("li", { class: "live-rank empty" }, h("span", { class: "live-no", "aria-hidden": "true" }, no), "…")));
-  const hint = h("p", { class: "live-hint" }, t("L-73"));
+  const liveHint = h("p", { class: "live-hint" }, t("L-73"));
   ctx.frames = [];
-  Object.assign(ctx, parts, { startBtn, ranks, hint, liveBusy: false });
+  Object.assign(ctx, parts, { startBtn, ranks, liveHint, liveBusy: false });      // ctx.hint 는 다른 화면에서 안내 글을 바꾸는 함수라 이름을 다르게
   screen("practice", [
     header(t("L-70"), { onBack: () => go("/lab") }),
     trialBlock(false),
     parts.stage,
-    h("div", { class: "live-panel" }, h("p", { class: "live-label" }, t("L-72")), ranks, hint),
+    h("div", { class: "live-panel" }, h("p", { class: "live-label" }, t("L-72")), ranks, liveHint),
     parts.notice,
   ]);
   initCamera();
@@ -197,7 +197,7 @@ function showLive() {
   const tick = async () => {
     if (ctx !== c || c.mode !== "practice" || !c.ready || c.liveBusy || document.hidden || landscape()) return;
     const preps = makePreps(c.frames.slice()).filter((p) => !p.error);
-    c.hint.hidden = preps.length > 0;
+    c.liveHint.hidden = preps.length > 0;
     if (!preps.length) return;
     c.liveBusy = true;
     const r = await rankBest(preps.map((p) => (p.windows.length ? p.windows : p.features)), allWords(), LIVE_RANK);
