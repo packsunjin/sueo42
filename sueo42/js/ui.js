@@ -289,8 +289,7 @@ export function greetVideo(item, { times = 2 } = {}) {
     video.play().catch(() => { playBtn.hidden = false; });
   }
   box.append(...[still, playBtn].filter(Boolean));
-  const quiet = (navigator.connection && navigator.connection.saveData) || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (quiet) playBtn.hidden = false; else start();
+  if (navigator.connection && navigator.connection.saveData) playBtn.hidden = false; else start();      // 데이터 절약이면 눌러야 나옴('동작 줄이기'는 보지 않음, 12/07 사장)
   return box;
 }
 

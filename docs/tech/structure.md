@@ -331,3 +331,20 @@ out = [ (px_0−px_0)/size, (py_0−py_0)/size, (px_1−px_0)/size, (py_1−py_0
 - 서비스 워커(`sw.js`): 42개 단어 영상만 맡는다(목록이 words.csv·media/sldict 와 같은지 시험이 봄). 한 영상을 여러 조각으로 달라고 해도 한 번만 받고, CDN 이 5초 동안 멈추면 앱 사이트 복사본으로 넘어간다. 문장·지문자·추가 단어 영상은 손대지 않고 사전 사이트로 보낸다.
 - 영상 칸(`ui.js dictVideo`): 사전 사이트가 오류를 주면 0.7초 뒤 저절로 한 번 더 부른다(42개 단어는 `media/sldict/` 복사본, 나머지는 같은 주소). 그래도 안 되거나 12초 넘게 안 오면 안내를 띄우고 칸이 안내만큼 늘어난다(`.has-error`). 퀴즈는 `opts.skip`, 작은 카드는 `opts.small`. 칸(`box`)은 직접 해보기에서 다른 자리로 옮겨지므로 화면에 있는지는 `box.isConnected` 로 본다.
 - 시험: `tests/app-logic.test.mjs` 가 대본(단계 제한·42개 모두 나옴·끝까지 이어짐), 지문자 표, 문구 금지어, copy.md 와 같은지, 의견 글을 본다.
+
+## 9. 2026-12-23 에 더해지거나 바뀐 것 (수업·새 화면·손만으로 하기)
+| 파일 | 하는 일 |
+|---|---|
+| `js/data/lessons.js`, `js/game/path.js`, `js/screens/lesson.js` | 수업 14개(단어 + 상대 말) / 배우는 길과 다음에 할 것 / 수업 화면 |
+| `js/screens/turn.js` | 대화 한 차례(상대 말 → 뜻 → 내 대답). 상황 대화와 수업이 같이 씀 |
+| `js/ai/touchless.js`, `js/screens/touchless.js` | 손 올리면 시작·내리면 끝, 숫자 수어 읽기(계산) / 켜고 끄는 표시와 안내 창 |
+| `js/ai/normalize.js evenFrames` | 느린 기기의 성긴 좌표를 1초 30장으로 채움(정규화 계산은 그대로, 학습 코드와 같아야 함) |
+| `js/screens/lab-pick.js` | 직접 해보기에서 단어·문장 고르기(lab.js 에서 나눔) |
+| `js/speech.js` | 말소리를 글로(브라우저 음성 인식). 켜고 끄기는 `config.js SPEECH_TO_TEXT` |
+| `js/dots.js` | 점 42개 그림 |
+| `css/app.css`, `screens.css`, `talk.css`, `font.css` | 바탕·부품 / 탭·목록·놀이·기록 / 카메라·대화·수업·마주 보기 / 글꼴 |
+
+- 손 좌표 한 장에 `t`(ms)가 붙는다. 느린 기기만 채워 넣고 빠른 기기는 받은 그대로 쓴다.
+- 이 기기에 남는 값: `sueo42-touchless`(손만으로 켜짐·꺼짐), `sueo42-speech-ok`(말소리 안내를 읽고 허락함), `sueo42-pip2`(떠 있는 영상 자리).
+- 화면 높이: `body` 는 `100svh`. `#app` 의 `--fit` 이 화면마다 쓸 수 있는 높이고 `.fit` 화면은 그 안에 맞춘다. `100vh` 를 쓸 때는 바로 뒤에 같은 속성을 `100svh` 로 한 번 더 쓴다(시험이 봄).
+- 글꼴: 문구가 바뀌면 `tools/font-subset.py` 를 다시 돌려 `Pretendard42.woff2` 와 `css/font.css` 의 글자 범위를 바꾼다. 없는 글자는 공식 조각 파일이 그때 받아 채운다.
