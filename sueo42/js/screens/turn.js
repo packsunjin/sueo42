@@ -14,6 +14,7 @@ import { openCam, camParts, selfView, screen, trialBlock, initCamera, begin, mak
 
 export const CIRCLED = ["①", "②", "③", "④", "⑤", "⑥"];
 export const wordOf = (name) => allWords().find((w) => w.name === name) || extraByName(name);
+const HANDS_NEXT_MS = 2200;      // 손만으로 할 때: 뜻과 대답을 읽을 시간
 const REPAIR_TEXT = { [REPAIR.again]: "D-35", [REPAIR.slow]: "D-36" };
 
 // 상대 말: { video, page, … , text } — 문장이면 사전 문장 원문, 단어면 붙여 둔 말(같은 수어를 쓰는 다른 인사말이 있어서)
@@ -69,6 +70,7 @@ export function showPartner(c, { rate = 1, said = null, known = false } = {}) {
     if (line) bubble.replaceChildren(h("span", { class: "big" }, line.text));      // 자리 설명(lead)은 영상을 보는 동안에만
     if (sent) sent.remove();
     replies.hidden = answerBtn.hidden = false;
+    if (c.handsFree && !known) c.timers.push(setTimeout(() => { if (c.mode === "talk" && !document.querySelector(".modal-layer")) openCam(); }, HANDS_NEXT_MS));
   };
   const lead = turn.lead ? h("span", { class: "lead" }, turn.lead) : null;
   if (line) bubble.append(...[lead, h("span", { class: "typing-row" }, typing(), h("button", { class: "link-btn", type: "button", onclick: reveal }, btn("D-24")))].filter(Boolean));
@@ -171,6 +173,7 @@ function showCandidates(c, names) {
 }
 
 function pick(c, name, r) {
+  c.handsFree = !!c.viaHand;      // 숫자 수어로 골랐으면 폰에서 떨어져 있다 → 다음 상대 말이 끝나면 카메라가 저절로 이어짐
   // 짧은 목록 안의 ①이라 'AI 확인 기록'(42개 전체에서 본 순위)에는 넣지 않는다 → aiNo 를 넘기지 않음
   const w = wordOf(name);
   if (w.no) recordLabChoice(w.no);

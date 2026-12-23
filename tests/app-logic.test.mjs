@@ -531,10 +531,101 @@ await check("다시 보기: 맞히면 1·3·7일로 늘고, 같은 날 또 맞�
   S.clearAll();
 });
 
+// ── (12/23) 손만으로 하기 · 느린 폰 메우기 ──
+const TL = await imp("js/ai/touchless.js");
+const NZ = await imp("js/ai/normalize.js");
+// 시험용으로 만든 단순한 손(실제 사람 좌표가 아님). 손바닥 길이 = size(px), 손목 = (x, y), 손가락은 위로. 엄지 쪽 = 오른쪽
+const W0 = 480, H0 = 640, BODY0 = { nose: [0.5, 0.25], rs: [0.375, 0.4], ls: [0.625, 0.4] };     // 어깨너비 120px, 어깨 높이 256px
+function makeHand(thumb, open, { x = 300, y = 330, size = 45, spread = 0, label = "Right" } = {}) {
+  const p = Array.from({ length: 21 }, () => [0, 0]);
+  [[5, 0.3, -0.95], [9, 0.05, -1], [13, -0.18, -0.95], [17, -0.4, -0.85]].forEach(([m, mx, my], k) => {
+    const a = ((1.5 - k) * spread * Math.PI) / 180, at = (n) => [mx + Math.sin(a) * n, my - Math.cos(a) * n];
+    p[m] = [mx, my];
+    [p[m + 1], p[m + 2], p[m + 3]] = open[k] ? [at(0.42), at(0.68), at(0.9)] : [at(0.35), at(0.08), at(-0.16)];
+  });
+  p[1] = [0.25, -0.2]; p[2] = [0.42, -0.5]; p[3] = thumb ? [0.8, -0.75] : [0.36, -0.75]; p[4] = thumb ? [1.1, -0.95] : [0.12, -0.8];
+  return { label, landmarks: p.map(([u, v]) => [(x + u * size) / W0, (y + v * size) / H0]) };
+}
+const shotOf = (hands, body = BODY0) => ({ width: W0, height: H0, hands, body });
+const UPHAND = makeHand(true, [1, 1, 1, 1]), LOW = makeHand(true, [1, 1, 1, 1], { y: 620 });
+function play(starter, plan, step = 66) {     // plan: [[손 배열, 몇 ms], …] → [[일, 시각], …]
+  const got = []; let now = 1000;
+  for (const [hands, ms, body] of plan) for (const end = now + ms; now < end; now += step) { const r = starter.push(shotOf(hands, body === undefined ? BODY0 : body), now); if (r) got.push([r, now]); }
+  return got;
+}
+await check("손만으로: 손을 내렸다가 올리면 시작하고, 내리면 끝난다", () => {
+  const s = TL.createStarter();
+  const got = play(s, [[[], 900], [[UPHAND], 1500], [[LOW], 1200]]);
+  assert.deepEqual(got.map((g) => g[0]), ["start", "stop"]);
+  assert.ok(got[0][1] - 1900 <= 140, "올리고 두 장 안에 시작");
+  assert.ok(got[1][1] - 3400 >= 400 && got[1][1] - 3400 <= 800, "내린 뒤 0.5초쯤에 끝");
+});
+await check("손만으로: 처음부터 올려 둔 손·한 장만 잡힌 손·스친 손으로는 기록하지 않는다", () => {
+  assert.deepEqual(play(TL.createStarter(), [[[UPHAND], 3000]]), [], "먼저 내려야 함");
+  assert.deepEqual(play(TL.createStarter(), [[[], 900], [[UPHAND], 60], [[], 900]]), [], "한 장은 잘못 본 것");
+  assert.deepEqual(play(TL.createStarter(), [[[], 900], [[UPHAND], 260], [[], 1200]]).map((g) => g[0]), ["start", "cancel"]);
+});
+await check("손만으로: 얼굴·어깨가 안 보이면 기다리고, 폰을 만지는 큰 손은 세지 않는다", () => {
+  assert.deepEqual(play(TL.createStarter(), [[[], 900, null], [[UPHAND], 1500, null]]), []);
+  const big = makeHand(true, [1, 1, 1, 1], { size: 110 });
+  assert.equal(TL.touching(shotOf([big])), true); assert.equal(TL.touching(shotOf([UPHAND])), false);
+  assert.deepEqual(play(TL.createStarter(), [[[], 900], [[big], 900], [[UPHAND], 900]]), [], "폰을 누르고 손을 거두는 동안 시작되지 않음");
+  assert.deepEqual(play(TL.createStarter(), [[[], 900], [[big], 300], [[], 900], [[UPHAND], 900], [[], 900]]).map((g) => g[0]), ["start", "stop"], "한 번 내리면 다시 됨");
+});
+await check("손만으로: 아주 길게 들고 있어도 8초에 끝난다", () => {
+  const got = play(TL.createStarter(), [[[], 900], [[UPHAND], 12000]]);
+  assert.equal(got[1][0], "stop"); assert.ok(got[1][1] - got[0][1] <= 8100);
+});
+const SIGNS = { 1: [false, [1, 0, 0, 0]], 2: [false, [1, 1, 0, 0]], 3: [false, [1, 1, 1, 0]], 4: [false, [1, 1, 1, 1], { spread: 14 }], 5: [true, [0, 0, 0, 0]], 6: [true, [1, 0, 0, 0]] };
+const numHand = (n, o = {}) => { const [th, op, x = {}] = SIGNS[n]; return makeHand(th, op, { ...x, ...o }); };
+await check("숫자 수어 1~6을 읽고, 주먹·힘 뺀 편 손·다섯 손가락 편 손은 읽지 않는다", () => {
+  for (const n of [1, 2, 3, 4, 5, 6]) assert.equal(TL.signNumber(numHand(n).landmarks, W0, H0), n, `숫자 ${n}`);
+  for (const hd of [makeHand(false, [0, 0, 0, 0]), makeHand(false, [1, 1, 1, 1]), makeHand(true, [1, 1, 1, 1], { spread: 14 }), makeHand(true, [1, 1, 0, 0])]) assert.equal(TL.signNumber(hd.landmarks, W0, H0), 0);
+  const flip = numHand(3).landmarks.map(([x, y]) => [1 - x, y]);       // 반대 손(거울)도 같게
+  assert.equal(TL.signNumber(flip, W0, H0), 3);
+});
+function hold(picker, plan, step = 66) {
+  const got = []; let now = 0, k = 0;
+  for (const [hands, ms] of plan) for (const end = now + ms; now < end; now += step) { const r = picker.push(shotOf(hands), now); k = Math.max(k, r.k); if (r.done) got.push([r.no, now]); }
+  return { got, k };
+}
+await check("숫자로 고르기: 1초 들고 있으면 한 번만 골라지고, 도중에 내리면 골라지지 않는다", () => {
+  const a = hold(TL.createPicker(5), [[[], 500], [[numHand(2)], 3500]]);
+  assert.equal(a.got.length, 1); assert.equal(a.got[0][0], 2); assert.ok(a.got[0][1] >= 1450 && a.got[0][1] <= 1750);
+  const b = hold(TL.createPicker(5), [[[], 500], [[numHand(2)], 700], [[], 700], [[numHand(2)], 700], [[], 500]]);
+  assert.deepEqual(b.got, []); assert.ok(b.k > 0.5);
+  assert.deepEqual(hold(TL.createPicker(5), [[[], 500], [[numHand(2)], 700], [[numHand(3)], 700]]).got, [], "도중에 바꾸면 처음부터");
+});
+await check("숫자로 고르기: 방금 한 수어의 끝 모양·후보보다 큰 숫자·서로 다른 두 숫자로는 골라지지 않는다", () => {
+  assert.deepEqual(hold(TL.createPicker(5), [[[numHand(1)], 4000]]).got, [], "손을 한 번 내려야 함");
+  assert.deepEqual(hold(TL.createPicker(4), [[[], 500], [[numHand(5)], 2000]]).got, [], "후보가 4개면 5는 없음");
+  assert.deepEqual(hold(TL.createPicker(5), [[[], 500], [[numHand(1), numHand(3, { x: 180, label: "Left" })], 2000]]).got, []);
+  assert.deepEqual(hold(TL.createPicker(5), [[[], 500], [[numHand(1, { y: 620 })], 2000]]).got, [], "내려 둔 손은 세지 않음");
+});
+await check("느린 폰 메우기: 초당 15장이면 30장으로, 빠른 기기·시각 없는 자료는 그대로", () => {
+  const at = (x, tm, label = "Right") => ({ width: W0, height: H0, body: BODY0, t: tm, hands: [makeHand(false, [1, 0, 0, 0], { x, label })] });
+  const slow = Array.from({ length: 16 }, (_, i) => at(200 + i * 4, 5000 + i * 66.667));
+  const out = NZ.evenFrames(slow);
+  assert.equal(out.length, 31);
+  assert.ok(Math.abs(out[1].hands[0].landmarks[0][0] * W0 - 202) < 0.01, "두 장의 가운데");
+  out.forEach((f, i) => assert.ok(i === 0 || Math.abs(f.t - out[i - 1].t - 1000 / 30) < 0.01));
+  const fast = Array.from({ length: 31 }, (_, i) => at(200 + i, 5000 + i * 33.3));
+  assert.equal(NZ.evenFrames(fast), fast);
+  const bare = slow.map(({ t: _t, ...f }) => f);
+  assert.equal(NZ.evenFrames(bare), bare);
+  assert.deepEqual(NZ.evenFrames([]), []);
+});
+await check("느린 폰 메우기: 손이 사라지거나 두 손 이름이 같아도 지어내지 않는다(가까운 장면 그대로)", () => {
+  const f = (tm, hands) => ({ width: W0, height: H0, body: BODY0, t: tm, hands });
+  const r = makeHand(false, [1, 0, 0, 0]), l = makeHand(false, [1, 0, 0, 0], { x: 180, label: "Left" });
+  const out = NZ.evenFrames([f(0, [r]), f(100, [r, l]), f(200, []), f(300, [r, { ...l, label: "Right" }]), f(400, [r])]);
+  assert.deepEqual(out.map((x) => x.hands.length), [1, 1, 2, 2, 2, 0, 0, 0, 2, 2, 2, 1, 1]);
+});
+
 // ── 6. 문구 ──
-await check("문구 표: 대화(D- V- W- N- P- G-) 문구·대본·예절에 점수·확률·정답·채점·번역 앱 표현 없음", () => {
+await check("문구 표: 대화·손만으로 하기(D- V- W- N- P- G- O- F-) 문구·대본·예절에 점수·확률·정답·채점·번역 앱 표현 없음", () => {
   const bad = /점수|\d+점|\{s\}점|확률|%|퍼센트|정확도|신뢰도|일치율|틀렸|맞았|정답|오답|채점|잘했어요|완벽|합격|성공|실패|번역/;
-  for (const [k, v] of Object.entries(COPY)) if (/^[DVWNPGO]-/.test(k)) assert.doesNotMatch(v, bad, `${k}: ${v}`);
+  for (const [k, v] of Object.entries(COPY)) if (/^[DVWNPGOF]-/.test(k)) assert.doesNotMatch(v, bad, `${k}: ${v}`);
   for (const s of SC.SCENES) for (const x of [s.title, s.role, ...s.turns.flatMap((u) => [u.lead || "", ...u.replies.map((r) => r.text)])]) assert.doesNotMatch(x, bad, `${s.id}: ${x}`);
   assert.doesNotMatch(JSON.stringify(PHRASES), bad); assert.doesNotMatch(JSON.stringify(MANNERS), bad);
 });

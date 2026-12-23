@@ -14,7 +14,9 @@ import { wordPicker } from "./lab-pick.js";
 import { startCamera as rawStartCamera, stopCamera, getStream, isOn as cameraOn, isInAppBrowser } from "../ai/camera.js";
 import { handTracker } from "../ai/hands.js";
 import { drawHands, drawBody, replay } from "../ai/draw.js";
-import { prepareFeatures, mirrorFrame, mirrorPlan } from "../ai/normalize.js";
+import { prepareFeatures, mirrorFrame, mirrorPlan, evenFrames } from "../ai/normalize.js";
+import { createStarter, createPicker } from "../ai/touchless.js";
+import { touchOn, touchPill } from "./touchless.js";
 import { rankBest, preload } from "../ai/model.js";
 import { sentenceById, CHANCE_PER_WORD, SENTENCE_RANK_SIZE } from "../data/sentences.js";
 
@@ -149,8 +151,9 @@ export function openCam() {
 export const camParts = () => {
   const box = h("div", { class: "cam-box" });
   const handState = h("span", { class: "track-pill" }, t("L-20")), bodyState = h("span", { class: "track-pill" }, t("L-44"));
-  return { box, stage: h("div", { class: "cam-stage" }, box), overlay: h("canvas", { class: "cam-overlay" }), cue: h("div", { class: "cam-cue", hidden: true }),
-    handState, bodyState, track: h("div", { class: "track-state" }, handState, bodyState), notice: h("div", { class: "cam-notice" }), ready: false, bodyHist: [], fixedBody: null };
+  const pill = touchPill(() => { if (ctx && ctx.pill === pill) resetTouch(ctx); });
+  return { pill, starter: createStarter({ maxMs: CONFIG.LAB_RECORD_MAX * 1000 }), picker: null, byHand: 0, box, stage: h("div", { class: "cam-stage" }, box), overlay: h("canvas", { class: "cam-overlay" }), cue: h("div", { class: "cam-cue", hidden: true }),
+    handState, bodyState, track: h("div", { class: "track-state" }, pill, handState, bodyState), notice: h("div", { class: "cam-notice" }), ready: false, bodyHist: [], fixedBody: null };
 };
 // 카메라가 켜져 있으면 내 모습(작게 보여 줄 때 씀), 꺼져 있으면 null
 export const selfView = () => (cameraOn() ? camVideo : null);
@@ -172,7 +175,7 @@ export function renderLabLive(el) {
 // ── (12/02) 자유 연습: 손을 비추면 AI 가 손을 점 21개로 보고(카메라 위에 그림), 1.2초마다 지금 비슷해 보이는 동작 ①②③(AI 추정)을 바꿔 보여 준다.
 // 따라 할 단어가 없다(목표가 있으면 'AI 가 맞다고 해 주기' 놀이가 되어 AI 가 사람을 채점하는 꼴이 되므로). 순위 이름만, 크기·막대·숫자로 확신 정도를 나타내지 않는다.
 // 아무것도 기록하지 않는다(단어 기록·연속 학습·배지·AI 확인 기록 모두 안 바뀜). 손이 안 보이면 마지막 순위를 그대로 둔다
-const LIVE_EVERY_MS = 1200, LIVE_FRAMES = 75, LIVE_RANK = 3;
+const LIVE_EVERY_MS = 1200, LIVE_MS = 2500, LIVE_RANK = 3;
 const CIRCLED3 = ["①", "②", "③"];
 function showLive() {
   const parts = camParts();
@@ -193,7 +196,7 @@ function showLive() {
   const c = ctx;
   const tick = async () => {
     if (ctx !== c || c.mode !== "practice" || !c.ready || c.liveBusy || document.hidden || landscape()) return;
-    const preps = makePreps(c.frames.slice(-LIVE_FRAMES)).filter((p) => !p.error);
+    const preps = makePreps(c.frames.slice()).filter((p) => !p.error);
     c.hint.hidden = preps.length > 0;
     if (!preps.length) return;
     c.liveBusy = true;
@@ -362,7 +365,10 @@ function trayHint(c) {
   if (S.free) {
     const full = S.picked.length >= FREE_MAX;
     c.startBtn.disabled = !c.ready || full;
-    c.tray.replaceChildren(...[h("p", { class: "tray-hint" }, full ? t("M-30", { k: FREE_MAX }) : t("M-26")),
+    const line = h("p", { class: "tray-hint" });
+    c.hint = () => { line.textContent = full ? t("M-30", { k: FREE_MAX }) : t(touchOn() ? "F-11" : "M-26"); };
+    c.hint();
+    c.tray.replaceChildren(...[line,
       c.file ? h("p", { class: "muted small" }, t("L-50", { "이름": c.file.name })) : null,
       S.picked.length ? h("div", { class: "tray-actions" },
         button(btn("M-27"), () => { S.picked.pop(); c.bar.replaceChildren(sentenceBar(c)); trayHint(c); }, { kind: "chip" }),
@@ -400,6 +406,8 @@ async function sentenceRank(c, frames) {
 
 // 후보를 고르는 동안: 손·어깨 칩을 숨기고, [동작 시작]이 후보보다 눈에 띄지 않게 한다
 export const choosing = (c, on) => {
+  c.choosing = on; c.picker = null;
+  if (!on && c.ready) resetTouch(c);
   const sec = c.el.querySelector(".lab");
   if (sec) sec.classList.toggle("choosing", on);
   if (c.startBtn) { c.startBtn.classList.toggle("btn-secondary", on); c.startBtn.classList.toggle("btn-primary", !on); c.startBtn.textContent = btn(on ? "L-31" : "M-21"); }
@@ -447,9 +455,9 @@ function showFreeBlocks(c) {
     h("p", { class: "tray-title" }, t("M-06")),
     h("ul", { class: "cands" }, names.map((n, i) => h("li", {},
       h("button", { class: "cand word-block", type: "button", onclick: () => add(wordByName(n)) },
-        h("span", { class: "cand-no", "aria-hidden": "true" }, CIRCLED[i] || String(i + 1)), h("strong", {}, n))))),
-    h("p", { class: "muted small" }, t("M-29"), " ",
-      h("button", { class: "link-btn", type: "button", onclick: () => openPicker((w) => add(w)) }, btn("M-31"))));
+        h("span", { class: "cand-no", "aria-hidden": "true" }, CIRCLED[i] || String(i + 1)), h("strong", {}, n)))),
+      h("li", {}, h("button", { class: "cand cand-list", type: "button", onclick: () => openPicker((w) => add(w)) }, icon("search", { stroke: 2.2 }), h("strong", {}, btn("M-31"))))),
+    h("p", { class: "muted small" }, t("M-29")));
 }
 
 // 내 문장 크게 보여 주기(상대에게 화면을 보여 줄 때). 번역이 아니라 단어를 이어 놓은 것이라고 함께 알림
@@ -486,7 +494,8 @@ function showSentenceEnd(done) {
 }
 
 // 손 좌표 → 모델 입력 준비(거울처럼 따라 했는지 보고 그대로·뒤집은 것 중 필요한 것만)
-export function makePreps(frames) {
+export function makePreps(shots) {
+  const frames = evenFrames(shots);      // 느린 기기의 성긴 좌표를 초당 30장으로 메움
   const opts = { flip: CONFIG.HANDEDNESS_FLIP, minFrames: CONFIG.LAB_MIN_HAND_FRAMES };
   const plan = mirrorPlan(frames, CONFIG.HANDEDNESS_FLIP);
   const preps = [];
@@ -519,7 +528,9 @@ export function showPractice() {
   const sizeBtn = h("button", { class: "pip-btn pip-size", type: "button", "aria-label": t("L-47") }, icon("expand", { stroke: 2.4 }));
   dictBox.classList.add("pip-target", "pip-float");
   dictBox.append(h("span", { class: "pip-label" }, t("L-10")), moveBtn, sizeBtn);
-  Object.assign(ctx, parts, { dict, startBtn });
+  const retried = ctx.retried, line = h("p", { class: "muted practice-hint" });
+  Object.assign(ctx, parts, { dict, startBtn, hint: () => { line.textContent = ctx.file ? t("L-50", { "이름": ctx.file.name }) : touchOn() ? t("F-10") : t(retried ? "L-39" : "L-14"); } });
+  ctx.hint();
 
   screen("practice", [
     header(t("L-09", { "단어": w.name }), { onBack: () => go("/lab") }),
@@ -529,7 +540,7 @@ export function showPractice() {
     shapeText,
     isLowData(w) ? h("p", { class: "info-line" }, t("L-13")) : null,
     parts.notice,
-    h("p", { class: "muted practice-hint" }, ctx.retried ? t("L-39") : ctx.file ? t("L-50", { "이름": ctx.file.name }) : t("L-14")),
+    line,
     h("div", { class: "bottom-actions" }, startBtn),
   ]);
   ctx.retried = false;
@@ -571,6 +582,7 @@ export async function initCamera() {
   if (ctx !== c || c.mode !== "practice") return;
   c.ready = true;
   syncOrientation();
+  resetTouch(c);
   startLoop();
 }
 
@@ -628,14 +640,14 @@ function startLoop() {
     c.handState.textContent = hands.length ? t("L-19") : t("L-20");
     c.handState.classList.toggle("on", hands.length > 0);
     if (c.mode === "recording" && now - lastStored >= MIN_FRAME_MS) {
-      const body = c.fixedBody || c.lastBody || null;
-      c.frames.push({ width: camVideo.videoWidth, height: camVideo.videoHeight, hands, body });
+      c.frames.push(shot(hands, now, c.fixedBody || c.lastBody || null));
       lastStored = now;
     } else if (c.live && c.mode === "practice" && now - lastStored >= MIN_FRAME_MS) {   // (12/02) 자유 연습: 최근 손 좌표만 메모리에 잠깐(기록 안 함)
-      c.frames.push({ width: camVideo.videoWidth, height: camVideo.videoHeight, hands, body: medianBody(c.bodyHist) });
-      if (c.frames.length > LIVE_FRAMES * 2) c.frames.splice(0, c.frames.length - LIVE_FRAMES);
+      c.frames.push(shot(hands, now, medianBody(c.bodyHist)));
+      while (now - c.frames[0].t > LIVE_MS) c.frames.shift();
       lastStored = now;
     }
+    touchless(c, hands, now);
   };
   const onBody = (b) => {
     if (ctx !== c) return;
@@ -643,7 +655,7 @@ function startLoop() {
     c.bodyHist.push(b);
     if (c.bodyHist.length > BODY_HIST) c.bodyHist.shift();
     shownBody = b; dirty = true;
-    c.bodyState.hidden = !handTracker.hasBody;
+    c.bodyState.hidden = !handTracker.hasBody || c.handState.hidden;
     c.bodyState.textContent = b ? t("L-43") : t("L-44");
     c.bodyState.classList.toggle("on", !!b);
   };
@@ -695,11 +707,81 @@ function recordSeconds(c) {
   return Math.min(CONFIG.LAB_RECORD_MAX, Math.max(CONFIG.LAB_RECORD_MIN, Math.round(d * 10) / 10));
 }
 
+const shot = (hands, t, body) => ({ width: camVideo.videoWidth, height: camVideo.videoHeight, hands, body, t });   // 기록하는 한 장
+const cue = (c, ...kids) => { c.cue.hidden = !kids.length; c.cue.replaceChildren(...kids); };
+function endRecord(c) {        // 기록 끝 → AI 순위
+  c.mode = "analyzing";
+  stopClip(c);
+  if (c.onFrames) c.onFrames(c, c.frames.slice());
+  else if (c.sentence) sentenceRank(c, c.frames.slice());
+  else analyze(c.frames.slice());
+}
+
+// ── (12/23) 손만으로 하기: 손을 올리면 시작·내리면 끝, 후보가 나와 있으면 숫자 수어로 고르기(계산은 ai/touchless.js) ──
+// 버튼은 그대로 있다. 자유 연습(늘 보고 있음)·기회가 있는 문장 만들기(저절로 시작되면 기회가 줄어듦)에서는 저절로 시작하지 않는다.
+const autoStart = (c) => !c.live && (!c.sentence || c.sentence.free);
+function resetTouch(c) {
+  c.starter.reset();
+  c.picker = null;
+  const able = !c.live && !c.file && handTracker.hasBody, auto = able && autoStart(c);
+  c.handState.hidden = c.bodyState.hidden = auto && touchOn();        // 저절로 시작할 때는 무엇을 하면 되는지 한 줄만
+  c.pill.show(!auto ? "" : touchOn() ? "nobody" : "off");
+  if (c.hint) c.hint();                 // 아래 안내 글도 켬·끔에 맞게
+}
+// 저절로 시작한 기록을 없던 일로(다시 하기로 세지 않음)
+function abandon(c) {
+  dropClip(c);
+  Object.assign(c, { frames: [], mode: "practice", byHand: 0 });
+  c.starter.reset();
+  cue(c);
+  c.startBtn.disabled = !c.ready;
+}
+// 버튼을 누르러 뻗은 손으로 시작된 기록은 버린다. 누른 뒤에는 손을 한 번 내려야 다시 저절로 시작한다
+document.addEventListener("click", () => {
+  const c = ctx;
+  if (!c || !c.starter) return;
+  if (c.mode === "recording" && c.byHand) abandon(c); else c.starter.reset();
+}, true);
+function touchless(c, hands, now) {
+  if (c.live || c.file || !handTracker.hasBody) return;
+  if (c.mode === "recording") {
+    const ev = c.byHand && c.starter.push(shot(hands, now, c.fixedBody), now);
+    if (ev === "stop") { c.recSec = (now - c.byHand) / 1000; c.startBtn.disabled = true; endRecord(c); }
+    else if (ev === "cancel") abandon(c);      // 스치듯 지나간 손
+    return;
+  }
+  if (!touchOn() || c.mode !== "practice" || !c.ready || document.querySelector(".modal-layer") || landscape()) { c.starter.reset(); return; }
+  const frame = shot(hands, now, medianBody(c.bodyHist));
+  if (c.choosing) {
+    const cands = [...c.tray.querySelectorAll(".cand-no")].map((x) => x.closest(".cand"));
+    c.picker ||= createPicker(cands.length);
+    c.pill.show("choose");
+    const r = c.picker.push(frame, now);
+    cands.forEach((el, i) => { el.classList.toggle("reading", i + 1 === r.no); el.style.setProperty("--k", i + 1 === r.no ? r.k.toFixed(3) : 0); });
+    if (r.no) cue(c, h("span", { class: "hold", style: { "--k": r.k.toFixed(3) } }, h("b", {}, String(r.no)))); else if (!c.cue.hidden) cue(c);
+    if (r.done) { cue(c); c.viaHand = true; cands[r.no - 1].click(); c.viaHand = false; }
+    return;
+  }
+  if (!autoStart(c) || c.startBtn.disabled) { c.starter.reset(); c.pill.show(""); return; }
+  const before = c.starter.push(frame, now) === "start" ? c.starter.before : null;
+  c.pill.show(c.starter.phase === "rec" ? "ready" : c.starter.phase);
+  if (!before) return;                  // 사전 영상은 멈추지 않는다(보면서 따라 하기)
+  c.fixedBody = medianBody(c.bodyHist);
+  c.lastBody = null;
+  c.byHand = now;                       // 시작한 시각
+  c.recSec = CONFIG.LAB_RECORD_MAX;
+  c.frames = before.map((x) => ({ ...x, body: c.fixedBody }));   // 손을 올리는 동안의 조금 앞부터
+  c.mode = "recording";
+  startClip(c);
+  cue(c, h("strong", { class: "rec-dot" }, t("F-05")), h("small", {}, t("F-06")));
+}
+
 // [동작 시작] → 사전 영상 멈춤 → 3·2·1 → 기록(사전 영상 길이) → 분석
 export function begin() {
   const c = ctx;
-  if (!c.ready || landscape()) return;
+  if (!c.ready || c.mode !== "practice" || landscape()) return;
   c.startBtn.disabled = true;
+  c.byHand = 0;
   if (c.dict) c.dict.pause();
   c.mode = "countdown";
   c.frames = [];
@@ -707,7 +789,7 @@ export function begin() {
   c.recSec = recordSeconds(c);   // 카운트다운 동안 영상 정보가 오면 녹화 시작 때 다시 정한다
   dropClip(c);
   const later = (ms, fn) => c.timers.push(setTimeout(fn, ms));
-  const show = (...kids) => { c.cue.hidden = false; c.cue.replaceChildren(...kids); };
+  const show = (...kids) => cue(c, ...kids);
   [3, 2, 1].forEach((n, i) => later(i * 1000, () => show(h("span", { class: "count" }, t("L-16", { "3/2/1": n })))));
   later(3000, () => {
     c.recSec = recordSeconds(c);
@@ -719,19 +801,15 @@ export function begin() {
     c.fixedBody = medianBody(c.bodyHist);   // 기록 직전 얼굴·어깨 위치 하나로 고정
     c.mode = "recording";
     startClip(c);
-    later(c.recSec * 1000, () => {
-      c.mode = "analyzing";
-      stopClip(c);
-      if (c.onFrames) c.onFrames(c, c.frames.slice());
-      else if (c.sentence) sentenceRank(c, c.frames.slice());
-      else analyze(c.frames.slice());
-    });
+    later(c.recSec * 1000, () => endRecord(c));
     const bar = h("span", { class: "rec-bar-fill" });
     show(h("strong", {}, t("L-17")), h("small", {}, t("L-18")), h("span", { class: "rec-bar" }, bar));
     requestAnimationFrame(() => { bar.style.transitionDuration = `${c.recSec}s`; bar.style.width = "0%"; });
   });
 }
 
+// 내 동작 영상과 겹쳐 그릴 점: 손을 올려 시작했으면 영상보다 조금 앞의 장면은 뺌
+const clipFrames = (c) => (c.byHand ? c.frames.filter((x) => x.t >= c.byHand) : c.frames);
 // 카메라의 가로세로 비율(기록한 프레임 기준, 없으면 휴대폰 세로)
 const ratioOf = (frames) => (frames[0] && frames[0].width ? (frames[0].width / frames[0].height).toFixed(4) : "0.75");
 
@@ -744,12 +822,7 @@ async function analyze(frames) {
   screen("analyzing", [header(t("L-09", { "단어": c.word.name })), h("div", { class: "cam-stage", style: { "--cam-r": ratioOf(frames) } }, h("div", { class: "cam-box" }, mini)), body]);
   c.stopReplay = replay(mini, frames, { durationMs: c.recSec * 1000 });
 
-  // 거울처럼 따라 했는지 보고(normalize.js mirrorPlan) 그대로·뒤집은 것 중 필요한 것만 모델에 넣는다
-  const opts = { flip: CONFIG.HANDEDNESS_FLIP, minFrames: CONFIG.LAB_MIN_HAND_FRAMES };
-  const plan = mirrorPlan(frames, CONFIG.HANDEDNESS_FLIP);
-  const preps = [];
-  if (plan !== "mirror") preps.push(prepareFeatures(frames, opts));
-  if (plan !== "as-is") preps.push(prepareFeatures(frames.map(mirrorFrame), opts));
+  const preps = makePreps(frames);
   const prep = preps.find((p) => !p.error) || preps[0];
   if (prep.error) {        // E-09: 순위를 찾지 않음. [다시 해보기]는 시도 횟수에 넣지 않음
     body.replaceChildren(errorBox("E-09", { [btn("L-31")]: () => showPractice() }));
@@ -811,7 +884,7 @@ function showResult(selected) {
         button(btn("L-31"), () => { recordLabRetry(); c.retried = true; showPractice(); }, { kind: "secondary" }))),
   ]);
   c.stopReplay = clip
-    ? replay(replayCanvas, c.frames, { durationMs: c.recSec * 1000, bg: false,
+    ? replay(replayCanvas, clipFrames(c), { durationMs: c.recSec * 1000, bg: false,
         clock: () => (clip.currentTime / (clip.duration > 0 && isFinite(clip.duration) ? clip.duration : c.recSec)) * c.recSec * 1000 })
     : replay(replayCanvas, c.frames, { durationMs: c.recSec * 1000 });
   // [뒤로]·탭으로 나가려 하면 L-40 확인

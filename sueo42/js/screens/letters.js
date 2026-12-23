@@ -3,7 +3,7 @@
 // 쓴 이름은 저장하지 않는다.
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
-import { header, button, icon } from "../ui.js";
+import { header, button, icon, signPic as pic } from "../ui.js";
 import { LETTERS, NUMBERS, letterOf } from "../data/talk.js";
 import { spell } from "../data/hangul.js";
 import { openSign } from "./scene.js";
@@ -11,14 +11,6 @@ import { openSign } from "./scene.js";
 const STEP_MS = 1100, MOVE_MS = 2800, MOVE_WAIT_MS = 6000;      // 차례로 보기: 한 글자를 보여 주는 시간(움직이는 글자는 영상이라 더 길게, 영상이 안 오면 6초 뒤 넘어감)
 const NAME_MAX = 8, SAMPLE = "수어";   // 아무것도 안 썼을 때 보여 주는 예
 const TABS = [["name", "N-02"], ["letters", "N-03"], ["numbers", "N-04"]];
-
-// 사전 사진(작은 것·큰 것). 숫자 몇 개는 사진이 없어 영상의 첫 그림을 씀
-const pic = (x, cls, big) => {
-  const src = big ? x.photo || x.video.replace(/_700X466\.mp4$/, "_215X161.jpg") : x.small || x.video.replace(/_700X466\.mp4$/, "_215X161.jpg");
-  const img = h("img", { class: cls, src, alt: "", loading: big ? "eager" : "lazy", decoding: "async", referrerpolicy: "no-referrer" });
-  img.addEventListener("error", () => img.classList.add("broken"), { once: true });
-  return img;
-};
 
 const clip = (x) => {          // 움직이는 글자: 영상이 올 때까지는 사전 사진이 보임
   const v = h("video", { class: "name-photo", muted: true, loop: true, playsInline: true, preload: "auto", poster: x.photo || null, "aria-label": x.name });

@@ -120,6 +120,30 @@ export function prepareFeatures(frames, { flip, minRatio = 0, minFrames = 0 }) {
   return { features, windows: windowSequences(ff) };
 }
 
+// (12/23) 느린 폰은 손 좌표가 초당 8~15장만 나온다. 모델은 초당 30장 자료로 배웠고 아래 창(33장 ≈ 1.1초)도 30장 기준이라, 그대로 넣으면 창이 2~4초로 늘어나 순위가 흐려진다.
+// 찍힌 시각(t, ms)을 보고 1/30초마다 한 장이 되게 두 장 사이를 이어 메운다(앱에서만, 학습 규칙은 그대로).
+// 사전 영상 42개로 잰 1위 개수: 초당 15장 29 → 34, 7.5장 29 → 32(docs/spec/lesson.md 「손만으로 하기」). 초당 25장이 넘는 기기는 그대로 둔다
+export function evenFrames(frames, step = 1000 / 30) {
+  const n = frames.length;
+  if (n < 2 || !(frames[0].t >= 0) || (frames[n - 1].t - frames[0].t) / (n - 1) < step * 1.2) return frames;
+  const out = [], mid = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k);
+  const pair = (fr) => fr.hands.length === 2 && fr.hands[0].label === fr.hands[1].label;     // 두 손 이름이 같으면 짝을 지을 수 없음
+  let j = 0;
+  for (let t = frames[0].t; t <= frames[n - 1].t + 0.5; t += step) {
+    while (j < n - 2 && frames[j + 1].t <= t) j++;
+    const a = frames[j], b = frames[j + 1], k = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0, near = k < 0.5 ? a : b;
+    if (pair(a) || pair(b)) { out.push({ ...near, t }); continue; }
+    const hands = [];
+    for (const label of ["Left", "Right"]) {
+      const x = a.hands.find((hd) => hd.label === label), y = b.hands.find((hd) => hd.label === label);
+      if (x && y) hands.push({ label, landmarks: x.landmarks.map((p, i) => mid(p, y.landmarks[i], k)) });
+      else if (near === a ? x : y) hands.push(near === a ? x : y);
+    }
+    out.push({ ...near, hands, t });
+  }
+  return out;
+}
+
 // 녹화(3초)는 학습 구간(AI-Hub 단어 구간, 중앙 32프레임 ≈ 1.1초)보다 길어 앞뒤 쉬는 시간이 섞인다.
 // 손이 잡힌 범위 안에서 33프레임 창을 8프레임씩 밀며 잘라 각각 30프레임으로 고른다. 맨 앞은 범위 전체.
 // 모델은 창마다 순위를 내고 합친다(model.js rank). 범위가 40프레임 이하면 전체 하나만.

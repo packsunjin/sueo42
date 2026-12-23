@@ -16,6 +16,14 @@ export function signThumb(w, cls = "thumb") {
   return img;
 }
 
+// 지문자·숫자의 사전 사진(작은 것·큰 것). 숫자 몇 개는 사진이 없어 영상의 첫 그림을 씀
+export function signPic(x, cls, big) {
+  const src = (big ? x.photo : x.small) || x.video.replace(/_700X466\.mp4$/, "_215X161.jpg");
+  const img = h("img", { class: cls, src, alt: "", loading: big ? "eager" : "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+  img.addEventListener("error", () => img.classList.add("broken"), { once: true });
+  return img;
+}
+
 // ── 선 아이콘(직접 그린 단순한 SVG, 외부 이미지 없음) ──
 const ICONS = {
   home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/>',
