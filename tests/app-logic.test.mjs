@@ -589,9 +589,9 @@ function hold(picker, plan, step = 66) {
   for (const [hands, ms] of plan) for (const end = now + ms; now < end; now += step) { const r = picker.push(shotOf(hands), now); k = Math.max(k, r.k); if (r.done) got.push([r.no, now]); }
   return { got, k };
 }
-await check("숫자로 고르기: 1초 들고 있으면 한 번만 골라지고, 도중에 내리면 골라지지 않는다", () => {
+await check("숫자로 고르기: 잠깐 들고 있으면 한 번만 골라지고, 도중에 내리면 골라지지 않는다", () => {
   const a = hold(TL.createPicker(5), [[[], 500], [[numHand(2)], 3500]]);
-  assert.equal(a.got.length, 1); assert.equal(a.got[0][0], 2); assert.ok(a.got[0][1] >= 1450 && a.got[0][1] <= 1750);
+  assert.equal(a.got.length, 1); assert.equal(a.got[0][0], 2); assert.ok(a.got[0][1] >= 1650 && a.got[0][1] <= 1950);
   const b = hold(TL.createPicker(5), [[[], 500], [[numHand(2)], 700], [[], 700], [[numHand(2)], 700], [[], 500]]);
   assert.deepEqual(b.got, []); assert.ok(b.k > 0.5);
   assert.deepEqual(hold(TL.createPicker(5), [[[], 500], [[numHand(2)], 700], [[numHand(3)], 700]]).got, [], "도중에 바꾸면 처음부터");
@@ -601,6 +601,15 @@ await check("숫자로 고르기: 방금 한 수어의 끝 모양·후보보다 
   assert.deepEqual(hold(TL.createPicker(4), [[[], 500], [[numHand(5)], 2000]]).got, [], "후보가 4개면 5는 없음");
   assert.deepEqual(hold(TL.createPicker(5), [[[], 500], [[numHand(1), numHand(3, { x: 180, label: "Left" })], 2000]]).got, []);
   assert.deepEqual(hold(TL.createPicker(5), [[[], 500], [[numHand(1, { y: 620 })], 2000]]).got, [], "내려 둔 손은 세지 않음");
+});
+await check("숫자로 고르기: 하던 수어로 골라지지 않게 두 손을 올렸거나, 움직이거나, 얼굴 앞에 있는 손은 읽지 않는다", () => {
+  const other = makeHand(true, [1, 1, 1, 1], { x: 180, label: "Left" });
+  assert.deepEqual(hold(TL.createPicker(5), [[[], 500], [[numHand(1), other], 2500]]).got, [], "두 손");
+  assert.deepEqual(hold(TL.createPicker(5), [[[], 500], [[numHand(1, { x: 240, y: 190 })], 2500]]).got, [], "얼굴 앞");
+  const p = TL.createPicker(5); let done = 0;
+  for (let i = 0; i < 8; i++) p.push(shotOf([]), i * 66);
+  for (let i = 0; i < 60; i++) if (p.push(shotOf([numHand(1, { y: 330 + 60 * Math.sin(i / 3) })]), 528 + i * 66).done) done += 1;
+  assert.equal(done, 0, "움직이는 손");
 });
 await check("느린 폰 메우기: 초당 15장이면 30장으로, 빠른 기기·시각 없는 자료는 그대로", () => {
   const at = (x, tm, label = "Right") => ({ width: W0, height: H0, body: BODY0, t: tm, hands: [makeHand(false, [1, 0, 0, 0], { x, label })] });

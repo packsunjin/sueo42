@@ -63,13 +63,14 @@ export function openWordPicker(stage) {
   wordPicker({ title: t("L-02"), stage, tried: (w) => isTried(s, w.no), onPick: (w) => go(`/lab/word/${w.no}`) });
 }
 
-// (11/25) 문장 만들기: 예시 문장 고르기 #/lab/sentence. 문장 = 내가 할 말이라 연두 말풍선
+// (11/25) 문장 만들기: 예시 문장 고르기 #/lab/sentence. 문장 = 내가 할 말이라 연두 말풍선. 끝까지 해 본 문장에는 표시
 export function renderSentencePick(el) {
+  const done = getState().sentences || {};
   el.append(h("section", { class: "fit sentence-pick" },
     header(t("M-01"), { onBack: () => go("/lab") }),
     h("p", { class: "muted small" }, t("M-02")),
     h("ul", { class: "sentence-list" }, SENTENCES.map((s) => h("li", {},
-      h("button", { type: "button", onclick: () => go(`/lab/sentence/${s.id}`) }, s.text))),
+      h("button", { type: "button", "aria-label": `${s.text}${done[s.id] ? ` (${t("C-16")})` : ""}`, onclick: () => go(`/lab/sentence/${s.id}`) }, s.text, done[s.id] ? icon("check", { stroke: 3.2 }) : null))),
       h("li", {}, h("button", { class: "free", type: "button", onclick: () => go("/lab/sentence/free") }, icon("pen", { stroke: 2.2 }), t("M-24")))),
     h("p", { class: "muted sentence-note" }, t("M-16"))));
 }

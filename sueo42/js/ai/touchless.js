@@ -7,7 +7,7 @@ const STAY = 1.55;      // 기록하는 동안은 여기까지 내려와도 하�
 const NEAR = 0.7;       // 손바닥 길이가 어깨너비의 이만큼보다 크면 폰을 만지는 손(카메라에 아주 가까움) → 세지 않음
 const SIDE = 2.4;       // 몸 가운데에서 옆으로 이보다 멀면 다른 사람 손
 
-// 손마다 어디에 있나(어깨너비 = 1): down 은 어깨에서 아래로, side 는 몸 가운데에서 옆으로, palm 은 손바닥 길이. 얼굴·어깨가 안 보이면 알 수 없으므로 null
+// 손마다 어디에 있나(어깨너비 = 1): down 은 어깨에서 아래로, x·side 는 몸 가운데에서 옆으로, face 는 코에서 떨어진 거리, palm 은 손바닥 길이. 얼굴·어깨가 안 보이면 알 수 없으므로 null
 function places(frame) {
   const { width: W, height: H, body } = frame;
   if (!body || !body.rs || !body.ls) return null;
@@ -15,14 +15,16 @@ function places(frame) {
   const wide = Math.hypot(rx - lx, ry - ly), cx = (rx + lx) / 2, cy = (ry + ly) / 2;
   if (!(wide > W * 0.08)) return null;
   return (frame.hands || []).map((hand) => {
-    const p = hand.landmarks, wx = p[0][0] * W, wy = p[0][1] * H, mx = p[9][0] * W, my = p[9][1] * H;
-    return { hand, down: ((wy + my) / 2 - cy) / wide, side: Math.abs((wx + mx) / 2 - cx) / wide, palm: Math.hypot(wx - mx, wy - my) / wide };
+    const p = hand.landmarks, wx = p[0][0] * W, wy = p[0][1] * H, mx = p[9][0] * W, my = p[9][1] * H, x = ((wx + mx) / 2 - cx) / wide, down = ((wy + my) / 2 - cy) / wide;
+    const face = body.nose ? Math.hypot(x - (body.nose[0] * W - cx) / wide, down - (body.nose[1] * H - cy) / wide) : 9;
+    return { hand, down, x, side: Math.abs(x), face, palm: Math.hypot(wx - mx, wy - my) / wide };
   });
 }
+const isUp = (line) => (x) => x.down < line && x.palm < NEAR && x.side < SIDE;
 // 올린 손만 고른다
 export function raised(frame, line = UP) {
   const all = places(frame);
-  return all && all.filter((x) => x.down < line && x.palm < NEAR && x.side < SIDE).map((x) => x.hand);
+  return all && all.filter(isUp(line)).map((x) => x.hand);
 }
 // 폰을 만지는 손(카메라에 아주 가까운 손)이 있나
 export const touching = (frame) => (places(frame) || []).some((x) => x.palm >= NEAR);
@@ -88,27 +90,26 @@ export function signNumber(landmarks, width, height) {
   return n === 4 && open < 22 ? 0 : n;         // 힘 뺀 손을 4 로 읽지 않게
 }
 
-// 후보 고르기: 같은 숫자를 holdMs 동안 들고 있으면 done(한 번만). 내리거나 다른 모양이 되면 처음부터(= 취소).
-// 처음과 고른 뒤에는 숫자가 한 번 사라져야 다시 읽는다 — 방금 한 수어의 끝 모양이나 들고 있던 숫자로 또 고르지 않게
-export function createPicker(count, { holdMs = 1000, gapMs = 260 } = {}) {
-  let no = 0, since = 0, last = 0, lock = true, seen = -1;
+// 후보 고르기: 같은 숫자를 holdMs 동안 가만히 들고 있으면 done(한 번만). 내리거나 다른 모양이 되면 처음부터(= 취소).
+// 하던 수어를 숫자로 잘못 읽지 않게: 한 손만 올려서, 얼굴에서 떨어진 곳에, 움직이지 않고 든 것만 읽는다. 그리고 손을 한 번 내린 다음부터 읽는다.
+//   (이 조건이 없을 때는 사전 영상 42개 중 5개가 숫자로 골라졌고, 있으면 0개)
+const STILL = 0.22, FACE = 0.55;
+export function createPicker(count, { holdMs = 1200, gapMs = 260 } = {}) {
+  let no = 0, since = 0, last = 0, from = null, lock = true, restFrom = -1;
   return {
     push(frame, now) {
-      if (seen < 0) seen = now;
-      let n = 0;
-      for (const hand of raised(frame) || []) {
-        const r = signNumber(hand.landmarks, frame.width, frame.height);
-        if (r > 0 && r <= count) n = n && n !== r ? -1 : r;      // 두 손이 서로 다른 숫자면 읽지 않음
-      }
+      const up = (places(frame) || []).filter(isUp(UP)), one = up.length === 1 && up[0].face > FACE ? up[0] : null;
+      let n = one ? signNumber(one.hand.landmarks, frame.width, frame.height) : 0;
+      if (n > count) n = 0;
       if (lock) {
-        if (n > 0) seen = now; else if (now - seen > gapMs) lock = false;
+        if (up.length || !frame.body) restFrom = -1; else if (restFrom < 0) restFrom = now; else if (now - restFrom > gapMs) { lock = false; restFrom = -1; }
         return { no: 0, k: 0, done: false };
       }
-      if (n > 0 && n === no) last = now;
-      else if (n > 0) { no = n; since = last = now; }
+      if (n > 0 && (n !== no || Math.hypot(one.x - from.x, one.down - from.down) > STILL)) { no = n; since = last = now; from = one; }
+      else if (n > 0) last = now;
       else if (now - last > gapMs) no = 0;
       const r = { no, k: no ? Math.min(1, (now - since) / holdMs) : 0, done: false };
-      if (r.k >= 1) { r.done = lock = true; no = 0; seen = now; }
+      if (r.k >= 1) { r.done = lock = true; no = 0; }
       return r;
     },
   };

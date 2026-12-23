@@ -93,7 +93,7 @@ function showLine(c, { turn, label, first }) {
   const area = h("div", { class: "pick-area" });
   const reveal = (text) => {
     const right = text === line.text;
-    bubble.replaceChildren(h("span", { class: "lead" }, turn.lead), h("span", { class: "big" }, line.text));
+    bubble.replaceChildren(h("span", { class: "big" }, line.text));      // 자리 설명(lead)은 맞혀 보는 동안에만(상황 대화와 같음)
     area.replaceChildren(note(right, t(right ? "K-02" : "K-03")),
       ...(first ? [h("p", { class: "soon-title" }, t("K-07")), h("ul", { class: "replies soon" }, turn.replies.map((r) => h("li", { class: "reply" }, h("strong", {}, r.text))))] : []));
     act.open();
