@@ -2,9 +2,12 @@
 // 통역이 아니다: 쓴 글을 그대로 보여 주고, 글 안에 수어 영상이 있는 말이 있으면 '수어로도 해 볼 수 있는 말'로 알려 줄 뿐이다.
 // [소리로 읽기]: 이 기기에 들어 있는 한국어 목소리만 쓴다(인터넷 목소리는 글이 밖으로 나가므로 안 씀). 그런 목소리가 없으면 버튼이 안 나온다.
 // 쓴 말은 기록에 넣지 않고 어디로도 보내지 않는다(화면을 나가면 사라짐).
+// (12/23) [말로 쓰기]: 내가 한 말이 글이 되어 상대 쪽에 바로 나온다(js/speech.js — 말소리가 브라우저 회사 서버로 가므로 처음에 알리고 허락을 받음).
+// (12/23) 글에 나온 말의 사전 수어 영상을 상대 쪽에 바로 세워서 보여 줄 수 있다([상대에게 보여 주기]). 영상은 사전 것 그대로, 출처도 같이.
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
-import { button, icon, openModal } from "../ui.js";
+import { button, dictVideo, icon, openModal, sourceLine, toast } from "../ui.js";
+import { canListen, speechAllowed, allowSpeech, listen } from "../speech.js";
 import { back } from "../router.js";
 import { findSigns } from "../data/talk.js";
 import { PHRASES } from "../data/phrases.js";
@@ -14,29 +17,30 @@ const INK = { near: "#0f3d2b", far: "#0b5fa5" };     // 이쪽·저쪽이 쓴 �
 const sizeOf = (s) => { const n = [...s].length; return n <= 10 ? 44 : n <= 22 ? 36 : n <= 45 ? 28 : n <= 90 ? 22 : 18; };
 
 export function renderMeet(el) {
-  const S = { text: "", strokes: [], undo: null, flip: true, pen: false };
+  const S = { text: "", strokes: [], undo: null, flip: true, pen: false, sign: null, stopEar: null };
   const farText = h("p", { class: "meet-text", "aria-hidden": "true" });
   const farHint = h("p", { class: "meet-hint" }, t("W-13"));
   const input = h("textarea", { class: "meet-text meet-input", placeholder: t("W-02"), "aria-label": t("W-02"), rows: 3, maxlength: 200, autocomplete: "off",
-    oninput: () => { S.text = input.value; S.undo = null; sync(); } });
+    oninput: () => { S.text = input.value; S.undo = null; S.sign = null; sync(); } });
   const near = board("near", input), far = board("far", farText, farHint);
   const signs = h("div", { class: "meet-signs" });
   const clearBtn = h("button", { class: "meet-btn", type: "button", onclick: clear });
   const flipBtn = h("button", { class: "meet-btn", type: "button", onclick: () => { S.flip = !S.flip; layout(); } });
   const synth = window.speechSynthesis;
   const koVoice = () => (synth ? synth.getVoices().find((v) => /^ko/i.test(v.lang) && v.localService) : null);
-  const readBtn = h("button", { class: "meet-btn", type: "button", "aria-label": t("W-15"), title: t("W-15"), onclick: read }, icon("speaker", { stroke: 2.2 }));
-  const seg = [["W-04", "text", false], ["W-05", "pen", true]].map(([id, ic, pen]) =>
-    h("button", { class: "meet-seg", type: "button", onclick: () => { S.pen = pen; layout(); if (!pen) input.focus(); } }, icon(ic, { stroke: 2.2 }), h("span", {}, btn(id))));
+  // 아래 도구: 그림 + 짧은 이름, 한 줄
+  const tool = (ic, id, onclick) => h("button", { class: "meet-tool", type: "button", onclick }, icon(ic, { stroke: 2.1 }), h("span", {}, btn(id)));
+  const readBtn = tool("speaker", "W-15", read);
+  const earBtn = canListen() ? tool("mic", "W-16", ear) : null;
+  const seg = [["W-04", "text", false], ["W-05", "pen", true]].map(([id, ic, pen]) => tool(ic, id, () => { S.pen = pen; layout(); if (!pen) input.focus(); }));
   const section = h("section", { class: "meet", "aria-label": t("W-01") },
     far.el,
     h("div", { class: "meet-mid" },
-      h("button", { class: "meet-btn", type: "button", "aria-label": btn("C-09"), onclick: () => back("/talk") }, icon("back", { stroke: 2.4 })),
+      h("button", { class: "btn-back", type: "button", "aria-label": btn("C-09"), onclick: () => back("/talk") }, icon("back", { stroke: 2.4 })),
       h("h1", {}, t("W-01")), flipBtn, clearBtn),
     near.el,
     signs,
-    h("div", { class: "meet-tools" }, h("div", { class: "meet-segs", role: "group" }, seg), readBtn,
-      h("button", { class: "meet-btn wide", type: "button", onclick: openPhrases }, icon("list", { stroke: 2.2 }), h("span", {}, btn("W-06")))));
+    h("div", { class: "meet-tools" }, seg, earBtn, readBtn, tool("list", "W-06", openPhrases)));
   el.append(section);
 
   // 판 하나 = 글 + 그 위에 겹친 손글씨 칸
@@ -89,11 +93,58 @@ export function renderMeet(el) {
     clearBtn.disabled = empty && !S.undo;
     drawRead();
     clearBtn.replaceChildren(icon(canUndo ? "replay" : "eraser", { stroke: 2.2 }), h("span", {}, btn(canUndo ? "W-14" : "W-07")));
+    drawFar();
     const found = findSigns(S.text).slice(0, 6);
-    signs.replaceChildren(...(found.length
-      ? [h("p", {}, t("W-10")), h("ul", {}, found.map((f) => h("li", {}, h("button", { class: "say-pill", type: "button", onclick: () => openSign(f.sign) }, f.label))))]
-      : empty ? [h("p", {}, t("W-03")), h("p", {}, t("W-11"))] : []));
+    signs.replaceChildren(...(S.sign
+      ? [h("div", { class: "row-between" }, h("p", {}, t("W-28", { "단어": S.sign.name })), button(btn("W-19"), () => { S.sign = null; sync(); }, { kind: "chip" }))]
+      : found.length
+        ? [h("p", {}, t("W-10")), h("ul", {}, found.map((f) => h("li", {}, h("button", { class: "say-pill", type: "button", onclick: () => pickSign(f.sign) }, f.label))))]
+        : empty ? [h("p", {}, t("W-03")), h("p", {}, t(earBtn ? "W-27" : "W-11"))] : []));
     draw();
+  }
+  // 수어 영상 창. 마주 보기일 때는 상대 쪽에 바로 세워서 보여 줄 수 있음
+  function pickSign(sign) {
+    openSign(sign, S.flip ? { act: (close) => button([icon("flip", { stroke: 2.2 }), btn("W-18")], () => { close(); S.sign = sign; sync(); }, { kind: "primary", cls: "btn-big" }) } : {});
+  }
+  let shown = null;
+  function drawFar() {
+    if (S.sign === shown) return;
+    shown = S.sign;
+    const old = far.el.querySelector(".meet-video");
+    if (old) old.remove();
+    far.el.classList.toggle("showing", !!shown);
+    if (shown) far.el.append(h("div", { class: "meet-video" }, dictVideo(shown, { tools: false, source: sourceLine(shown, { link: false }) })));
+  }
+  // 말로 쓰기: 처음 한 번은 말소리가 어디로 가는지 알리고 허락을 받음
+  function ear() {
+    if (S.stopEar) { S.stopEar(); return; }
+    if (speechAllowed()) { hear(); return; }
+    const m = openModal(h("div", { class: "phrase-sheet" }, h("h2", {}, t("W-20")), h("p", {}, t("W-21")),
+      h("div", { class: "btn-col sheet-acts" }, button(btn("W-22"), () => { allowSpeech(); m.close(); hear(); }, { kind: "primary", cls: "btn-big" }), button(btn("W-23"), () => m.close(), { kind: "secondary" }))), { sheet: true });
+  }
+  function hear() {
+    if (synth) synth.cancel();
+    S.pen = false; S.sign = null; layout();
+    input.blur();
+    const before = { text: S.text, strokes: S.strokes };      // 못 들었으면 쓰던 것을 그대로 돌려놓음
+    S.text = ""; S.strokes = [];
+    const mark = (on) => {
+      earBtn.classList.toggle("on", on); earBtn.setAttribute("aria-pressed", String(on));
+      earBtn.lastChild.textContent = btn(on ? "W-17" : "W-16");
+      input.placeholder = t(on ? "W-26" : "W-02"); farHint.textContent = t(on ? "W-29" : "W-13");
+    };
+    mark(true); sync();
+    let got = false;
+    S.stopEar = listen({
+      onText: (text) => { if (!section.isConnected || !text) return; got = true; S.text = text.slice(0, 200); S.undo = null; sync(); },
+      onEnd: (why) => {
+        S.stopEar = null;
+        if (!section.isConnected) return;
+        mark(false);
+        if (!got) Object.assign(S, before);
+        sync();
+        if (why) toast(t(why === "blocked" ? "W-24" : "W-25"));
+      } });
   }
   function drawRead() { readBtn.hidden = !koVoice(); readBtn.disabled = !S.text.trim(); readBtn.setAttribute("aria-pressed", String(!!(synth && synth.speaking))); }
   function read() {
@@ -106,10 +157,11 @@ export function renderMeet(el) {
   if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", drawRead);   // 목소리 목록은 늦게 오기도 함
   function clear() {
     if (!S.text && !S.strokes.length && S.undo) { S.text = S.undo.text; S.strokes = S.undo.strokes; S.undo = null; }
-    else { S.undo = { text: S.text, strokes: S.strokes }; S.text = ""; S.strokes = []; }
+    else { S.undo = { text: S.text, strokes: S.strokes }; S.text = ""; S.strokes = []; S.sign = null; }
     sync();
   }
   function layout() {
+    if (!S.flip && S.sign) { S.sign = null; sync(); }
     section.classList.toggle("flip", S.flip);
     section.classList.toggle("pen", S.pen);
     flipBtn.replaceChildren(icon("flip", { stroke: 2.2 }), h("span", {}, btn(S.flip ? "W-08" : "W-09")));
@@ -120,7 +172,7 @@ export function renderMeet(el) {
     const m = openModal(h("div", { class: "phrase-sheet" },
       h("div", { class: "row-between" }, h("h2", {}, t("W-12")), button(btn("C-10"), () => m.close(), { kind: "chip" })),
       PHRASES.map((p) => h("section", {}, h("h3", {}, p.topic),
-        h("ul", {}, p.list.map((x) => h("li", {}, h("button", { class: "phrase", type: "button", onclick: () => { m.close(); S.text = x; S.undo = null; sync(); } }, x))))))), { sheet: true });
+        h("ul", {}, p.list.map((x) => h("li", {}, h("button", { class: "phrase", type: "button", onclick: () => { m.close(); S.text = x; S.undo = null; S.sign = null; sync(); } }, x))))))), { sheet: true });
   }
 
   // 자판이 올라오면 남은 높이에 맞춰 두 판을 같이 줄인다(상대 쪽 글이 계속 보이게)
@@ -138,6 +190,7 @@ export function renderMeet(el) {
   document.addEventListener("visibilitychange", keepOn);
   layout(); sync(); fit();
   return () => {
+    if (S.stopEar) S.stopEar();
     if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); }
     removeEventListener("resize", fit);
     document.removeEventListener("visibilitychange", keepOn);

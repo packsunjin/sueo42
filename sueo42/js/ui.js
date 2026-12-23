@@ -286,6 +286,12 @@ export function greetVideo(item, { times = 2 } = {}) {
   return box;
 }
 
+// ── 단어를 묶음마다 알약으로(검색·단어 고르기 창이 같이 씀). 해 본 단어는 단계 색으로 채움 ──
+export function wordGroup(title, stage, words, onPick, tried = () => false) {
+  return h("section", { class: "word-group", "data-stage": stage }, h("h2", {}, title), h("ul", { class: "say-row" }, words.map((w) => h("li", {},
+    h("button", { class: `say-pill ${tried(w) ? "tried" : ""}`, type: "button", onclick: () => onPick(w) }, w.name, tried(w) ? h("span", { class: "sr-only" }, t("C-16")) : null)))));
+}
+
 // ── 레벨 막대 ──
 export function levelBar(info) {
   return h("div", { class: "level-bar" },

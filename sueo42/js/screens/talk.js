@@ -7,51 +7,49 @@ import { getState } from "../store.js";
 import { sceneDone } from "../game/progress.js";
 import { SCENES, openScenes } from "../data/scenes.js";
 import { MANNERS, MANNER_SOURCES } from "../data/manners.js";
+import { PHRASES } from "../data/phrases.js";
 import { partnerLine, nextScene } from "./scene.js";
 
 const firstPic = (scene) => scene.turns.map(partnerLine).find(Boolean).item;   // 상대가 처음 하는 수어의 사전 그림
+const doneMark = (s, scene) => (sceneDone(s, scene.id) ? h("span", { class: "tried-mark", role: "img", "aria-label": t("C-16") }, icon("check", { stroke: 3 })) : null);
 
-// '다음에 할 대화' 카드 — 대화 탭과 홈이 같이 씀(more: 대화 탭에서는 [다른 상황 고르기]도 같이)
-// compact: 홈처럼 좁은 자리 — 버튼 줄 없이 카드 전체를 누른다
-export function sceneCard(scene, { label = t("D-02"), more = false, compact = false } = {}) {
-  const start = () => go(`/talk/scene/${scene.id}`);
-  return h("div", { class: `scene-card ${compact ? "compact" : ""}` },
-    h("button", { class: "scene-card-main", type: "button", onclick: start },
-      h("span", { class: "scene-card-pic" }, signThumb(firstPic(scene), "scene-card-img"), h("span", { class: "scene-card-bubble", "aria-hidden": "true" }, icon(scene.icon, { stroke: 2.2 }))),
-      h("span", { class: "scene-card-text" },
-        h("span", { class: "scene-card-label" }, label),
-        h("strong", {}, scene.title),
-        h("span", { class: "scene-card-role" }, scene.role)),
-      compact ? h("span", { class: "scene-card-arrow", "aria-hidden": "true" }, icon("arrow", { stroke: 2.6 })) : null),
-    compact ? null : h("div", { class: "scene-card-btns" },
-      button(btn("D-04"), start, { kind: "primary", cls: "scene-card-go" }),
-      more ? button(btn("D-05"), () => go("/talk/scenes"), { kind: "secondary" }) : null));
-}
-
+// (12/23) 대화 탭 첫 화면: 지금 농인과 이야기할 때 쓰는 '마주 보고 대화하기'가 맨 위, 그 아래 네 가지, 그 아래 메신저 목록처럼 말을 걸어 온 사람들(다음에 할 대화가 맨 위).
+// 목록은 화면 높이에 들어가는 만큼만 보이고(css .chats, 스크롤 줄이기) 나머지는 [다른 상황 고르기]에 다 있다
+const CHATS = 6;
 export function renderTalk(el) {
-  const next = nextScene(getState());
-  const tile = (ic, id, path) => h("li", {}, h("button", { class: "talk-tile", type: "button", onclick: () => go(path) },
-    h("span", { class: "talk-tile-icon", "aria-hidden": "true" }, icon(ic, { stroke: 2.2 })), h("strong", {}, t(id))));
-  el.append(h("section", { class: "talk-hub" },
+  const s = getState(), next = nextScene(s);
+  const rest = [...openScenes(), ...SCENES.filter((x) => x.stage)].filter((x) => x !== next);
+  const chats = [next, ...rest.filter((x) => !sceneDone(s, x.id)), ...rest.filter((x) => sceneDone(s, x.id))].slice(0, CHATS);
+  const tile = (ic, id, path, tone) => h("li", {}, h("button", { class: "talk-tile", type: "button", "data-tone": tone, onclick: () => go(path) },
+    h("span", { class: "talk-tile-icon", "aria-hidden": "true" }, icon(ic, { stroke: 2.1 })), h("strong", {}, t(id))));
+  el.append(h("section", { class: "talk-hub fit" },
     header(t("D-01")),
-    sceneCard(next, { more: true }),
-    h("button", { class: "meet-entry", type: "button", onclick: () => go("/talk/meet") },
-      h("span", { class: "meet-entry-art", "aria-hidden": "true" }, h("i", {}, "?"), h("i", {}, "!")),
-      h("span", { class: "meet-entry-text" }, h("strong", {}, t("D-06")), h("span", {}, t("D-07")))),
-    h("ul", { class: "talk-tiles" },
-      tile("hand", "D-08", "/talk/real"), tile("abc", "D-09", "/talk/name"),
-      tile("people", "D-10", "/talk/pair"), tile("manner", "D-11", "/talk/manners")),
+    h("div", { class: "talk-tools" },
+      h("button", { class: "meet-entry", type: "button", onclick: () => go("/talk/meet") },
+        // 그림: 마주 앉은 두 사람이 같은 글을 저마다 바로 읽는 모습(실제 화면과 같은 배치)
+        h("span", { class: "meet-entry-art", "aria-hidden": "true" }, h("i", {}, PHRASES[0].list[0]), h("i", {}, PHRASES[0].list[0])),
+        h("span", { class: "meet-entry-text" }, h("strong", {}, t("D-06")), h("span", {}, t("D-07")))),
+      h("ul", { class: "talk-tiles" },
+        tile("hand", "D-08", "/talk/real", "them"), tile("abc", "D-09", "/talk/name", "me"),
+        tile("people", "D-10", "/talk/pair", "play"), tile("manner", "D-11", "/talk/manners", "plain"))),
+    h("div", { class: "talk-chats" },
+      h("div", { class: "row-between" }, h("h2", {}, t("D-02")), button(btn("D-05"), () => go("/talk/scenes"), { kind: "chip" })),
+      h("ul", { class: "chats" }, chats.map((scene, i) => h("li", {},
+        h("button", { class: `chat-row ${i ? "" : "next"}`, type: "button", onclick: () => go(`/talk/scene/${scene.id}`) },
+          signThumb(firstPic(scene), "chat-pic"),
+          h("span", { class: "row-text" }, h("strong", {}, scene.title), h("small", {}, scene.role)),
+          doneMark(s, scene)))))),
     h("p", { class: "source" }, t("C-24"))));
 }
 
-// ── 상황 고르기 ──
+// ── 상황 고르기: 13개를 한 화면에 ──
 export function renderScenes(el) {
   const s = getState();
   const card = (scene) => h("li", { "data-stage": scene.stage || undefined },
     h("button", { class: "scene-row", type: "button", onclick: () => go(`/talk/scene/${scene.id}`) },
-      h("span", { class: "scene-row-icon", "aria-hidden": "true" }, icon(scene.icon, { stroke: 2.2 })),
+      h("span", { class: "scene-row-icon", "aria-hidden": "true" }, icon(scene.icon, { stroke: 2.1 })),
       h("span", { class: "scene-row-text" }, scene.stage ? h("small", {}, t("C-14", { n: scene.stage })) : null, h("strong", {}, scene.title)),
-      sceneDone(s, scene.id) ? h("span", { class: "tried-mark", role: "img", "aria-label": t("C-16") }, icon("check", { stroke: 3 })) : null));
+      doneMark(s, scene)));
   el.append(h("section", { class: "scene-list" },
     header(t("D-12"), { backTo: "/talk" }),
     h("h2", {}, t("D-13")),
@@ -60,18 +58,18 @@ export function renderScenes(el) {
     h("ul", { class: "scene-grid" }, SCENES.filter((x) => x.stage).map(card))));
 }
 
-// ── 대화 예절: 카드 한 장씩 ──
+// ── 대화 예절: 큰 카드 한 장씩(옆으로 밀거나 버튼으로 넘김) ──
 export function renderManners(el) {
   let i = 0;
   const slot = h("div", { class: "manner-slot", "aria-live": "polite" });
   const dots = h("p", { class: "manner-count" });
   const prev = button(btn("G-03"), () => move(-1), { kind: "secondary" });
   const next = button(btn("G-02"), () => move(1), { kind: "primary" });
-  function move(d) { i = Math.max(0, Math.min(MANNERS.length - 1, i + d)); draw(); }
-  function draw() {
+  function move(d) { const to = Math.max(0, Math.min(MANNERS.length - 1, i + d)); if (to !== i) { i = to; draw(d); } }
+  function draw(d = 0) {
     const m = MANNERS[i], src = MANNER_SOURCES[m.src];
-    slot.replaceChildren(h("article", { class: "manner-card", "data-tone": i % 4 },
-      h("span", { class: "manner-icon", "aria-hidden": "true" }, icon(m.icon, { stroke: 2.2 })),
+    slot.replaceChildren(h("article", { class: `manner-card ${d < 0 ? "from-left" : d > 0 ? "from-right" : ""}`, "data-tone": i % 4 },
+      h("span", { class: "manner-icon", "aria-hidden": "true" }, icon(m.icon, { stroke: 1.8 })),
       h("h2", {}, m.title),
       h("p", {}, m.text),
       h("a", { class: "manner-src", href: src.url, target: "_blank", rel: "noopener" }, t("G-04", { "기관": src.name }))));
@@ -85,5 +83,5 @@ export function renderManners(el) {
   slot.addEventListener("pointerup", (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) move(e.clientX < x0 ? 1 : -1); x0 = null; });
   slot.addEventListener("pointercancel", () => { x0 = null; });
   draw();
-  el.append(h("section", { class: "manners" }, header(t("G-01"), { backTo: "/talk" }), slot, dots, h("div", { class: "manner-nav" }, prev, next)));
+  el.append(h("section", { class: "manners fit" }, h("div", { class: "row-between" }, header(t("G-01"), { backTo: "/talk" }), dots), slot, h("div", { class: "btn-row manner-nav" }, prev, next)));
 }

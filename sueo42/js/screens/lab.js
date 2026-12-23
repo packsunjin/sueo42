@@ -1,14 +1,16 @@
 // [직접 해보기 S10~S15] 카메라 안내(처음 한 번) → 연습(사전 영상 + 내 카메라, 3·2·1 뒤 손 좌표 기록) → 분석 중 → 결과(AI 추정 순위 ①② + 사전 영상 ⇄ 내 손 좌표 나란히, 사용자가 고름) → 42개 목록 고르기 → 기록됨.
 // 점수·확률·%·맞음/틀림은 쓰지 않는다. 카메라는 [다음 단어]로 이어 가는 동안 끄지 않고, 직접 해보기 밖으로 나가면 끈다.
 import { h } from "../util.js";
-import { t, btn, stageLabel } from "../copy.js";
+import { t, btn } from "../copy.js";
 import { CONFIG, isTrialModel } from "../../config.js";
-import { header, button, dictVideo, errorBox, spinner, trialTag, levelBar, openModal, confirmModal, go, icon } from "../ui.js";
+import { header, button, dictVideo, errorBox, spinner, trialTag, levelBar, confirmModal, go, icon } from "../ui.js";
 import { setLeaveGuard } from "../router.js";
-import { allWords, wordByNo, wordsOfStage, stageNumbers, matchWord, isLowData } from "../data/words.js";
+import { allWords, wordByNo, isLowData } from "../data/words.js";
 import { getState, recordLabChoice, recordLabRetry, recordSentenceDone, setCameraIntroSeen } from "../store.js";
 import { levelInfo } from "../game/progress.js";
 import { makeFloating } from "../pip.js";
+import { dots42 } from "../dots.js";
+import { wordPicker } from "./lab-pick.js";
 import { startCamera as rawStartCamera, stopCamera, getStream, isOn as cameraOn, isInAppBrowser } from "../ai/camera.js";
 import { handTracker } from "../ai/hands.js";
 import { drawHands, drawBody, replay } from "../ai/draw.js";
@@ -252,10 +254,10 @@ function showIntro() {
   }, { kind: "primary", cls: "btn-big" });
   screen("intro", [
     header(t("L-05"), { onBack: ctx.onIntroBack || (() => go("/lab")) }),
-    h("p", {}, t("L-06")),
-    h("p", {}, t("L-07")),
-    errSlot,
     fig,
+    h("p", {}, t("L-07")),
+    h("p", {}, t("L-06")),
+    errSlot,
     h("div", { class: "bottom-actions" }, onBtn),
   ], { tabbar: true });
 }
@@ -269,13 +271,13 @@ function poseFigure() {
   svg.setAttribute("aria-hidden", "true");
   // 화면 안에 얼굴·양어깨·손이 들어오게 서는 법(틀 모서리 + 사람 윤곽 + 손이 들어올 자리). 손 모양은 그리지 않음(수어로 오해되지 않게)
   svg.innerHTML = `
-    <rect x="14" y="6" width="172" height="138" rx="18" fill="#e3f6ea"/>
-    <g fill="none" stroke="#17804f" stroke-width="4" stroke-linecap="round">
+    <rect x="14" y="6" width="172" height="138" rx="22" fill="#e6f6cf"/>
+    <g fill="none" stroke="#0f4a2f" stroke-width="4" stroke-linecap="round">
       <path d="M28 30V22a8 8 0 0 1 8-8h8"/><path d="M156 14h8a8 8 0 0 1 8 8v8"/>
       <path d="M172 120v8a8 8 0 0 1-8 8h-8"/><path d="M44 136h-8a8 8 0 0 1-8-8v-8"/></g>
-    <circle cx="100" cy="54" r="19" fill="#0f3d2b"/>
-    <path d="M56 136 Q58 88 100 84 Q142 88 144 136 Z" fill="#0f3d2b"/>
-    <g fill="#a6e35a" fill-opacity=".35" stroke="#a6e35a" stroke-width="2.5" stroke-dasharray="5 4">
+    <circle cx="100" cy="54" r="19" fill="#0f4a2f"/>
+    <path d="M56 136 Q58 88 100 84 Q142 88 144 136 Z" fill="#0f4a2f"/>
+    <g fill="#bdf06e" stroke="#0f4a2f" stroke-width="2.5" stroke-dasharray="5 4">
       <circle cx="58" cy="76" r="15"/><circle cx="142" cy="76" r="15"/></g>`;
   return svg;
 }
@@ -422,9 +424,9 @@ function showBlocks(c) {
   };
   c.tray.replaceChildren(...[
     h("p", { class: "tray-title" }, t("M-06")),
-    h("ul", { class: "block-list" }, names.map((n, i) => h("li", {},
-      h("button", { class: "word-block", type: "button", onclick: (ev) => pick(n, ev.currentTarget) },
-        h("span", { class: "cand-no", "aria-hidden": "true" }, CIRCLED[i] || String(i + 1)), n)))),
+    h("ul", { class: "cands" }, names.map((n, i) => h("li", {},
+      h("button", { class: "cand word-block", type: "button", onclick: (ev) => pick(n, ev.currentTarget) },
+        h("span", { class: "cand-no", "aria-hidden": "true" }, CIRCLED[i] || String(i + 1)), h("strong", {}, n))))),
     note,
     S.left > 0 ? null
       : h("div", { class: "btn-col" }, button(btn("M-20"), () => showSentenceEnd(false), { kind: "secondary" }))].filter(Boolean));
@@ -443,9 +445,9 @@ function showFreeBlocks(c) {
   };
   c.tray.replaceChildren(
     h("p", { class: "tray-title" }, t("M-06")),
-    h("ul", { class: "block-list" }, names.map((n, i) => h("li", {},
-      h("button", { class: "word-block", type: "button", onclick: () => add(wordByName(n)) },
-        h("span", { class: "cand-no", "aria-hidden": "true" }, CIRCLED[i] || String(i + 1)), n)))),
+    h("ul", { class: "cands" }, names.map((n, i) => h("li", {},
+      h("button", { class: "cand word-block", type: "button", onclick: () => add(wordByName(n)) },
+        h("span", { class: "cand-no", "aria-hidden": "true" }, CIRCLED[i] || String(i + 1)), h("strong", {}, n))))),
     h("p", { class: "muted small" }, t("M-29"), " ",
       h("button", { class: "link-btn", type: "button", onclick: () => openPicker((w) => add(w)) }, btn("M-31"))));
 }
@@ -456,8 +458,8 @@ function showFreeBig(c) {
   screen("big", [
     header(t("M-24"), { onBack: () => showPractice() }),
     h("p", { class: "muted small" }, t("M-32")),
-    h("div", { class: "big-blocks", role: "group", "aria-label": S.picked.map((w) => w.name).join(" ") },
-      S.picked.map((w) => h("span", { class: "big-block" }, w.name))),
+    h("div", { class: "big-blocks", role: "group", "aria-label": S.picked.map((w) => w.name).join(" "), style: { "--n": S.picked.length } },
+      S.picked.map((w) => h("span", {}, w.name))),
     h("p", { class: "muted small" }, t("M-33")),
     h("div", { class: "btn-col bottom-actions" },
       button(btn("M-34"), () => showPractice(), { kind: "primary" }),
@@ -472,10 +474,8 @@ function showSentenceEnd(done) {
   const nextSen = sentenceById(id + 1) || sentenceById(1);
   screen("send", [
     header(t("M-01"), { onBack: sentenceBack }),
-    h("div", { class: "saved-hero" },
-      h("h2", { class: "saved-title" }, done ? t("M-11") : t("M-13")),
-      done ? h("p", { class: "sentence-text" }, `“${S.sen.text}”`) : null),
-    sentenceBar(c),
+    h("h2", { class: "end-title" }, done ? t("M-11") : t("M-13")),
+    done ? h("p", { class: "say me sentence-said" }, S.sen.text) : sentenceBar(c),
     h("p", { class: "muted" }, t("M-12", { c: S.total, u: S.total - S.left })),
     h("p", { class: "muted small" }, t("M-16")),
     h("div", { class: "btn-col bottom-actions" },
@@ -512,9 +512,8 @@ export function showPractice() {
   // (11/24) 한 화면 연습: 휴대폰에서 사전 영상·내 카메라·[동작 시작]이 스크롤 없이 함께 보이게.
   // 내 카메라를 크게, 사전 영상은 그 위에 떠 있고 사용자가 옮기고 크기를 바꿈(11/25 사장 지시). 사전 영상은 편집하지 않고 크기만 바꿔 보여 줌
   const dictBox = dict.querySelector(".video-box");
-  const dictTools = dict.querySelector(".video-tools");
-  const dictSource = dict.querySelector(".source");
-  dictTools.append(shapeBtn);
+  const dictBar = dict.querySelector(".video-bar");      // 출처 줄과 [느리게 보기] — 영상이 떠 있어서 카메라 아래에 둠
+  dictBar.querySelector(".video-tools").append(shapeBtn);
   // (11/25) 사전 영상은 카메라 위에 떠 있고, 끌어서 옮기고·모서리 손잡이/두 손가락으로 크기를 바꾼다(js/pip.js). 두 번 누르면 크게↔작게
   const moveBtn = h("button", { class: "pip-btn pip-move", type: "button", "aria-label": t("L-48") }, icon("move", { stroke: 2.4 }));
   const sizeBtn = h("button", { class: "pip-btn pip-size", type: "button", "aria-label": t("L-47") }, icon("expand", { stroke: 2.4 }));
@@ -526,12 +525,11 @@ export function showPractice() {
     header(t("L-09", { "단어": w.name }), { onBack: () => go("/lab") }),
     trialBlock(false),
     parts.stage,
-    dictSource,
-    h("div", { class: "practice-tools" }, dictTools),
+    dictBar,
     shapeText,
     isLowData(w) ? h("p", { class: "info-line" }, t("L-13")) : null,
     parts.notice,
-    h("p", { class: "muted small" }, ctx.retried ? t("L-39") : ctx.file ? t("L-50", { "이름": ctx.file.name }) : t("L-14")),
+    h("p", { class: "muted practice-hint" }, ctx.retried ? t("L-39") : ctx.file ? t("L-50", { "이름": ctx.file.name }) : t("L-14")),
     h("div", { class: "bottom-actions" }, startBtn),
   ]);
   ctx.retried = false;
@@ -734,13 +732,16 @@ export function begin() {
   });
 }
 
+// 카메라의 가로세로 비율(기록한 프레임 기준, 없으면 휴대폰 세로)
+const ratioOf = (frames) => (frames[0] && frames[0].width ? (frames[0].width / frames[0].height).toFixed(4) : "0.75");
+
 // ── S12 분석 중 ──
 async function analyze(frames) {
   const c = ctx;
   c.frames = frames;
-  const mini = h("canvas", { class: "replay mini" });
+  const mini = h("canvas", { class: "cam-overlay" });
   const body = h("div", { class: "analyze-body" }, spinner(t("L-21")));
-  screen("analyzing", [header(t("L-09", { "단어": c.word.name })), mini, body]);
+  screen("analyzing", [header(t("L-09", { "단어": c.word.name })), h("div", { class: "cam-stage", style: { "--cam-r": ratioOf(frames) } }, h("div", { class: "cam-box" }, mini)), body]);
   c.stopReplay = replay(mini, frames, { durationMs: c.recSec * 1000 });
 
   // 거울처럼 따라 했는지 보고(normalize.js mirrorPlan) 그대로·뒤집은 것 중 필요한 것만 모델에 넣는다
@@ -772,6 +773,9 @@ async function analyze(frames) {
   runRank();
 }
 
+// 줄이 바뀌어도 '① 단어'와 '(AI 추정)'이 둘로 갈라지지 않게 그 사이만 붙는 빈칸으로
+const tight = (s) => s.replace(/([①②]) /g, "$1\u00a0").replace("(AI ", "(AI\u00a0");
+
 // ── S13 결과 ──
 function showResult(selected) {
   const c = ctx;
@@ -780,32 +784,31 @@ function showResult(selected) {
   const full = t("L-22", { "단어1": n1, "단어2": n2 });
   const seg = `① ${n1}`;
   const at = full.indexOf(seg);
-  const replayCanvas = h("canvas", { class: c.clipUrl ? "replay over" : "replay" });
+  const replayCanvas = h("canvas", { class: "cam-overlay" });
   const clip = c.clipUrl ? h("video", { class: "clip", src: c.clipUrl, muted: true, autoplay: true, loop: true, playsInline: true }) : null;
-  const mine = clip ? h("div", { class: "clip-wrap" }, clip, replayCanvas) : replayCanvas;
+  const mine = h("div", { class: "clip-wrap" }, clip, replayCanvas);
 
-  // (11/24 스크롤 줄이기) 사전 영상 출처 줄은 좁은 왼쪽 칸 대신 두 영상 아래 넓게(내용 그대로)
+  // (12/23) 두 영상을 같은 높이로 나란히(자르지 않고 비율 그대로). 출처·[느리게 보기] 띠는 두 영상 아래 한 줄로
   const selVideo = dictVideo(sel);
-  const selSource = selVideo.querySelector(".source");
-  selSource.remove();
+  const bar = selVideo.querySelector(".video-bar");
+  bar.remove();
   screen("result", [
     header(t("L-01"), { onBack: () => go("/lab") }),
+    h("div", { class: "compare" },
+      h("div", { class: "pane", style: { "--r": (700 / 466).toFixed(4) } }, selVideo, h("h3", {}, t("L-25", { "선택한 순위 단어": sel.name }))),
+      h("div", { class: "pane mine", style: { "--r": ratioOf(c.frames) } }, mine, h("h3", {}, t("L-26"))),
+      bar),
     trialBlock(true),
-    h("p", { class: "rank-line" }, at >= 0 ? [full.slice(0, at), h("strong", {}, seg), full.slice(at + seg.length)] : full),
-    h("div", { class: "rank-switch", role: "group" },
+    h("p", { class: "rank-line" }, at >= 0 ? [full.slice(0, at), h("strong", {}, tight(seg)), tight(full.slice(at + seg.length))] : full),
+    h("div", { class: "seg", role: "group" },
       [btn("L-23", { "단어1": n1 }), btn("L-24", { "단어2": n2 })].map((label, i) =>
-        h("button", { class: `chip ${i === selected ? "on" : ""}`, "aria-pressed": i === selected ? "true" : "false",
-          onclick: () => { if (i !== selected) showResult(i); } }, label))),
-    h("div", { class: "side-by-side" },
-      h("div", { class: "pane" }, h("h3", { class: "pane-label" }, t("L-25", { "선택한 순위 단어": sel.name })), selVideo),
-      h("div", { class: "pane" }, h("h3", { class: "pane-label" }, t("L-26")), mine)),
-    selSource,
-    h("p", { class: "muted" }, t("L-27")),
-    h("p", { class: "ask-line" }, t("L-28", { "단어1": n1 })),
-    h("div", { class: "choice-row" },
-      button(btn("L-29"), () => { recordLabChoice(wordByName(n1).no, wordByName(n1).no); showSaved(wordByName(n1)); }, { kind: "secondary" }),
-      button(btn("L-30"), () => openPicker(), { kind: "secondary" }),
-      button(btn("L-31"), () => { recordLabRetry(); c.retried = true; showPractice(); }, { kind: "secondary" })),
+        h("button", { type: "button", "aria-pressed": i === selected ? "true" : "false", onclick: () => { if (i !== selected) showResult(i); } }, label))),
+    h("div", { class: "ask-zone" },
+      h("p", { class: "ask-line" }, t("L-28", { "단어1": n1 })),
+      h("div", { class: "choice-row" },
+        button(btn("L-29"), () => { recordLabChoice(wordByName(n1).no, wordByName(n1).no); showSaved(wordByName(n1)); }, { kind: "secondary" }),
+        button(btn("L-30"), () => openPicker(), { kind: "secondary" }),
+        button(btn("L-31"), () => { recordLabRetry(); c.retried = true; showPractice(); }, { kind: "secondary" }))),
   ]);
   c.stopReplay = clip
     ? replay(replayCanvas, c.frames, { durationMs: c.recSec * 1000, bg: false,
@@ -820,27 +823,7 @@ function showResult(selected) {
 
 // ── S14 42개 목록에서 고르기(순서 그대로, AI 순위·따라 할 단어를 위로 올리지 않음) ──
 function openPicker(onPick) {
-  const list = h("div", { class: "picker-list" });
-  const input = h("input", { type: "search", class: "search-input", placeholder: t("L-34"), "aria-label": t("L-34"),
-    oninput: () => draw() });
-  function draw() {
-    const q = input.value;
-    list.replaceChildren(...stageNumbers().map((n) => {
-      const ws = wordsOfStage(n).filter((w) => matchWord(w, q));
-      if (!ws.length) return null;
-      return h("div", { class: "picker-stage" },
-        h("h4", {}, stageLabel(n)),
-        h("ul", { class: "word-list" }, ws.map((w) => h("li", {},
-          h("button", { class: "word-row", onclick: () => { m.close(); if (onPick) { onPick(w); return; } recordLabChoice(w.no, ctx.ranked && wordByName(ctx.ranked.names[0])?.no); showSaved(w); } },
-            h("span", { class: "word-name" }, w.name))))));
-    }).filter(Boolean));
-  }
-  draw();
-  const m = openModal(h("div", { class: "picker" },
-    h("div", { class: "row-between" }, h("h2", {}, t("L-32")), button(btn("C-10"), () => m.close(), { kind: "chip" })),
-    h("p", { class: "muted small" }, t("L-33")),
-    input,
-    list), { sheet: true });
+  wordPicker({ title: t("L-32"), text: t("L-33"), onPick: onPick || ((w) => { recordLabChoice(w.no, ctx.ranked && wordByName(ctx.ranked.names[0])?.no); showSaved(w); }) });
 }
 
 // ── S15 기록됨 ──
@@ -849,9 +832,9 @@ function showSaved(w) {
   const next = nextWordOf(c.word);
   screen("saved", [
     header(t("L-01")),
-    h("div", { class: "saved-hero" },
-      h("h2", { class: "saved-title" }, t("L-35", { "단어": w.name })),
-      h("p", { class: "muted" }, t("L-36"))),
+    h("h2", { class: "end-title" }, t("L-35", { "단어": w.name })),
+    h("p", { class: "muted" }, t("L-36")),
+    h("div", { class: "end-dots" }, dots42(getState(), allWords(), new Set([w.no]))),   // 이 단어 자리의 점에 테두리
     levelBar(levelInfo(getState())),
     h("div", { class: "btn-col bottom-actions" },
       button(btn("L-37", { "단어": next.name }), () => go(`/lab/word/${next.no}`), { kind: "primary" }),

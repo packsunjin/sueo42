@@ -145,6 +145,19 @@ img.broken { visibility: hidden; }
 .bar { height: 10px; border-radius: 99px; background: var(--pale); overflow: hidden; } .bar > span { display: block; height: 100%; border-radius: inherit; background: var(--green); transform-origin: left; animation: grow 600ms var(--ease) both; }
 .bar-label { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 
+/* 단어·문장 줄: 왼쪽 사전 그림, 가운데 이름, 오른쪽 해 본 표시 */
+.word-list > li + li { border-top: 1px solid var(--line); }
+.word-row { width: 100%; min-height: 66px; padding: 7px 2px; display: flex; align-items: center; gap: 14px; border: 0; background: none; text-align: left; } .word-row:active { background: var(--pale); }
+.row-thumb { width: 70px; flex: none; aspect-ratio: 215 / 161; border-radius: 12px; }
+.word-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; } .word-name { flex: 1; font-size: 17px; font-weight: 700; letter-spacing: -.02em; } .word-meta small { color: var(--ink-2); font-weight: 500; } .real-text { flex: 1; font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.4; }
+.tried-mark { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 9px 9px 3px 9px; background: #dcf4b6; color: var(--deep); } .tried-mark svg { width: 15px; height: 15px; }
+.tag-done { flex: none; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.stage-tag { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: var(--ink-2); } .stage-tag[data-stage]::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--stage); }
+.say-pill { display: inline-flex; align-items: center; min-height: 38px; padding: 3px 14px; border: 0; border-radius: 99px; background: var(--paper); box-shadow: inset 0 0 0 1.5px #bccdc3; font-size: 15px; font-weight: 700; text-align: left; line-height: 1.3; } .say-pill:active { background: var(--me); }
+.pill { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 2px 12px; border-radius: 99px; background: var(--pale); font-weight: 800; font-size: 15px; white-space: nowrap; } .pill svg { width: 16px; height: 16px; } .pill-gold { background: var(--ink); color: #fff; }
+.card { padding: 16px 18px; border-radius: 22px; background: var(--paper); }
+.btn-ok { background: var(--me); color: var(--me-ink); } .btn-danger { background: none; color: #b3261e; box-shadow: inset 0 0 0 1.5px #e3b9b4; }
+
 /* ── 창 · 알림 ── */
 .modal-layer { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(12, 28, 20, .5); animation: fade 160ms; }
 .modal-panel { width: 100%; max-width: 440px; max-height: 86svh; overflow-y: auto; padding: 22px 20px; border-radius: 24px; background: var(--paper); box-shadow: var(--shadow); }
@@ -191,7 +204,7 @@ img.broken { visibility: hidden; }
   #app { --fit: calc(100svh - var(--status-h) - 40px); padding-bottom: 26px; } #app:has(> .home) { --fit: calc(100svh - var(--status-h) - 30px); padding-bottom: 26px; }
 }
 @media (max-width: 374px) { :root { --gutter: 16px; } .screen-head h1 { font-size: 22px; } .say .big { font-size: 20px; } .step { width: 98px; } .step::before { left: -49px; width: 98px; } .tab { font-size: 11.5px; } }
-@media (max-height: 660px) and (max-width: 599px) { .path { padding-top: 14px; } .duo.home .video-box { height: min(35svh, 66.571vw); } }
+@media (max-height: 700px) and (max-width: 599px) { .path { padding-top: 14px; } .duo.home .video-box { height: min(35svh, 66.571vw); } }
 @media (max-height: 739px) and (max-width: 899px) { .now-row { display: none; } }   /* 짧은 화면은 첫 화면이 밀리지 않게(같은 길이 대화 탭 맨 위에 있음) */
 
 @keyframes spin { to { transform: rotate(1turn); } }

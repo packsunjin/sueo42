@@ -3,14 +3,12 @@
 // ?stage=n 이면 목록 창을 그 단계에서 연다. 연습 화면(S10~S15)·자유 연습는 lab.js.
 import { h } from "../util.js";
 import { t, btn, stageLabel } from "../copy.js";
-import { header, trialTag, go, signThumb, icon, button, openModal } from "../ui.js";
-import { SENTENCES, CHANCE_PER_WORD } from "../data/sentences.js";
+import { header, trialTag, go, icon, openModal, wordGroup } from "../ui.js";
+import { SENTENCES } from "../data/sentences.js";
 import { isTrialModel } from "../../config.js";
 import { wordsOfStage, stageNumbers, matchWord } from "../data/words.js";
 import { getState } from "../store.js";
 import { isTried } from "../game/progress.js";
-
-export { renderLabWord, renderLabSentence, renderLabLive } from "./lab.js";
 
 // '자유 연습' 카드 그림: 카메라 틀 모서리 + 점 21개가 이어진 별자리(AI 가 점으로 본다는 뜻).
 // 손 모양은 그리지 않음(수어 동작으로 오해되지 않게, 카메라 안내 그림과 같은 원칙)
@@ -30,71 +28,48 @@ function eyeGraph() {
 }
 
 export function renderLabPick(el, { query = {} } = {}) {
-  const row = (ic, label, onclick) => h("li", {},
-    h("button", { class: "hub-row", type: "button", onclick },
-      h("span", { class: "hub-row-icon", "aria-hidden": "true" }, icon(ic, { stroke: 2.2 })),
-      h("strong", {}, label),
-      h("span", { class: "hub-row-go", "aria-hidden": "true" }, "›")));
-  el.append(h("section", { class: "lab-pick lab-hub" },
+  const row = (ic, label, onclick) => h("li", {}, h("button", { class: "row", type: "button", onclick },
+    h("span", { class: "hub-icon", "aria-hidden": "true" }, icon(ic, { stroke: 2.2 })), h("span", { class: "row-text" }, h("strong", {}, label)), icon("next", { stroke: 2.4 })));
+  el.append(h("section", { class: "fit lab-hub" },
     header(t("L-01")),
     isTrialModel() ? h("p", { class: "trial-line" }, trialTag(), " ", h("span", { class: "muted small" }, t("L-04"))) : null,
     h("button", { class: "live-card", type: "button", onclick: () => go("/lab/live") },
       h("span", { class: "live-art" }, eyeGraph()),
-      h("span", { class: "live-text" },
-        h("strong", { class: "live-title" }, t("L-70")),
-        h("span", { class: "live-sub" }, t("L-71")))),
-    h("ul", { class: "hub-list" },
+      h("strong", {}, t("L-70")), h("span", {}, t("L-71"))),
+    h("ul", { class: "rows" },
       row("hand", t("L-74"), () => openWordPicker()),
       row("chat", btn("M-04"), () => go("/lab/sentence")),
-      row("chat", t("M-24"), () => go("/lab/sentence/free")))));
+      row("pen", t("M-24"), () => go("/lab/sentence/free")))));
   if (Number(query.stage)) openWordPicker(Number(query.stage));
 }
 
-// 42개 단어 목록 창(검색 되고, 단계별로 묶임). 누르면 그 단어 연습으로
-export function openWordPicker(stage) {
-  const s = getState();
+// 42개 단어 고르는 창: 단계마다 알약(해 본 단어는 단계 색). 연습할 단어 고르기와 '어떤 동작이었나요?'(lab.js)가 같이 씀.
+// 순서는 늘 그대로 — AI 순위나 따라 할 단어를 위로 올리지 않음
+export function wordPicker({ title, text, onPick, tried, stage }) {
   const list = h("div", { class: "picker-list" });
-  const input = h("input", { type: "search", class: "search-input", placeholder: t("L-34"), "aria-label": t("L-34"),
-    oninput: () => draw() });
-  function draw() {
-    const q = input.value;
-    list.replaceChildren(...stageNumbers().map((n) => {
-      const ws = wordsOfStage(n).filter((w) => matchWord(w, q));
-      if (!ws.length) return null;
-      return h("div", { class: "picker-stage", "data-stage": n },
-        h("h4", {}, stageLabel(n)),
-        h("ul", { class: "word-list" }, ws.map((w) => h("li", {},
-          h("button", { class: "word-row", type: "button", onclick: () => { m.close(); go(`/lab/word/${w.no}`); } },
-            signThumb(w, "row-thumb"),
-            h("span", { class: "word-name" }, w.name),
-            isTried(s, w.no) ? h("span", { class: "tag-done" }, t("C-16")) : null)))));
-    }).filter(Boolean));
-  }
+  const input = h("input", { type: "search", class: "search-input", placeholder: t("L-34"), "aria-label": t("L-34"), oninput: () => draw() });
+  const draw = () => list.replaceChildren(...stageNumbers().map((n) => {
+    const ws = wordsOfStage(n).filter((w) => matchWord(w, input.value));
+    return ws.length ? wordGroup(stageLabel(n), n, ws, (w) => { m.close(); onPick(w); }, tried) : null;
+  }).filter(Boolean));
   draw();
   const m = openModal(h("div", { class: "picker" },
-    h("div", { class: "row-between" }, h("h2", {}, t("L-02")), button(btn("C-10"), () => m.close(), { kind: "chip" })),
-    input,
-    list,
-    h("p", { class: "source" }, t("C-19"))), { sheet: true });
+    h("div", { class: "row-between" }, h("h2", {}, title), h("button", { class: "icon-btn", type: "button", "aria-label": btn("C-10"), onclick: () => m.close() }, icon("close", { stroke: 2.4 }))),
+    text ? h("p", { class: "muted small" }, text) : null, input, list), { sheet: true });
   if (stage) requestAnimationFrame(() => { const at = list.querySelector(`[data-stage="${stage}"]`); if (at) at.scrollIntoView({ block: "start" }); });
 }
+export function openWordPicker(stage) {
+  const s = getState();
+  wordPicker({ title: t("L-02"), stage, tried: (w) => isTried(s, w.no), onPick: (w) => go(`/lab/word/${w.no}`) });
+}
 
-// (11/25) 문장 만들기: 예시 문장 고르기 #/lab/sentence
+// (11/25) 문장 만들기: 예시 문장 고르기 #/lab/sentence. 문장 = 내가 할 말이라 연두 말풍선
 export function renderSentencePick(el) {
-  el.append(h("section", { class: "lab-pick sentence-pick" },
+  el.append(h("section", { class: "fit sentence-pick" },
     header(t("M-01"), { onBack: () => go("/lab") }),
-    h("p", {}, t("M-02")),
-    // (11/25) 내 문장 만들기(자유)
-    h("button", { class: "card sentence-entry free-entry", type: "button", onclick: () => go("/lab/sentence/free") },
-      h("span", { class: "sentence-entry-icon", "aria-hidden": "true" }, icon("chat", { stroke: 2.2 })),
-      h("span", { class: "sentence-entry-text" }, h("strong", {}, t("M-24"))),
-      h("span", { class: "sentence-entry-go", "aria-hidden": "true" }, "›")),
+    h("p", { class: "muted small" }, t("M-02")),
     h("ul", { class: "sentence-list" }, SENTENCES.map((s) => h("li", {},
-      h("button", { class: "card sentence-card", type: "button", onclick: () => go(`/lab/sentence/${s.id}`) },
-        s.stage ? h("span", { class: "stage-tag" }, t("M-37", { n: s.stage })) : null,
-        h("strong", { class: "sentence-text" }, s.text),
-        h("span", { class: "sentence-words" }, s.parts.map((p) => h("span", { class: p.word ? "w" : "glue" }, p.word || p.glue))),
-        h("small", { class: "muted" }, t("M-03", { k: s.words.length, c: s.words.length * CHANCE_PER_WORD })))))),
-    h("p", { class: "muted small" }, t("M-16")),
-    h("p", { class: "source" }, t("C-19"))));
+      h("button", { type: "button", onclick: () => go(`/lab/sentence/${s.id}`) }, s.text))),
+      h("li", {}, h("button", { class: "free", type: "button", onclick: () => go("/lab/sentence/free") }, icon("pen", { stroke: 2.2 }), t("M-24")))),
+    h("p", { class: "muted sentence-note" }, t("M-16"))));
 }

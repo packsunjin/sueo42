@@ -77,6 +77,7 @@ function namePanel(panel, first) {
     now = 0;
     word.replaceChildren(...chars.map((c) => h("span", {}, c.ch)));
     strip.replaceChildren(...steps.map((s, i) => h("li", {}, h("button", { type: "button", "aria-label": s.sign.name, onclick: () => { pause(); show(i); } }, pic(s.sign, "strip-img"), h("strong", {}, s.sign.name)))));
+    strip.style.setProperty("--n", Math.max(1, Math.min(8, steps.length)));      // 여덟 글자까지는 한 줄에
     steps.forEach((s) => { if (s.sign.moving) s.clip = clip(s.sign); else if (s.sign.photo) new Image().src = s.sign.photo; });     // 넘어갈 때 끊기지 않게 미리 받음
     note.textContent = [chars.some((c) => !c.jamo.length) ? t("N-11") : "", chars.some((c) => c.split) ? t("N-09") : "", t("N-10")].filter(Boolean).join(" ");
     panel.classList.toggle("no-name", !steps.length);

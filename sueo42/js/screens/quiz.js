@@ -2,8 +2,8 @@
 // S5·S5' 문제(2×2 보기)·아래에서 올라오는 결과 판(정답 초록 / 아니면 회색, 정답 옆 사전 근거·출처), S6 한 판 결과, S7 별명 창, S8 랭킹.
 // 점수·정답·랭킹은 이 기능에만 있다. 한 판 중에는 탭 바를 숨긴다(main.js HIDE_TABBAR).
 import { h, shuffle, sample, charLen } from "../util.js";
-import { t, btn, COPY } from "../copy.js";
-import { header, button, dictVideo, preloadVideo, sourceLine, dictLink, go, openModal, confirmModal, icon, holdCelebrations } from "../ui.js";
+import { t, btn } from "../copy.js";
+import { header, button, dictVideo, preloadVideo, sourceLine, signThumb, go, openModal, confirmModal, icon, holdCelebrations } from "../ui.js";
 import { CONFIG } from "../../config.js";
 import { allWords } from "../data/words.js";
 import { REAL, LETTERS, isDialogue } from "../data/talk.js";
@@ -111,21 +111,23 @@ export function startQuiz(stage) {
 export function renderQuizHome(el) {
   const s = getState(), words = allWords();
   const nMissed = practicePool("missed", s, words).length;
-  const bars = (n) => Array.from({ length: n }, (_, i) => h("span", { class: "teaser-line", style: { width: `${[92, 78, 86, 60][i % 4]}%` } }));
+  const day = Math.floor(Date.now() / 864e5), pick = (list, i = 0) => list[(day + i) % list.length];     // 보기 그림은 날마다 하나씩 바뀜
+  const still = (w) => signThumb(w, "tile-still"), letter = pick(practicePool("letter"));
+  const shape = pick(practicePool("desc", s, words).filter((w) => w.handshape.length > 24));
   const tile = (mode, title, sub, ...art) => h("li", {}, h("button", { class: `game-tile game-${mode}`, type: "button", onclick: () => startPractice(mode) },
-    h("span", { class: "tile-art", "aria-hidden": "true" }, art), h("strong", { class: "game-title" }, t(title)), h("span", { class: "game-sub" }, t(sub))));
-  el.append(h("section", { class: "quiz-home" },
+    h("span", { class: "tile-art", "aria-hidden": "true" }, art), h("strong", {}, t(title)), h("span", { class: "game-sub" }, t(sub))));
+  el.append(h("section", { class: "fit quiz-home" },
     header(t("Q-01")),
     h("ul", { class: "game-grid" },
-      tile("sent", "Q-69", "Q-70", h("span", { class: "sent-bubble" }, icon("hand", { stroke: 2.2 })), h("span", { class: "sent-bubble b2" }, "?")),
-      tile("desc", "Q-62", "Q-67", h("span", { class: "desc-art" }, h("span", { class: "quote-mark" }, "“"), bars(3))),
-      tile("reverse", "Q-64", "Q-68", h("span", { class: "rev-art" }, h("span", { class: "rev-frame f1" }, "1"), h("span", { class: "rev-frame f2" }, "2"), h("span", { class: "rev-q" }, "?"))),
-      tile("letter", "Q-71", "Q-72", h("span", { class: "letter-art" }, h("i", {}, "ㄱ"), h("i", {}, "ㅏ")))),
-    nMissed ? h("button", { class: "review-row", type: "button", onclick: () => startPractice("missed") },
-      h("span", { class: "review-icon", "aria-hidden": "true" }, icon("target", { stroke: 2.2 })),
-      h("strong", {}, t("Q-50")),
-      h("span", { class: "practice-count" }, t("Q-51", { n: nMissed })),
-      h("span", { class: "review-go", "aria-hidden": "true" }, "›")) : null));
+      tile("sent", "Q-69", "Q-70", still(pick(practicePool("sent"))), h("i", { class: "tile-ask" }, "?")),
+      tile("desc", "Q-62", "Q-67", h("i", { class: "tile-text" }, shape.handshape)),
+      tile("reverse", "Q-64", "Q-68", still(pick(words)), still(pick(words, 7))),
+      tile("letter", "Q-71", "Q-72", h("img", { class: "tile-photo", src: letter.photo, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.classList.add("broken") }), h("i", { class: "tile-ask" }, "?"))),
+    nMissed ? h("button", { class: "row review-row", type: "button", onclick: () => startPractice("missed") },
+      h("span", { class: "hub-icon", "aria-hidden": "true" }, icon("target", { stroke: 2.2 })),
+      h("span", { class: "row-text" }, h("strong", {}, t("Q-50"))),
+      h("span", { class: "pill" }, t("Q-51", { n: nMissed })), icon("next", { stroke: 2.4 })) : null,
+    h("p", { class: "source" }, t("C-27"))));
 }
 
 // ── 챌린지 탭(12/02): 60초 챌린지 + 이 기기 랭킹(챌린지·단계 한 판 따로) ──
@@ -135,24 +137,36 @@ export function renderChallengeHome(el, { query = {} } = {}) {
   const best = s.best[CONFIG.CHALLENGE_STAGE];
   const all = sortRanking(s.ranking);
   const isCh = (r) => r.stage === CONFIG.CHALLENGE_STAGE;
-  const rows = (list) => h("ol", { class: "rank-list" }, list.map((r, i) => h("li", { class: r.at === hl ? "hl" : "" },
-    isCh(r) ? t("Q-44", { "순위": i + 1, "별명": r.name, s: r.score, "날짜": r.date })
-      : t("Q-25", { "순위": i + 1, "별명": r.name, s: r.score, n: r.stage, "날짜": r.date }))));
+  const rows = (list) => h("ol", { class: "rank-list" }, list.map((r) => h("li", { class: r.at === hl ? "hl" : "" },
+    h("span", { class: "row-text" }, h("strong", {}, r.name), h("small", {}, isCh(r) ? r.date : `${t("C-14", { n: r.stage })}, ${r.date}`)), h("b", {}, t("Q-06", { s: r.score })))));
   const ch = all.filter(isCh), st = all.filter((r) => !isCh(r));
-  const deviceOnly = COPY["Q-21"].split(". ").slice(1).join(". "); // Q-21 뒷문장 "랭킹은 이 기기에서만 보여요."
-  el.append(h("section", { class: "challenge-home" },
+  el.append(h("section", { class: "fit challenge-home" },
     header(t("C-22")),
-    h("button", { class: "challenge-hero", type: "button", onclick: () => startQuiz(CONFIG.CHALLENGE_STAGE) },
-      h("span", { class: "challenge-hero-icon", "aria-hidden": "true" }, icon("flame", { stroke: 1.8, fill: "currentColor" })),
-      h("strong", { class: "challenge-hero-title" }, t("Q-39")),
-      best !== undefined ? h("span", { class: "pill pill-gold" }, t("S4-최고", { s: best })) : null,
-      h("span", { class: "btn btn-primary challenge-go", "aria-hidden": "true" }, btn("Q-45"))),
-    h("h2", { class: "section-title" }, t("Q-24")),
-    all.length ? [
-      ch.length ? [h("h3", { class: "rank-sub" }, t("Q-39")), rows(ch)] : null,
-      st.length ? [h("h3", { class: "rank-sub" }, t("Q-61")), rows(st)] : null,
-    ] : h("div", { class: "empty-state" }, h("span", { class: "empty-icon", "aria-hidden": "true" }, icon("medal", { stroke: 1.8 })), h("p", {}, t("Q-26"))),
-    h("p", { class: "muted small" }, deviceOnly)));
+    h("div", { class: "challenge-hero" },
+      h("div", { class: "dial", "aria-hidden": "true" }, dial()),
+      // 처음이면 어떻게 하는지, 해 봤으면 최고 점수
+      h("div", { class: "challenge-text" }, h("h2", {}, t("Q-39")), best === undefined ? h("p", {}, t("Q-40")) : h("strong", {}, t("S4-최고", { s: best }))),
+      h("button", { class: "btn btn-dark btn-big", type: "button", onclick: () => startQuiz(CONFIG.CHALLENGE_STAGE) }, btn("Q-45"))),
+    h("div", { class: "rank-zone" }, h("h2", {}, t("Q-24")),
+      all.length ? [
+        ch.length ? rows(ch) : null,
+        st.length ? [h("h3", {}, t("Q-61")), rows(st)] : null,
+      ] : h("p", { class: "muted" }, t("Q-26")))));
+}
+// 초시계 눈금 60개(다섯마다 굵게). 화면을 열 때 한 바퀴 켜짐
+function dial() {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "-50 -50 100 100");
+  for (let i = 0; i < 60; i++) {
+    const l = document.createElementNS(NS, "line"), big = i % 5 === 0;
+    for (const [k, v] of Object.entries({ x1: 0, x2: 0, y1: -47, y2: big ? -36 : -40, transform: `rotate(${i * 6})`, class: big ? "big" : "" })) l.setAttribute(k, v);
+    l.style.animationDelay = `${i * 14}ms`;
+    svg.append(l);
+  }
+  const n = document.createElementNS(NS, "text");
+  n.setAttribute("y", 14); n.textContent = CONFIG.CHALLENGE_SECONDS;
+  svg.append(n);
+  return svg;
 }
 
 // ── S5·S6 한 판 ──
@@ -183,7 +197,7 @@ function renderQuestion(el, round) {
   const scoreEl = h("span", { class: "pill score" }, t("Q-06", { s: round.score }));
   const comboEl = h("span", { class: "pill combo", hidden: round.combo < 2 },
     icon("flame", { stroke: 1.8, fill: "currentColor" }), t("Q-32", { c: round.combo }));
-  const sourceSlot = h("div", {}, sourceLine(q.word, { hideHeadword: true }));
+  const sourceSlot = h("div", { class: "source-slot" }, sourceLine(q.word, { hideHeadword: true }));
   const answerArea = h("div", { class: "answer-area" });
   const section = h("section", { class: "quiz-play" });
   const optionBtns = q.options.map((w) => h("button", { class: "option", disabled: true,
@@ -262,9 +276,9 @@ function renderQuestion(el, round) {
         h("span", { style: { width: `${((round.index + 1) / total) * 100}%` } })),
       comboEl,
       scoreEl),
-    h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
-    h("h2", { class: "question" }, t("Q-05")),
+    h("p", { class: "sr-only" }, t("Q-04", { i: round.index + 1, n: total })),
     video,
+    h("h2", { class: "question" }, t("Q-05")),
     optionsBox,
     answerArea);
   el.append(section);
@@ -420,10 +434,10 @@ function renderDescQuestion(el, round) {
     sourceSlot.replaceChildren(sourceLine(q.word, { link: false }));
     section.classList.add("answered");
     answerArea.replaceChildren(answerPanel(round, q, right, gained, total,
-      () => { round.index++; rerender(el); }, () => endPractice(el, round), dictVideo(q.word, { source: h("span") })));
+      () => { round.index++; rerender(el); }, () => endPractice(el, round), dictVideo(q.word, { source: h("span"), tools: false })));
   }
   section.append(top.el,
-    h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
+    h("p", { class: "sr-only" }, t("Q-04", { i: round.index + 1, n: total })),
     h("h2", { class: "question" }, t("Q-63")),
     h("blockquote", { class: "desc-card" }, h("span", { class: "quote-mark", "aria-hidden": "true" }, "“"), h("p", { class: "desc-text" }, q.word.handshape)),
     sourceSlot,
@@ -453,7 +467,7 @@ function renderReverseQuestion(el, round) {
   const cards = q.options.map((w, i) => {
     const name = h("span", { class: "rev-name" }, t("Q-66", { n: i + 1 }));
     names.push(name);
-    const v = dictVideo(w, { source: h("span"), small: true, onError: () => { if (q.chosen !== null) return; cards[i].classList.remove("loading-dim"); answerArea.replaceChildren(trouble); },
+    const v = dictVideo(w, { source: h("span"), tools: false, onError: () => { if (q.chosen !== null) return; cards[i].classList.remove("loading-dim"); answerArea.replaceChildren(trouble); },
       onReady: () => { ready.add(i); if (ready.size === q.options.length && q.chosen === null) { trouble.remove(); cards.forEach((c) => { c.classList.remove("loading-dim"); c.setAttribute("aria-disabled", "false"); }); preloadQuestion(round); } } });
     const card = h("div", { class: "rev-option loading-dim", role: "button", tabindex: "0", "aria-disabled": "true", "aria-label": t("Q-66", { n: i + 1 }) }, v, name);
     const pick = (ev) => {
@@ -481,7 +495,7 @@ function renderReverseQuestion(el, round) {
       () => { round.index++; rerender(el); }, () => endPractice(el, round), sourceLine(q.word)));
   }
   section.append(top.el,
-    h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
+    h("p", { class: "sr-only" }, t("Q-04", { i: round.index + 1, n: total })),
     h("h2", { class: "question" }, t("Q-65", { "단어": q.word.name })),
     h("p", { class: "source rev-source" }, t("C-19")),   // 결과 판이 아래를 덮어도 보이게 영상 위에
     h("div", { class: "rev-grid" }, cards),
@@ -519,9 +533,8 @@ function renderOtherQuestion(el, round) {
       sent ? null : h("p", { class: "letter-shape" }, q.word.handshape), sourceLine(q.word)));
   }
   section.append(top.el,
-    h("p", { class: "progress-text" }, t("Q-04", { i: round.index + 1, n: total })),
-    h("h2", { class: "question" }, t(sent ? "Q-73" : "Q-74")),
-    clue, options, answerArea);
+    h("p", { class: "sr-only" }, t("Q-04", { i: round.index + 1, n: total })),
+    clue, h("h2", { class: "question" }, t(sent ? "Q-73" : "Q-74")), options, answerArea);
   el.append(section);
 }
 
@@ -540,16 +553,13 @@ function letterPhoto(word, skip) {
   return box;
 }
 
-// 정답 옆 근거 상자 Q-09: 사전 표제어·수형 설명·출처·[사전에서 보기]
+// 정답 옆 근거 상자 Q-09: 사전 표제어·수형 설명(눌러서 펼침)·출처·[사전에서 보기]
 function evidenceBox(w) {
   return h("div", { class: "evidence" },
     h("h3", {}, t("Q-09", { "단어": w.name })),
-    h("dl", { class: "facts" },
-      h("dt", {}, t("S-06")), h("dd", {}, w.headword)),
-    // (11/24 스크롤 줄이기) 수형 설명은 눌러서 펼침. 표제어·출처·[사전에서 보기]는 늘 보임
+    h("p", { class: "ev-word" }, w.headword),
     h("details", { class: "shape-more" }, h("summary", {}, btn("L-12")), h("p", {}, w.handshape)),
-    h("p", { class: "source" }, t("C-12", { "사전 표제어": w.headword })),
-    dictLink(w));
+    sourceLine(w));
 }
 
 function renderResult(el, round) {
@@ -559,26 +569,27 @@ function renderResult(el, round) {
   const uploadBtn = round.review || round.practice || !round.score ? null :   // (11/25) 0점은 랭킹에 올리지 않음. 연습 판은 랭킹 없음
     button(btn("Q-15"), () => openNicknameSheet(round), { kind: "primary", disabled: !!round.uploadedAt });
   const missed = missedWords(round);
-  const reviewBtn = missed.length ? button(btn("Q-35"), () => startReview(round), { kind: round.review ? "primary" : "secondary" }) : null;
-  el.append(h("section", { class: `quiz-result ${round.game === "sent" ? "long-names" : ""}` },
+  const again = round.stage === "missed" && !practicePool("missed").length ? null   // 틀린 단어를 다 맞혀 목록이 비면 [한 판 더] 없음
+    : button(btn(round.challenge ? "Q-46" : "Q-16"), () => startQuiz(round.stage), { kind: "secondary" });
+  const reviewBtn = missed.length ? button(btn("Q-35"), () => startReview(round), { kind: "secondary" }) : null;
+  const acts = [uploadBtn, reviewBtn, again, button(btn(kind === "challenge" ? "Q-59" : kind === "practice" ? "Q-58" : "Q-17"), () => { const to = homeOf(round); current = null; go(to); }, { kind: "secondary" })].filter(Boolean);
+  acts[0].classList.replace("btn-secondary", "btn-primary");      // 맨 앞 버튼 하나만 진하게
+  const isRight = (q) => q.chosen === keyOf(q.word), long = round.game === "sent";
+  const open = (q) => go(q.word.real ? `/talk/real/${q.word.id}` : q.word.letter ? "/talk/name?t=letters" : `/word/${q.word.no}`);
+  el.append(h("section", { class: `fit quiz-result ${round.challenge ? "is-challenge" : ""}` },
     header(kind === "challenge" ? t("C-22") : t("Q-01"), { onBack: () => { current = null; go(homeOf(round)); } }),
-    h("div", { class: `card result-card ${round.isBest ? "is-best" : ""}` },
+    h("div", { class: `result-card ${round.isBest ? "is-best" : ""}` },
       h("h2", {}, round.review ? t("Q-36") : round.challenge ? t("Q-42") : t("Q-12")),
       h("p", { class: "result-score" }, round.review ? t("Q-37", { n: round.items.length, c }) : round.challenge || round.practice ? t("Q-43", { n: round.items.length, c, s: round.score }) : t("Q-13", { c, s: round.score })),
-      round.bestCombo >= 2 ? h("p", { class: "result-combo" }, icon("flame", { stroke: 1.8, fill: "currentColor" }), t("Q-34", { c: round.bestCombo })) : null,
-      round.isBest ? h("p", { class: "best" }, h("span", { class: "pill pill-gold" }, t("Q-14"))) : null),
-    isOther(round.game) ? null : h("p", { class: "muted" }, t("Q-18")),
-    h("ul", { class: "word-list" }, round.items.map((q) => h("li", {},
-      h("button", { class: "word-row", onclick: () => go(q.word.real ? `/talk/real/${q.word.id}` : q.word.letter ? "/talk/name?t=letters" : `/word/${q.word.no}`) },
-        h("span", { class: "word-name" }, q.word.name),
-        q.skipped ? h("span", { class: "muted" }, t("Q-31"))
-          : q.chosen === keyOf(q.word) ? h("span", { class: "mark-right", "aria-label": "정답" }, "○") : null)))),
-    h("div", { class: "btn-col bottom-actions" },
-      uploadBtn,
-      reviewBtn,
-      round.stage === "missed" && !practicePool("missed").length ? null   // 틀린 단어를 다 맞혀 목록이 비면 [한 판 더] 없음
-        : button(btn(round.challenge ? "Q-46" : "Q-16"), () => startQuiz(round.stage), { kind: "secondary" }),
-      button(btn(kind === "challenge" ? "Q-59" : kind === "practice" ? "Q-58" : "Q-17"), () => { const to = homeOf(round); current = null; go(to); }, { kind: "secondary" }))));
+      h("span", { class: "result-dots", "aria-hidden": "true" }, round.items.map((q) => h("i", { class: isRight(q) ? "on" : "" }))),
+      round.bestCombo >= 2 ? h("p", {}, t("Q-34", { c: round.bestCombo })) : null,
+      round.isBest ? h("p", {}, h("span", { class: "pill pill-gold" }, t("Q-14"))) : null),
+    h("ul", { class: long ? "rows result-words" : "say-row result-words" }, round.items.map((q) => h("li", {},
+      h("button", { class: long ? "row" : `say-pill ${isRight(q) ? "right" : ""}`, type: "button", onclick: () => open(q) },
+        isRight(q) ? icon("check", { stroke: 3.2 }) : null, long ? h("span", { class: "row-text" }, h("strong", {}, q.word.name)) : q.word.name,
+        isRight(q) ? h("span", { class: "sr-only" }, "정답") : q.skipped ? h("small", { class: "muted" }, t("Q-31")) : null)))),
+    isOther(round.game) ? null : h("p", { class: "muted small" }, t("Q-18")),
+    h("div", { class: "bottom-actions result-acts" }, acts)));
 }
 
 // ── S7 별명 입력(아래에서 올라오는 창) ──

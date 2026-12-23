@@ -11,7 +11,8 @@ import { renderHome } from "./screens/home.js";
 import { renderSearch } from "./screens/search.js";
 import { renderDetail } from "./screens/detail.js";
 import { renderQuizHome, renderQuizPlay, renderRanking, renderChallengeHome } from "./screens/quiz.js";
-import { renderLabPick, renderLabWord, renderLabSentence, renderSentencePick, renderLabLive } from "./screens/lab-pick.js";
+import { renderLabPick, renderSentencePick } from "./screens/lab-pick.js";
+import { renderLabWord, renderLabSentence, renderLabLive } from "./screens/lab.js";
 import { handTracker } from "./ai/hands.js";
 import { preload as preloadModel } from "./ai/model.js";
 import { renderRecords } from "./screens/records.js";
@@ -39,7 +40,7 @@ const SEARCH_MATCH = ["/search", "/word/:no"];
 const RECORD_MATCH = ["/records", "/info"];
 let lastPattern = "";
 // 탭 바를 숨기는 화면 — 뜻 맞히기 한 판(S5·S6). 직접 해보기 S11~S13 은 screens/lab.js 가 화면마다 직접 숨긴다
-const HIDE_TABBAR = ["/quiz/play/:stage", "/talk/meet", "/talk/real/:id", "/talk/pair", "/talk/name"];
+const HIDE_TABBAR = ["/quiz/play/:stage", "/talk/meet", "/talk/real/:id", "/talk/pair", "/talk/name", "/word/:no"];
 
 const statusEl = document.getElementById("status");
 const tabbarEl = document.getElementById("tabbar");
