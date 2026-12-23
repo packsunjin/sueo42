@@ -110,7 +110,7 @@ body:has(#tabbar[hidden]) #app { --fit: calc(100svh - 16px - env(safe-area-inset
 .video-tools { display: flex; gap: 6px; flex: none; }
 .video-tools .btn-chip { min-height: 34px; padding: 2px 12px; gap: 5px; background: rgba(255, 255, 255, .13); color: #fff; font-size: 14px; }
 .video-error { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 16px; color: #fff; text-align: center; font-size: 15px; }
-.video-box.has-error { aspect-ratio: auto; min-height: 150px; } .video-box.has-error .video-error { position: static; }
+.video-box.has-error { aspect-ratio: auto; min-height: 150px; display: grid; align-items: center; } .video-box.has-error .video-error { position: static; }
 .video-error-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .video-error .muted { color: var(--on-slate); }
 .source { font-size: 11.5px; line-height: 1.42; letter-spacing: -.02em; color: var(--ink-2); }
 .source a { white-space: nowrap; font-weight: 700; }

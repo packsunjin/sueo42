@@ -138,6 +138,7 @@ export function leaveCam(mine) {        // 이 주소를 떠날 때 부를 함�
     teardown(mine);
     dropClip(mine);
     if (ctx === mine) ctx = null;
+    if (!cameraOn()) stopCamera();      // 켜지는 중이었으면 취소. 다음 화면이 카메라를 쓰면 스스로 다시 부탁함
     clearTimeout(stopTimer);
     stopTimer = setTimeout(() => { if (!ctx) { stopCamera(); camVideo.srcObject = null; clearFile(mine); } }, 0); // 다음 화면도 카메라를 쓰면 안 끔
   };
@@ -157,6 +158,13 @@ export const camParts = () => {
 };
 // 카메라가 켜져 있으면 내 모습(작게 보여 줄 때 씀), 꺼져 있으면 null
 export const selfView = () => (cameraOn() ? camVideo : null);
+// 내 모습 작은 칸(카메라가 켜져 있을 때만). 다른 자리로 옮겨 붙이면 영상이 멈추므로 다시 재생
+export function selfMini() {
+  const me = selfView();
+  if (!me) return null;
+  setTimeout(() => { if (me.isConnected) me.play().catch(() => {}); }, 0);
+  return h("span", { class: "self-view" }, me);
+}
 
 // (12/23) 거울: 카메라만 켜고 내 모습을 돌려준다(AI 가 보지 않음). 못 켜면 { err }
 export async function mirrorOn() {

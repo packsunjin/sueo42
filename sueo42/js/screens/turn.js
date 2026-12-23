@@ -10,7 +10,7 @@ import { extraByName, realById } from "../data/talk.js";
 import { REPAIR, turnWords } from "../data/scenes.js";
 import { recordLabChoice, recordLabRetry, recordTalkPick } from "../store.js";
 import { rankBest } from "../ai/model.js";
-import { openCam, camParts, selfView, screen, trialBlock, initCamera, begin, makePreps, choosing, FREE_RECORD_SEC } from "./lab.js";
+import { openCam, camParts, selfMini, screen, trialBlock, initCamera, begin, makePreps, choosing, FREE_RECORD_SEC } from "./lab.js";
 
 export const CIRCLED = ["①", "②", "③", "④", "⑤", "⑥"];
 export const wordOf = (name) => allWords().find((w) => w.name === name) || extraByName(name);
@@ -45,7 +45,7 @@ const typing = () => h("span", { class: "typing", role: "img", "aria-label": t("
 
 // 상대 영상 칸: 한 번 보여 주고 멈춤(대답을 기다리는 모습). 띠에 [다시]·[천천히]
 export function partnerVideo(line, { onEnded, onReady, rate = 1, loop = false } = {}) {
-  const tool = (ic, id, r) => h("button", { class: "btn btn-chip", type: "button", onclick: () => video.replay(r) }, icon(ic, { stroke: 2.2 }), btn(id));
+  const tool = (ic, id, r) => h("button", { class: "btn btn-chip", type: "button", onclick: () => video.replay(r) }, icon(ic, { stroke: 2.2 }), h("span", {}, btn(id)));
   let seen = false;
   const done = () => { if (!seen) { seen = true; onEnded && onEnded(); } };
   const video = dictVideo(line.item, { loop, label: t("L-10"), onEnded: done, onError: done, source: sourceLine(line.item, { hideHeadword: true }),
@@ -67,7 +67,7 @@ export function showPartner(c, { rate = 1, said = null, known = false } = {}) {
   const reveal = () => {      // 뜻과 대답은 영상을 한 번 다 본 뒤에(급하면 [바로 보기])
     if (open) return;
     open = true;
-    if (line) bubble.replaceChildren(h("span", { class: "big" }, line.text));      // 자리 설명(lead)은 영상을 보는 동안에만
+    if (line) bubble.replaceChildren(h("span", { class: `big ${line.text.length > 30 ? "long" : ""}` }, line.text));      // 자리 설명(lead)은 영상을 보는 동안에만
     if (sent) sent.remove();
     replies.hidden = answerBtn.hidden = false;
     if (c.handsFree && !known) c.timers.push(setTimeout(() => { if (c.mode === "talk" && !document.querySelector(".modal-layer")) openCam(); }, HANDS_NEXT_MS));
@@ -75,14 +75,12 @@ export function showPartner(c, { rate = 1, said = null, known = false } = {}) {
   const lead = turn.lead ? h("span", { class: "lead" }, turn.lead) : null;
   if (line) bubble.append(...[lead, h("span", { class: "typing-row" }, typing(), h("button", { class: "link-btn", type: "button", onclick: reveal }, btn("D-24")))].filter(Boolean));
   c.video = line ? partnerVideo(line, { rate, onEnded: reveal, onReady: () => c.preloadNext && c.preloadNext() }) : null;
-  const me = selfView();
   screen("talk", [
     c.head(),
     duo(c.video || h("div", { class: "me-first" }, icon("hand", { stroke: 2 }), h("strong", {}, t("D-31")), turn.lead ? h("p", {}, turn.lead) : null), [
       line ? h("div", { class: "hero-talk" }, bubble, sent) : null, replies,
-      h("div", { class: "bottom-actions sticky-actions talk-actions" }, me ? h("span", { class: "self-view" }, me) : null, answerBtn)]),
+      h("div", { class: "bottom-actions sticky-actions talk-actions" }, selfMini(), answerBtn)]),
   ]);
-  if (me) me.play().catch(() => {});
   replies.append(h("h2", { class: "reply-title" }, t(line ? "D-27" : "D-44")),
     h("ul", { class: "replies" }, turn.replies.map((r) => h("li", {},
       h("button", { class: "reply", type: "button", onclick: () => openReply(c, r) }, h("strong", {}, r.text), h("small", {}, r.word))))));

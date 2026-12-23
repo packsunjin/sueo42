@@ -41,7 +41,7 @@
 
 .answer-split { flex: 1; display: flex; flex-direction: column; gap: 10px; } .me-side { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .them-mini { display: flex; align-items: center; gap: 12px; } .them-mini-text { flex: 1; min-width: 0; display: grid; gap: 4px; } .them-mini .say { padding: 8px 14px 9px; font-size: 16px; line-height: 1.35; border-radius: 16px; border-top-left-radius: var(--tip); }
-.waiting { flex: none; width: 104px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--slate); } .waiting .video-box { pointer-events: none; }
+.waiting { flex: none; width: 104px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--slate); } .waiting .video-box { pointer-events: none; } .waiting:has(.has-error), .waiting:has(.has-error) + .them-mini-text .source { display: none; }
 .tray { margin-top: 10px; } .tray-hint { font-size: 14px; font-weight: 600; color: var(--ink-2); line-height: 1.45; } .tray-title { margin-bottom: 8px; font-size: 14px; font-weight: 600; line-height: 1.45; }
 .say-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; } .say-row .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 2px 14px 2px 11px; background: var(--paper); box-shadow: inset 0 0 0 1.5px #bccdc3; font-size: 15px; }
 .cands { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cands + .muted { margin: 9px 0 6px; font-size: 13px; }
@@ -75,7 +75,8 @@
 .ask-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; } .ask-row .say { flex: none; max-width: 52%; font-size: 17px; padding: 9px 16px 10px; } .ask-row .ask { margin: 0; } .rev-grid + .source { margin-top: 8px; }
 .ask { margin-top: 14px; font-size: 21px; } .ask small { display: block; margin-bottom: 2px; font-size: 14px; font-weight: 600; color: var(--ink-2); letter-spacing: -.01em; }
 .note { display: flex; align-items: center; gap: 9px; margin-top: 14px; font-size: 17px; font-weight: 700; } .note svg { width: 28px; height: 28px; padding: 5px; border-radius: 10px 10px 3px 10px; background: var(--pale); } .note.yes svg { background: var(--me); color: var(--me-ink); }
-.note-slot { min-height: 42px; } .pick-area .note { font-size: 20px; margin: 0; } .next-slot { margin-top: 0; padding-top: 12px; } .next-slot:not(.open) { visibility: hidden; } .next-slot .self-view { visibility: visible; } .next-slot:has(.self-view) { grid-template-columns: auto minmax(0, 1fr); } .lab-line .next-slot:not(.open):not(:has(.self-view)) { display: none; }
+.note-slot { min-height: 42px; } .pick-area .note { font-size: 20px; margin: 0; } .next-slot { margin-top: 0; padding-top: 12px; } .next-slot:not(.open) { visibility: hidden; } .next-slot .self-view { visibility: visible; } .next-slot:has(.self-view) { grid-template-columns: auto minmax(0, 1fr); } .lab-line .next-slot:not(.open) { display: none; }
+.bubble-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; } .bubble-row .self-view { flex: none; margin-top: 12px; }
 .word-say { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 10px; } .word-say h2 { font-size: 30px; } .word-say .say { font-size: 17px; padding: 9px 16px 10px; }
 .mirror-note { margin-top: 8px; font-size: 13px; text-align: center; }
 .mirror-slot { min-height: 64px; margin-top: 14px; } .mirror-slot.on { min-height: 170px; } .mirror-open { width: 100%; height: 100%; min-height: 60px; display: grid; place-content: center; justify-items: center; gap: 6px; border: 0; border-radius: 24px 24px 7px 24px; background: #e6f6cf; color: var(--me-ink); font-weight: 700; } .mirror-open svg { width: 28px; height: 28px; }
@@ -83,8 +84,10 @@
 .mirror-off { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 14px; background: rgba(12, 28, 20, .66); color: #fff; }
 .lab.mirroring .duo-them .video-box:not(.has-error), .with-mirror .video-box { height: 24svh; margin-inline: auto; } .mirroring .word-say { margin: 10px 0 4px; } .mirroring .word-say h2 { font-size: 24px; } .mirroring .handshape { font-size: 13.5px; line-height: 1.45; } .mirroring .mirror-slot { margin-top: 8px; }
 /* 영상 두 개 중에 고르기: 영상은 비율 그대로, 옆에 이름 */
-.rev-grid { flex: 1; display: grid; gap: 10px; margin: 12px 0 0; align-content: center; } .rev-option { display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 20px; background: var(--paper); box-shadow: inset 0 0 0 1.5px #bccdc3; cursor: pointer; } .rev-option[aria-disabled="true"] { cursor: default; } .rev-option .video-wrap { flex: none; border-radius: 14px; overflow: hidden; } .rev-option .video-bar { display: none; } .rev-option .video-box { height: min(24svh, 41vw); aspect-ratio: 700 / 466; }
+.rev-grid { flex: 1; display: grid; gap: 10px; margin: 12px 0 0; align-content: center; } .rev-option { display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 20px; background: var(--paper); box-shadow: inset 0 0 0 1.5px #bccdc3; cursor: pointer; } .rev-option[aria-disabled="true"] { cursor: default; } .rev-option .video-wrap { flex: none; border-radius: 14px; overflow: hidden; } .rev-option .video-bar { display: none; } .rev-option .video-box { height: min(24svh, 41vw); aspect-ratio: 700 / 466; } .rev-option .video-box.has-error { min-height: 0; }
 .rev-name { flex: 1; min-width: 0; text-align: center; font-size: 17px; font-weight: 700; line-height: 1.3; } .rev-option.is-answer .rev-name, .rev-option.is-chosen .rev-name { font-size: 19px; font-weight: 800; } .rev-option.is-chosen { background: var(--pale); }
+/* 수업이 끝난 화면은 맨 위가 제목이라, 알림(연속 학습·배지)은 버튼 위에 뜸 */
+body:has(.lab-end) .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); }
 .next-btn { display: grid; justify-items: center; gap: 0; } .next-btn small { font-size: 13px; font-weight: 600; } .next-btn span { max-width: 100%; }
 .end-dots { display: grid; justify-items: center; gap: 12px; margin: 10px 0 14px; padding: 20px 12px 16px; border-radius: 24px; background: var(--paper); } .end-dots p { font-weight: 700; }
 .dots42 { display: flex; justify-content: center; gap: clamp(20px, 9vw, 44px); } .dots-hand { display: grid; grid-template-columns: repeat(5, 18px); gap: 8px 9px; justify-items: center; }
@@ -99,7 +102,9 @@
   .duo.home { grid-template-rows: 1fr auto auto; gap: 0 40px; align-content: start; padding-top: 24px; } .home .duo-them { grid-row: 1 / 3; } .home .duo-me { display: contents; } .home .hero-talk { grid-area: 1 / 2; align-self: center; padding-bottom: 20px; } .home .now-row { grid-area: 2 / 2; margin: 0; }
   .duo.home .video-box { height: 40svh; } .home .path { grid-area: 3 / 1 / 4 / 3; margin: 0; padding-top: 28px; } .home .rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 0; overflow: visible; } .home .rail-stage { padding: 0; } .home .step { width: 33.333%; } .home .step::before { left: -50%; width: 100%; } .home .rail-stage .step:first-child::before { display: none; }
   .duo-me { min-height: 100%; }
-  .duo .say.them.tail { margin-top: 0; } .duo .say.them.tail::before { left: -13px; top: 24px; width: 14px; height: 24px; clip-path: polygon(0 0, 100% 12%, 100% 100%); }
+  .duo .say.them.tail, .bubble-row .self-view { margin-top: 0; } .duo .say.them.tail::before { left: -13px; top: 24px; width: 14px; height: 24px; clip-path: polygon(0 0, 100% 12%, 100% 100%); }
+  /* 거울을 켜도 자리가 넉넉하니 영상은 그대로, 내 모습도 크게 */
+  .lab.mirroring .duo-them .video-box:not(.has-error) { height: auto; aspect-ratio: 700 / 466; } .mirroring .mirror-slot.on { min-height: min(42svh, 360px); }
   .answer-split { flex-direction: row; gap: 40px; align-items: stretch; } .them-mini { flex: 1.2; flex-direction: column; align-items: stretch; justify-content: center; } .them-mini-text { flex: none; } .waiting { width: 100%; border-radius: 22px; } .them-mini .say { font-size: 22px; padding: 14px 20px 15px; border-radius: 20px; border-top-left-radius: var(--tip); }
   .rev-grid { grid-template-columns: 1fr 1fr; } .rev-option { flex-direction: column; } .rev-option .video-wrap { width: 100%; } .rev-option .video-box { height: auto; } .rev-name { padding: 6px; }
 }
@@ -107,16 +112,39 @@
 /* 주소창이 있는 보통 폰: 뜻을 고른 뒤 배울 대답까지, 끝난 뒤 주고받은 말 여덟 줄까지 한 화면에 */
 @media (max-height: 739px) and (max-width: 899px) {
   .lab.lesson:not(.mirroring) .duo-them .video-box:not(.has-error) { height: min(36.4svh, 66.571vw); }
+  .lab.lab-talk .duo-them .video-box:not(.has-error) { height: min(36.4svh, 66.571vw); } .say .big.long { font-size: 19px; }
+  .choosing .cam-stage { min-height: 120px; } .choosing .tray { margin-top: 7px; } .choosing .cand { min-height: 50px; }
+  .lab-talk-end .muted.small { font-size: 12.5px; line-height: 1.45; }
+  .lab-ask .picks[class*=" n"] .pick { min-height: clamp(48px, 8.1svh, 60px); } .lab-word:not(.mirroring) .mirror-slot { min-height: 58px; }
   .lab-line .pick-area:has(.note) { padding-top: 6px; } .soon-title { margin: 6px 0 4px; font-size: 14px; } .soon { gap: 6px; } .soon .reply { min-height: 34px; padding: 4px 12px 5px; } .soon .reply strong { font-size: 15px; } .lab-line .next-slot { padding-top: 10px; }
   .talk-log:has(> :nth-child(8)) { gap: 6px; margin: 8px 0; } .talk-log:has(> :nth-child(8)) .say-pic { width: 54px; border-radius: 11px; } .talk-log:has(> :nth-child(8)) .say { padding-block: 5px; font-size: 16px; } .talk-log:has(> :nth-child(8)) .them .say { padding: 4px 14px 4px 5px; }
+  .talk-log:has(> :nth-child(10)) { gap: 4px; margin: 6px 0; } .talk-log:has(> :nth-child(10)) .say-pic { width: 40px; border-radius: 9px; } .talk-log:has(> :nth-child(10)) .say { padding-block: 3px 4px; font-size: 15.5px; } .talk-log:has(> :nth-child(10)) .them .say { padding: 3px 14px 3px 4px; }
 }
 /* 아주 낮은 화면(주소창이 있는 작은 폰) */
 @media (max-height: 600px) {
   .lab.lesson:not(.mirroring) .duo-them .video-box:not(.has-error) { height: min(31svh, 66.571vw); }
   .lab .duo-them .video-box:not(.has-error) { height: min(33svh, 66.571vw); } .cam-stage { min-height: 150px; } .btn-big { min-height: 50px; } .sticky-actions { padding-top: 8px; }
   .pick { padding-block: 6px; font-size: 15px; } .picks { margin-top: 10px; gap: 7px; } .pick-area .pick { min-height: 44px; } .duo-me > .ask, .duo-me > .pick-area, .duo-me > .reply-zone { padding-top: 10px; } .note-slot { min-height: 34px; } .note { margin-top: 8px; font-size: 16px; } .soon, .soon-title { display: none; }
+  .self-view { width: 50px; height: 50px; border-radius: 16px 16px 5px 16px; } .bubble-row .self-view { margin-top: 9px; }
+  .rev-option .video-box { height: min(20svh, 41vw); } .rev-grid { gap: 8px; margin-top: 10px; }
   .word-say { margin: 8px 0 4px; } .word-say h2 { font-size: 24px; } .handshape { font-size: 14px; line-height: 1.45; } .mirror-slot { min-height: 50px; margin-top: 8px; } .mirror-open { min-height: 46px; } .say.them.tail { margin-top: 9px; padding-block: 8px 9px; }
 }
+
+/* 낮은 폰: 대화는 조금씩 줄이고, 거울은 사전 영상 옆 빈 곳에 나란히, 끝 화면의 점은 한 줄로 */
+@media (max-height: 600px) and (max-width: 599px) { .lab.lab-talk .duo-them .video-box:not(.has-error) { height: min(31svh, 66.571vw); } .lab-talk .say .big { font-size: 20px; } .reply { min-height: 42px; } .reply-title { margin-bottom: 5px; } .replies { gap: 7px; }
+  .choosing .cam-stage { min-height: 112px; } .choosing .cand { min-height: 46px; padding-block: 4px; } .choosing .waiting, .choosing .them-mini .source { display: none; } .choosing .them-mini .say { font-size: 15px; padding-block: 6px 7px; }
+  .lab-talk-end .screen-head { min-height: 42px; margin-bottom: 0; } .lab-talk-end .talk-log { gap: 4px; margin: 6px 0; } .lab-talk-end .muted.small { line-height: 1.38; } .lab-talk-end .talk-log .say-pic { width: 40px; border-radius: 9px; } .lab-talk-end .talk-log .say { padding-block: 4px; font-size: 15px; } .lab-talk-end .talk-log .them .say { padding: 3px 13px 3px 4px; }
+  .lab.mirroring .duo { position: relative; --vh: min(29svh, 43vw); } .lab.mirroring .duo-them { background: var(--slate); } .lab.mirroring .duo-them .video-box { width: calc(var(--vh) * 700 / 466); margin: 0; } .lab.mirroring .duo-them .video-box:not(.has-error) { height: var(--vh); } .mirroring .video-error { padding: 12px 10px; font-size: 14px; }
+  .lab.mirroring .mirror-slot.on { position: absolute; top: 6px; right: calc(6px - var(--gutter)); width: calc(100vw - var(--vh) * 700 / 466 - 12px); height: calc(var(--vh) - 6px); min-height: 0; margin: 0; } .mirroring .cam-box { border-radius: 18px 18px 6px 18px; } .mirroring .mirror-note { margin-top: auto; }
+  .lab-end .end-title { font-size: 24px; margin-top: 4px; } .lab-end .talk-log { gap: 7px; margin: 8px 0; }
+  .lab-end .end-dots { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 16px; margin: 6px 0 8px; padding: 11px 16px; border-radius: 18px; } .lab-end .dots42 { gap: 12px; } .lab-end .dots-hand { grid-template-columns: repeat(5, 10px); gap: 4px; } .lab-end .dots-hand i { width: 10px; height: 10px; } .lab-end .dots-hand i.fresh { box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3px var(--deep); }
+  .lab-saved .end-title { margin: 4px 0; font-size: 24px; } .lab-saved .end-dots { padding: 12px; } .lab-saved .dots-hand { grid-template-columns: repeat(5, 13px); gap: 5px 8px; } .lab-saved .dots-hand i { width: 13px; height: 13px; }
+}
+
+@media (max-height: 650px) and (max-width: 599px) { .scene-done { font-size: 23px; margin-top: 0; } .lab-talk-end .talk-log { margin-block: 7px; } }
+@media (max-height: 650px) and (min-height: 601px) and (max-width: 599px) { .lab-word .mirror-slot.on { min-height: 120px; } .lab-end .end-dots { gap: 9px; padding: 15px 12px 12px; } .lab-end .dots-hand { grid-template-columns: repeat(5, 15px); gap: 6px 8px; } .lab-end .dots-hand i { width: 15px; height: 15px; } }
+/* 너비 320 폰: 상대 영상 띠의 [다시]·[천천히]는 그림만 보이게(읽어 주는 이름은 그대로) */
+@media (max-width: 374px) and (max-height: 600px) { .duo-them .video-tools .btn-chip > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .lab.lab-talk .duo-them .video-box:not(.has-error) { height: 23.5svh; } }
 
 /* ── 마주 보고 대화하기: 폰을 둘 사이에 놓음. 위 판은 거꾸로 서서 상대가 바로 읽음 ── */
 .meet { position: fixed; inset: 0 0 auto; height: 100svh; z-index: 8; max-width: 760px; margin: 0 auto; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto auto; gap: 6px; background: var(--ground); } .meet > * { min-width: 0; }

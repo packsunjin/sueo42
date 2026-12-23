@@ -12,7 +12,7 @@ import { getState, recordQuizAnswer } from "../store.js";
 import { dueWords, isTried, triedCount } from "../game/progress.js";
 import { nextStep } from "../game/path.js";
 import { stopCamera, CAMERA_OFF } from "../ai/camera.js";
-import { enterCam, leaveCam, screen, selfView, mirrorOn, cameraError } from "./lab.js";
+import { enterCam, leaveCam, screen, selfView, selfMini, mirrorOn, cameraError } from "./lab.js";
 import { partnerLine, partnerVideo, wordOf, showPartner, showAnswer, onFrames, preloadLine } from "./turn.js";
 import { talkLog, dropFrozenSelf } from "./scene.js";
 import { stepPath } from "./home.js";
@@ -99,15 +99,13 @@ function showLine(c, { turn, label, first }) {
       ...(first ? [h("p", { class: "soon-title" }, t("K-07")), h("ul", { class: "replies soon" }, turn.replies.map((r) => h("li", { class: "reply" }, h("strong", {}, r.text))))] : []));
     act.open();
   };
-  const act = nextSlot(c, label);
+  const act = nextSlot(c, label, null), me = selfMini();      // 보기 세 줄이 들어가게 내 모습은 말풍선 옆에
   area.append(h("div", { class: "picks" }, lineOptions(line, c.lesson.stage).map((text) => h("button", { class: "pick", type: "button", onclick: () => reveal(text) }, text))));
-  screen("line", [head(c), duo(partnerVideo(line, { loop: true }), [bubble, area, act])]);
+  screen("line", [head(c), duo(partnerVideo(line, { loop: true }), [me ? h("div", { class: "bubble-row" }, bubble, me) : bubble, area, act])]);
 }
 // 다음 버튼: 자리는 처음부터 있고(고른 뒤 보기가 밀리지 않게), 고르면 보임. 카메라가 켜져 있으면 왼쪽에 내 모습을 작게(대화 화면과 같은 자리)
-function nextSlot(c, label) {
-  const me = selfView();
-  const el = h("div", { class: "bottom-actions sticky-actions next-slot" }, me ? h("span", { class: "self-view" }, me) : null, button(label, () => next(c), { kind: "primary", cls: "btn-big" }));
-  if (me) setTimeout(() => { if (me.isConnected) me.play().catch(() => {}); }, 0);      // 옮겨 붙이면 멈추므로 다시 재생
+function nextSlot(c, label, me = selfMini()) {
+  const el = h("div", { class: "bottom-actions sticky-actions next-slot" }, me, button(label, () => next(c), { kind: "primary", cls: "btn-big" }));
   el.open = () => el.classList.add("open");
   return el;
 }

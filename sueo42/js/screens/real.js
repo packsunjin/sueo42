@@ -34,14 +34,14 @@ export function renderRealOne(el, { id }) {
   if (!s) { go("/talk/real"); return; }
   const list = realOfTopic(s.topic), at = list.indexOf(s);
   // 뜻: 상대가 하는 말(하늘색 말풍선). 누르면 가리거나 보임
-  const text = h("strong", { class: "big" });
+  const text = h("strong", { class: `big ${s.text.length > 30 ? "long" : ""}` });
   const eye = h("span", { class: "real-eye" });
   const bubble = h("button", { class: "say them tail real-meaning", type: "button", onclick: () => { hideMeaning = !hideMeaning; drawText(); } }, text, eye);
   const signs = findSigns(s.text);
   const words = h("div", { class: "real-words" }, h("h2", {}, t("V-06")),
     h("ul", { class: "say-row" }, signs.map((f) => h("li", {}, h("button", { class: "say-pill", type: "button", onclick: () => openSign(f.sign) }, f.label)))));
   function drawText() {
-    text.textContent = isDialogue(s) ? s.text.replace(/\s+(나\s*:)/, "\n$1") : s.text;      // 두 사람이 주고받는 문장은 두 줄로
+    text.textContent = isDialogue(s) ? s.text.replace(/\s+([가나]\s*:)/g, "\n$1") : s.text;      // 두 사람이 주고받는 문장은 한 사람에 한 줄씩
     bubble.classList.toggle("covered", hideMeaning);
     text.setAttribute("aria-hidden", String(hideMeaning));
     eye.textContent = btn(hideMeaning ? "V-05" : "V-04");
