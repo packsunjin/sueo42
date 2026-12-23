@@ -2,7 +2,7 @@
 import { h } from "../util.js";
 import { t } from "../copy.js";
 import { header, icon } from "../ui.js";
-import { isTrialModel } from "../../config.js";
+import { CONFIG, isTrialModel } from "../../config.js";
 
 export function renderInfo(el) {
   el.append(h("section", { class: "info" },
@@ -15,7 +15,8 @@ export function renderInfo(el) {
       item("hand", t("I-03")),
       isTrialModel() ? null : item("cpu", t("I-04")),
       item("info", t("I-05")),
-      item("shield", t("I-06")))));
+      item("shield", t("I-06")),
+      CONFIG.SPEECH_TO_TEXT ? item("mic", t("I-10")) : null)));
 }
 
 function item(ic, text) {

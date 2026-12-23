@@ -55,7 +55,7 @@ export function renderScenes(el) {
     h("h2", {}, t("D-13")),
     h("ul", { class: "scene-grid" }, openScenes().map(card)),
     h("h2", {}, t("D-14")),
-    h("ul", { class: "scene-grid" }, SCENES.filter((x) => x.stage).map(card))));
+    h("ul", { class: "scene-grid" }, SCENES.filter((x) => x.stage).map(card), h("li", { class: "scene-note" }, t("D-48")))));
 }
 
 // ── 대화 예절: 큰 카드 한 장씩(옆으로 밀거나 버튼으로 넘김) ──

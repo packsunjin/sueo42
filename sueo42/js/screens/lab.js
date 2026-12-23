@@ -3,7 +3,7 @@
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
 import { CONFIG, isTrialModel } from "../../config.js";
-import { header, button, dictVideo, errorBox, spinner, trialTag, levelBar, confirmModal, go, icon } from "../ui.js";
+import { header, button, dictVideo, errorBox, spinner, trialTag, levelBar, confirmModal, go, icon, holdCelebrations } from "../ui.js";
 import { setLeaveGuard } from "../router.js";
 import { allWords, wordByNo, isLowData } from "../data/words.js";
 import { getState, recordLabChoice, recordLabRetry, recordSentenceDone, setCameraIntroSeen } from "../store.js";
@@ -300,6 +300,7 @@ export function renderLabSentence(el, { id }) {
     const total = words.length * CHANCE_PER_WORD;
     c = enterCam(el, { word: words[0], sentence: { sen, words, idx: 0, left: total, total } });
   }
+  holdCelebrations(true);        // 문장을 만드는 동안 연속 학습·배지 알림이 제목을 가리지 않게(끝나거나 나가면 나옴)
   openCam();
   return leaveCam(c);
 }
@@ -480,6 +481,7 @@ function showSentenceEnd(done) {
   const c = ctx, S = c.sentence;
   const id = S.sen.id;
   const nextSen = sentenceById(id + 1) || sentenceById(1);
+  setTimeout(() => { if (c.mode === "send" && c.el.isConnected) holdCelebrations(false); }, 900);
   screen("send", [
     header(t("M-01"), { onBack: sentenceBack }),
     h("h2", { class: "end-title" }, done ? t("M-11") : t("M-13")),
@@ -488,7 +490,7 @@ function showSentenceEnd(done) {
     h("p", { class: "muted small" }, t("M-16")),
     h("div", { class: "btn-col bottom-actions" },
       done ? button(btn("M-18", { "문장": nextSen.text }), () => go(`/lab/sentence/${nextSen.id}`), { kind: "primary" }) : null,
-      button(btn("M-14"), () => { Object.assign(S, { idx: 0, left: S.total }); c.word = S.words[0]; showPractice(); }, { kind: done ? "secondary" : "primary" }),
+      button(btn("M-14"), () => { Object.assign(S, { idx: 0, left: S.total }); c.word = S.words[0]; holdCelebrations(true); showPractice(); }, { kind: done ? "secondary" : "primary" }),
       button(btn("M-15"), sentenceBack, { kind: "secondary" })),
   ], { tabbar: true });
 }

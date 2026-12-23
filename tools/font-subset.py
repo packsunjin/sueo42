@@ -3,7 +3,7 @@
 #   pip install fonttools brotli
 #   npm pack pretendard@1.3.9 && tar xzf pretendard-1.3.9.tgz
 #   python tools/font-subset.py package/dist/web/variable/woff2/PretendardVariable.woff2
-# 결과: sueo42/vendor/pretendard-variable@1.3.9/Pretendard42.woff2, 그리고 app.css 에 넣을 unicode-range 를 출력.
+# 결과: sueo42/vendor/pretendard-variable@1.3.9/Pretendard42.woff2, 그리고 css/font.css 에 넣을 unicode-range 를 출력.
 # 이 파일에 없는 글자(랭킹에 쓴 이름 등)는 같은 폴더의 공식 dynamic-subset 조각이 그때그때 받아 채운다.
 import glob, io, sys, os
 from fontTools.ttLib import TTFont

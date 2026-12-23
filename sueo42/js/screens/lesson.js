@@ -207,7 +207,7 @@ function showEnd(c) {
     h("h2", { class: "end-title" }, t("K-13")),
     talkLog(c.log),
     h("div", { class: "end-dots" }, dots42(s, words, fresh), h("p", {}, t("R-08", { k: triedCount(s, words) }))),
-    h("p", { class: "source" }, t("C-24")),
+    h("p", { class: "source" }, t("D-48"), h("br"), t("C-24")),
     h("div", { class: "bottom-actions sticky-actions two" },
       button(btn("K-14"), () => go("/home"), { kind: "secondary" }),
       button([h("small", {}, t("K-15")), h("span", {}, name)], () => go(stepPath(step)), { kind: "primary", cls: "btn-big next-btn" })),

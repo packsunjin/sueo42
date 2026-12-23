@@ -63,7 +63,7 @@ function showEnd(c) {
     header(c.scene.title, { onBack: () => go("/talk/scenes") }),
     h("h2", { class: "scene-done" }, t("D-37")),
     talkLog(c.log),
-    h("p", { class: "muted small" }, t("D-38")),
+    h("p", { class: "muted small" }, t("D-38"), " ", t("D-48")),
     h("p", { class: "source" }, t("C-24")),
     h("div", { class: "bottom-actions sticky-actions end-acts" },
       button(btn("D-40"), () => start(c), { kind: "secondary" }),
