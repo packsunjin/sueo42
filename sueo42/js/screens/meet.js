@@ -21,7 +21,7 @@ export function renderMeet(el) {
   const farText = h("p", { class: "meet-text", "aria-hidden": "true" });
   const farHint = h("p", { class: "meet-hint" }, t("W-13"));
   const input = h("textarea", { class: "meet-text meet-input", placeholder: t("W-02"), "aria-label": t("W-02"), rows: 3, maxlength: 200, autocomplete: "off",
-    oninput: () => { S.text = input.value; S.undo = null; S.sign = null; sync(); } });
+    oninput: () => { const v = input.value; hush(); Object.assign(S, { text: v, undo: null, sign: null }); sync(); } });
   const near = board("near", input), far = board("far", farText, farHint);
   const signs = h("div", { class: "meet-signs" });
   const clearBtn = h("button", { class: "meet-btn", type: "button", onclick: clear });
@@ -32,7 +32,7 @@ export function renderMeet(el) {
   const tool = (ic, id, onclick) => h("button", { class: "meet-tool", type: "button", onclick }, icon(ic, { stroke: 2.1 }), h("span", {}, btn(id)));
   const readBtn = tool("speaker", "W-15", read);
   const earBtn = canListen() ? tool("mic", "W-16", ear) : null;
-  const seg = [["W-04", "text", false], ["W-05", "pen", true]].map(([id, ic, pen]) => tool(ic, id, () => { S.pen = pen; layout(); if (!pen) input.focus(); }));
+  const seg = [["W-04", "text", false], ["W-05", "pen", true]].map(([id, ic, pen]) => tool(ic, id, () => { hush(); S.pen = pen; layout(); if (!pen) input.focus(); }));
   const section = h("section", { class: "meet", "aria-label": t("W-01") },
     far.el,
     h("div", { class: "meet-mid" },
@@ -122,6 +122,7 @@ export function renderMeet(el) {
     const m = openModal(h("div", { class: "phrase-sheet" }, h("h2", {}, t("W-20")), h("p", {}, t("W-21")),
       h("div", { class: "btn-col sheet-acts" }, button(btn("W-22"), () => { allowSpeech(); m.close(); hear(); }, { kind: "primary", cls: "btn-big" }), button(btn("W-23"), () => m.close(), { kind: "secondary" }))), { sheet: true });
   }
+  const hush = () => { if (S.stopEar) S.stopEar(true); };      // 다른 도구를 쓰거나 화면을 떠나면 바로 그만 들음
   function hear() {
     if (synth) synth.cancel();
     S.pen = false; S.sign = null; layout();
@@ -141,13 +142,14 @@ export function renderMeet(el) {
         S.stopEar = null;
         if (!section.isConnected) return;
         mark(false);
-        if (!got) Object.assign(S, before);
+        if (!got && !S.strokes.length) Object.assign(S, before);      // 듣는 동안 상대가 쓴 손글씨는 지우지 않음
         sync();
         if (why) toast(t(why === "blocked" ? "W-24" : "W-25"));
       } });
   }
   function drawRead() { readBtn.hidden = !koVoice(); readBtn.disabled = !S.text.trim(); readBtn.setAttribute("aria-pressed", String(!!(synth && synth.speaking))); }
   function read() {
+    hush();
     if (synth.speaking) { synth.cancel(); drawRead(); return; }
     const say = new SpeechSynthesisUtterance(S.text);
     say.voice = koVoice(); say.lang = "ko-KR";
@@ -156,6 +158,7 @@ export function renderMeet(el) {
   }
   if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", drawRead);   // 목소리 목록은 늦게 오기도 함
   function clear() {
+    hush();
     if (!S.text && !S.strokes.length && S.undo) { S.text = S.undo.text; S.strokes = S.undo.strokes; S.undo = null; }
     else { S.undo = { text: S.text, strokes: S.strokes }; S.text = ""; S.strokes = []; S.sign = null; }
     sync();
@@ -169,6 +172,7 @@ export function renderMeet(el) {
     draw();
   }
   function openPhrases() {
+    hush();
     const m = openModal(h("div", { class: "phrase-sheet" },
       h("div", { class: "row-between" }, h("h2", {}, t("W-12")), button(btn("C-10"), () => m.close(), { kind: "chip" })),
       PHRASES.map((p) => h("section", {}, h("h3", {}, p.topic),
@@ -188,9 +192,12 @@ export function renderMeet(el) {
   const keepOn = async () => { try { if (!document.hidden && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); } catch { /* 안 되면 그냥 */ } };
   keepOn();
   document.addEventListener("visibilitychange", keepOn);
+  const onHide = () => { if (document.hidden) hush(); };
+  document.addEventListener("visibilitychange", onHide);
   layout(); sync(); fit();
   return () => {
-    if (S.stopEar) S.stopEar();
+    hush();
+    document.removeEventListener("visibilitychange", onHide);
     if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); }
     removeEventListener("resize", fit);
     document.removeEventListener("visibilitychange", keepOn);

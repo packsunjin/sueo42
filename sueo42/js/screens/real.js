@@ -4,7 +4,7 @@ import { h } from "../util.js";
 import { t, btn } from "../copy.js";
 import { header, button, dictVideo, preloadVideo, spinner, signThumb, icon, go } from "../ui.js";
 import { REAL, SENTENCE_TOPICS, realById, realOfTopic, isDialogue, findSigns } from "../data/talk.js";
-import { stopCamera } from "../ai/camera.js";
+import { stopCamera, CAMERA_OFF } from "../ai/camera.js";
 import { openCamera, cameraError } from "./lab.js";
 import { openSign } from "./scene.js";
 
@@ -57,7 +57,7 @@ export function renderRealOne(el, { id }) {
   async function start() {
     mirror = live = true; mark(true); slot.replaceChildren(spinner());
     const err = await openCamera(video);
-    if (!live) { stopCamera(); return; }
+    if (!live || err === CAMERA_OFF) return;
     if (err) { slot.replaceChildren(cameraError(err, start)); return; }
     const fit = () => slot.style.setProperty("--cam-r", (video.videoWidth / video.videoHeight || 0.75).toFixed(4));
     fit(); video.addEventListener("loadedmetadata", fit, { once: true });

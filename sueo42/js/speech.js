@@ -11,6 +11,7 @@ export const speechAllowed = () => { try { return localStorage.getItem(OK_KEY) =
 export const allowSpeech = () => { try { localStorage.setItem(OK_KEY, "1"); } catch { /* 저장이 안 되면 다음에 다시 물어봄 */ } };
 
 // onText(글, 끝났는지): 듣는 동안 계속 불림 / onEnd(까닭): "" 저절로 끝, "blocked" 마이크 막힘, "fail" 글로 못 바꿈
+// 돌려주는 함수: stop() = 다 말했음(들은 데까지 글로), stop(true) = 그만두기(화면을 나감·탭을 가림·다른 도구: 바로 마이크를 끄고 더 받지 않음)
 export function listen({ onText, onEnd }) {
   let rec, why = "", over = false;
   const end = () => { if (!over) { over = true; onEnd(why); } };
@@ -21,6 +22,7 @@ export function listen({ onText, onEnd }) {
     rec.continuous = false;
     rec.maxAlternatives = 1;
     rec.onresult = (ev) => {
+      if (over) return;
       const all = [...ev.results];
       onText(all.map((r) => r[0].transcript).join("").trim(), all.every((r) => r.isFinal));
     };
@@ -28,5 +30,8 @@ export function listen({ onText, onEnd }) {
     rec.onend = end;
     rec.start();
   } catch { why = "fail"; queueMicrotask(end); }
-  return () => { try { rec.stop(); } catch { end(); } };
+  return (drop) => {
+    try { if (drop) rec.abort(); else rec.stop(); } catch { end(); }
+    if (drop) end();
+  };
 }

@@ -639,6 +639,25 @@ await check("문구 표: 대화·손만으로 하기(D- V- W- N- P- G- O- F-) �
   assert.doesNotMatch(JSON.stringify(PHRASES), bad); assert.doesNotMatch(JSON.stringify(MANNERS), bad);
 });
 
+// ── 카메라(12/23): 켜지는 동안 화면을 나가면 늦게 온 카메라를 바로 끄고, 두 화면이 같이 켜 달라고 해도 한 번만 켠다 ──
+await check("카메라: 켜지는 중에 나가면 꺼짐 · 두 화면이 겹쳐도 한 대만 · 다시 켜기", async () => {
+  const made = [], wait = [];
+  const camera = () => { const track = { readyState: "live", stop() { this.readyState = "ended"; } }; made.push(track); return { getTracks: () => [track], getVideoTracks: () => [track] }; };
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { mediaDevices: { getUserMedia: () => new Promise((ok, no) => wait.push({ ok: () => ok(camera()), no })) } } });
+  globalThis.isSecureContext = true;
+  const C = await imp("js/ai/camera.js"), video = { readyState: 4, setAttribute() {}, play: async () => {} }, live = () => made.filter((x) => x.readyState === "live").length;
+  let p = C.startCamera(video); C.stopCamera(); wait.pop().ok();                     // 허용 창이 떠 있는 동안 나감
+  assert.equal(await p, C.CAMERA_OFF); assert.equal(live(), 0); assert.equal(C.isOn(), false);
+  const a = C.startCamera(video); C.stopCamera(); const b = C.startCamera(video);      // 나갔다가 바로 다른 카메라 화면으로
+  assert.equal(wait.length, 1); wait.pop().ok();
+  assert.deepEqual([await a, await b], [C.CAMERA_OFF, null]); assert.equal(live(), 1); assert.equal(C.isOn(), true);
+  assert.equal(await C.startCamera(video), null); assert.equal(made.length, 2);        // 켜져 있으면 그대로 씀
+  C.stopCamera(); assert.equal(live(), 0);
+  p = C.startCamera(video); const warn = console.warn; console.warn = () => {}; wait.pop().no(Object.assign(new Error("x"), { name: "NotAllowedError" }));
+  assert.equal(await p, "E-03"); console.warn = warn;
+  p = C.startCamera(video); wait.pop().ok(); assert.equal(await p, null); assert.equal(live(), 1); C.stopCamera(); assert.equal(live(), 0);
+});
+
 await check("문구 표: 직접 해보기(L-) 문구에 점수·확률·%·맞음/틀림 없음", () => {
   for (const [k, v] of Object.entries(COPY)) {
     if (!k.startsWith("L-")) continue;

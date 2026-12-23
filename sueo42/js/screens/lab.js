@@ -11,7 +11,7 @@ import { levelInfo } from "../game/progress.js";
 import { makeFloating } from "../pip.js";
 import { dots42 } from "../dots.js";
 import { wordPicker } from "./lab-pick.js";
-import { startCamera as rawStartCamera, stopCamera, getStream, isOn as cameraOn, isInAppBrowser } from "../ai/camera.js";
+import { startCamera as rawStartCamera, stopCamera, CAMERA_OFF, getStream, isOn as cameraOn, isInAppBrowser } from "../ai/camera.js";
 import { handTracker } from "../ai/hands.js";
 import { drawHands, drawBody, replay } from "../ai/draw.js";
 import { prepareFeatures, mirrorFrame, mirrorPlan, evenFrames } from "../ai/normalize.js";
@@ -230,6 +230,7 @@ export function screen(mode, children, { tabbar = false } = {}) {
   ctx.mode = mode;
   setLeaveGuard(ctx.guard || null);      // (12/23) 수업은 어느 화면에서 나가도 한 번 물어봄
   setTabbar(!tabbar);
+  if (mode === "end" || mode === "talk-end") stopCamera();      // 수업·대화가 끝나면 바로 끔
   ctx.el.replaceChildren(h("section", { class: `lab lab-${mode}${ctx.sentence || ctx.show ? " has-sentence" : ""}${ctx.cls ? ` ${ctx.cls}` : ""}` }, children));
   window.scrollTo(0, 0);
 }
@@ -242,11 +243,14 @@ export const trialBlock = (withLine) => isTrialModel()
 function showIntro() {
   const errSlot = h("div");
   const fig = poseFigure();
+  const c = ctx;
   const onBtn = button(btn("L-08"), async () => {
     onBtn.disabled = true;
     errSlot.replaceChildren(spinner());
     const err = await startCamera(camVideo);
+    if (ctx !== c || c.mode !== "intro") return;      // 켜지는 동안 다른 화면으로 감
     onBtn.disabled = false;
+    if (err === CAMERA_OFF) { errSlot.replaceChildren(); return; }      // 탭을 가렸다 돌아옴 → 다시 누르면 됨
     if (err) {
       fig.setAttribute("hidden", "");   // (12/02) 오류 안내와 [다시 시도]·[내 영상 파일로 해보기]가 탭 바에 가리지 않게 그림을 접음
       errSlot.replaceChildren(errorBox(err, { [btn("C-11")]: () => onBtn.click(), [IN_APP_GO]: () => { inAppOk = true; onBtn.click(); } }));
@@ -562,7 +566,7 @@ export async function initCamera() {
   stopLoop(c);
   if (!c.file) clearFile(c);
   const err = c.file ? await startFile(c) : await startCamera(camVideo);
-  if (ctx !== c || c.mode !== "practice") return;
+  if (ctx !== c || c.mode !== "practice" || err === CAMERA_OFF) return;      // 돌아오면 위 visibilitychange 가 다시 켬
   if (err) {   // 카메라가 안 되면 파일로 해 보는 길도 같이 보여 줌
     c.box.replaceChildren(errorBox(err, { [btn("C-11")]: () => initCamera(), [IN_APP_GO]: () => { inAppOk = true; initCamera(); } }));
     return;

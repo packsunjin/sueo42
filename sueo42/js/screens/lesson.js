@@ -11,6 +11,7 @@ import { realById, isDialogue } from "../data/talk.js";
 import { getState, recordQuizAnswer } from "../store.js";
 import { dueWords, isTried, triedCount } from "../game/progress.js";
 import { nextStep } from "../game/path.js";
+import { stopCamera, CAMERA_OFF } from "../ai/camera.js";
 import { enterCam, leaveCam, screen, selfView, mirrorOn, cameraError } from "./lab.js";
 import { partnerLine, partnerVideo, wordOf, showPartner, showAnswer, onFrames, preloadLine } from "./turn.js";
 import { talkLog, dropFrozenSelf } from "./scene.js";
@@ -102,9 +103,11 @@ function showLine(c, { turn, label, first }) {
   area.append(h("div", { class: "picks" }, lineOptions(line, c.lesson.stage).map((text) => h("button", { class: "pick", type: "button", onclick: () => reveal(text) }, text))));
   screen("line", [head(c), duo(partnerVideo(line, { loop: true }), [bubble, area, act])]);
 }
-// 다음 버튼: 자리는 처음부터 있고(고른 뒤 보기가 밀리지 않게), 고르면 보임
+// 다음 버튼: 자리는 처음부터 있고(고른 뒤 보기가 밀리지 않게), 고르면 보임. 카메라가 켜져 있으면 왼쪽에 내 모습을 작게(대화 화면과 같은 자리)
 function nextSlot(c, label) {
-  const el = h("div", { class: "bottom-actions sticky-actions next-slot" }, button(label, () => next(c), { kind: "primary", cls: "btn-big" }));
+  const me = selfView();
+  const el = h("div", { class: "bottom-actions sticky-actions next-slot" }, me ? h("span", { class: "self-view" }, me) : null, button(label, () => next(c), { kind: "primary", cls: "btn-big" }));
+  if (me) setTimeout(() => { if (me.isConnected) me.play().catch(() => {}); }, 0);      // 옮겨 붙이면 멈추므로 다시 재생
   el.open = () => el.classList.add("open");
   return el;
 }
@@ -120,10 +123,11 @@ function showWord(c, { word }) {
     slot.replaceChildren(spinner());
     const { video, err } = await mirrorOn();
     if (!slot.isConnected || !c.mirror) return;
+    if (err === CAMERA_OFF) { off(); return; }
     if (err) { slot.replaceChildren(cameraError(err, on)); return; }
     const fit = () => slot.style.setProperty("--cam-r", (video.videoWidth / video.videoHeight || 0.75).toFixed(4));
     fit(); video.addEventListener("loadedmetadata", fit, { once: true });
-    slot.replaceChildren(h("div", { class: "cam-box" }, video, h("button", { class: "mirror-off", type: "button", "aria-label": btn("V-08"), onclick: off }, icon("close", { stroke: 2.6 }))));
+    slot.replaceChildren(h("div", { class: "cam-box" }, video, h("button", { class: "mirror-off", type: "button", "aria-label": btn("V-08"), onclick: () => { stopCamera(); off(); } }, icon("close", { stroke: 2.6 }))));
   };
   const mirrorNote = h("p", { class: "muted small mirror-note", hidden: true }, t("V-12"));
   screen("word", [head(c), duo(dictVideo(word), [
