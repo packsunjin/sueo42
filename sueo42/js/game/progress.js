@@ -58,8 +58,23 @@ export function emptyState() {
     sentences: {},      // (11/27) 끝까지 만든 문장 { 문장 id: 처음 끝낸 날 } — 참여 기록(맞고 틀림 아님)
     aiChecks: [],       // (11/25) 직접 해보기에서 사람이 AI 추정을 확인한 기록 [{ ai: AI ①번 단어 번호, me: 사람이 고른 단어 번호 }] 최근 200개
     daily: {},          // (11/19) { YYYY-MM-DD: 그날 레벨 점수 } — 오늘의 목표
+    review: {},         // (12/23) 단어마다 다음에 다시 볼 날 { 번호: { box: 0~5, due: YYYY-MM-DD } } — 뜻 문제로만 움직임(카메라 결과는 안 봄, 점수로 보여 주지 않음)
     missed: {},         // (12/02) 뜻 맞히기에서 고른 답이 정답과 달랐던 단어 { 번호: 1 } — 다시 맞히면 빠짐. 뜻 맞히기 '틀린 단어 다시 풀기'에만 씀(레벨·배지·목표에는 안 씀)
   };
+}
+
+// ── (12/23) 잊을 때쯤 다시 보기: 뜻을 맞히면 다음 날 → 3일 → 7일 → … 로 늘고, 다른 답을 고르면 다음 날 다시 ──
+export function scheduleReview(state, no, right, today) {
+  if (!state.review || typeof state.review !== "object") state.review = {};
+  const k = String(no), cur = state.review[k], last = CONFIG.REVIEW_DAYS.length - 1;
+  if (right && cur && cur.due > today) return;       // 아직 날이 안 됐는데 또 맞힌 것은 날을 늘리지 않음(하루에 여러 번 해도 그대로)
+  const box = right ? Math.min(cur ? cur.box + 1 : 0, last) : 0;
+  state.review[k] = { box, due: addDays(today, CONFIG.REVIEW_DAYS[box]) };
+}
+// 다시 볼 때가 된 단어(해 본 단어만). 오래된 것부터. 뜻 문제를 푼 적 없는 단어(카메라로만 해 본 것·예전 기록)는 지금 볼 것으로 친다
+export function dueWords(state, words, today) {
+  const at = (w) => ((state.review || {})[String(w.no)] || {}).due || "";
+  return words.filter((w) => isTried(state, w.no) && at(w) <= today).sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : a.no - b.no));
 }
 
 // ── (11/19) 오늘의 목표 · 단어 별 ──
@@ -199,7 +214,7 @@ export function applyRecord(state, words, today, mutate, { learning = true } = {
     pts: levelScore(state),
     goal: goalDone(state, today),
   };
-  mutate(state);
+  mutate(state, today);
   if (learning && !state.days.includes(today)) state.days.push(today);
   state.days.sort();
   // 오늘의 목표: 이번 기록으로 늘어난 레벨 점수만큼 오늘 칸에 더함. 60일 넘은 칸은 지움
@@ -236,9 +251,10 @@ const bump = (state, no, key) => {
   state.words[k] = c;
 };
 export const RECORD = {
-  quizAnswer: (no, right) => (s) => {                            // 보기 하나 고름(정답이든 아니든 quiz +1)
+  quizAnswer: (no, right) => (s, today) => {                     // 보기 하나 고름(정답이든 아니든 quiz +1)
     bump(s, no, "quiz");
     if (right === undefined) return;
+    if (today) scheduleReview(s, no, right, today);
     if (!s.missed || typeof s.missed !== "object") s.missed = {};
     if (right) delete s.missed[String(no)]; else s.missed[String(no)] = 1;   // 틀린 단어 모음(뜻 맞히기 안에서만 씀)
   },

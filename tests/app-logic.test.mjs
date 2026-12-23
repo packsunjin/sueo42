@@ -467,6 +467,68 @@ await check("추가 단어·문장·지문자·숫자: 주소가 모두 사전 �
   assert.deepEqual(W.filterWords(T.EXTRA, "예약").map((x) => x.name), ["예약"]);
 });
 
+// ── (12/23) 수업·길·다시 보기 ──
+const LS = await imp("js/data/lessons.js");
+const PT = await imp("js/game/path.js");
+await check("수업 14개: 42개 단어가 한 번씩, 수업 단어는 모두 그 수업 상대 말의 대답, 보기는 배운 단어만 3개 이상", () => {
+  assert.equal(LS.LESSONS.length, 14);
+  assert.deepEqual(LS.LESSONS.flatMap((l) => l.words).sort(), words.map((w) => w.name).sort(), "빠지거나 겹친 단어");
+  for (const n of W.stageNumbers()) assert.deepEqual(LS.lessonsOf(n).flatMap((l) => l.words).sort(), W.wordsOfStage(n).map((w) => w.name).sort(), `${n}단계`);
+  const order = LS.LESSONS.flatMap((l) => l.words);
+  for (const l of LS.LESSONS) {
+    const turns = LS.lessonTurns(l), said = new Set(turns.flatMap((x) => x.replies.map((r) => r.word)));
+    for (const w of l.words) assert.ok(said.has(w), `${l.id} 의 ${w} 는 대답에 없음`);
+    for (const x of turns) {
+      assert.ok(x.lead, `${l.id}/${x.id} 자리 설명`);
+      assert.ok(x.real || x.sign, `${l.id}/${x.id} 상대 말`);
+      assert.ok(x.replies.length >= 3, `${l.id}/${x.id} 보기 ${x.replies.length}개`);
+      const last = order.indexOf(l.words[l.words.length - 1]);
+      for (const r of x.replies) assert.ok(order.indexOf(r.word) <= last, `${l.id}/${x.id} ${r.word} 는 아직 안 배움`);
+      const text = x.real ? T.realById(x.real).text : x.text;
+      assert.ok(!x.lead.includes(text), "자리 설명이 뜻을 말함");
+    }
+  }
+});
+
+await check("길 21칸: 처음은 1단계 첫 수업, 단어를 다 해 보면 다음 칸, 예전 기록(마무리 문장)도 이어짐, 다 하면 다른 대화 → 날마다 문장", () => {
+  const s = P.emptyState(), day = "2026-12-23";
+  assert.equal(PT.PATH_SIZE, 21); assert.equal(PT.STAGES.flatMap(PT.stepsOf).length, 21);
+  assert.equal(PT.nextStep(s, words, day).key, "1a");
+  const tryWord = (name) => P.applyRecord(s, words, day, P.RECORD.quizAnswer(words.find((w) => w.name === name).no, true));
+  LS.lessonById("1a").words.forEach(tryWord);
+  assert.equal(PT.nextStep(s, words, day).key, "1b");
+  LS.lessonById("1b").words.forEach(tryWord);
+  assert.equal(PT.nextStep(s, words, day).key, "movie");
+  s.sentences["11"] = day;                                         // 예전 버전에서 1단계 마무리 문장을 만든 사람
+  assert.equal(PT.nextStep(s, words, day).key, "2a");
+  assert.ok(PT.stagePathDone(s, 1, words));
+  words.forEach((w) => tryWord(w.name));
+  for (const x of SC.SCENES) if (x.stage) s.scenes[x.id] = day;
+  assert.equal(PT.pathCount(s, words), 21);
+  const seen = [];
+  for (let k = 0; k < 7; k++) { const n = PT.nextStep(s, words, day); seen.push(n.kind); if (n.kind === "talk") { assert.equal(n.stage, null); s.scenes[n.scene.id] = day; } }
+  assert.deepEqual(seen, ["talk", "talk", "talk", "talk", "talk", "talk", "real"]);
+  assert.notEqual(PT.nextStep(s, words, day).key, PT.nextStep(s, words, "2026-12-24").key, "날마다 다른 문장");
+});
+
+await check("다시 보기: 맞히면 1·3·7일로 늘고, 같은 날 또 맞혀도 그대로, 다른 답이면 다음 날, 카메라로는 안 움직임, 저장값 검사", () => {
+  const s = P.emptyState(), due = () => (s.review["1"] || {}).due;
+  P.applyRecord(s, words, "2026-12-01", P.RECORD.labChoice(1));
+  assert.equal(due(), undefined);
+  assert.deepEqual(P.dueWords(s, words, "2026-12-01").map((w) => w.no), [1], "카메라로만 해 본 단어는 지금 볼 것");
+  P.applyRecord(s, words, "2026-12-01", P.RECORD.quizAnswer(1, true)); assert.equal(due(), "2026-12-02");
+  P.applyRecord(s, words, "2026-12-01", P.RECORD.quizAnswer(1, true)); assert.equal(due(), "2026-12-02", "같은 날 또 맞혀도 그대로");
+  assert.deepEqual(P.dueWords(s, words, "2026-12-01"), []);
+  P.applyRecord(s, words, "2026-12-02", P.RECORD.quizAnswer(1, true)); assert.equal(due(), "2026-12-05");
+  P.applyRecord(s, words, "2026-12-05", P.RECORD.quizAnswer(1, true)); assert.equal(due(), "2026-12-12");
+  P.applyRecord(s, words, "2026-12-06", P.RECORD.quizAnswer(1, false)); assert.equal(due(), "2026-12-07"); assert.equal(s.review["1"].box, 0);
+  assert.equal(P.dueWords(s, words, "2026-12-30").length, 1, "안 해 본 단어는 넣지 않음");
+  globalThis.localStorage = new FakeStorage({ [KEY]: '{"version":1,"review":{"3":{"box":2,"due":"2026-12-09"},"4":{"box":99,"due":"2026-12-09"},"5":{"box":1,"due":"x"},"6":1,"__proto__":{"box":1,"due":"2026-12-09"}}}' });
+  S.initStore();
+  assert.deepEqual(S.getState().review, { 3: { box: 2, due: "2026-12-09" } });
+  S.clearAll();
+});
+
 // ── 6. 문구 ──
 await check("문구 표: 대화(D- V- W- N- P- G-) 문구·대본·예절에 점수·확률·정답·채점·번역 앱 표현 없음", () => {
   const bad = /점수|\d+점|\{s\}점|확률|%|퍼센트|정확도|신뢰도|일치율|틀렸|맞았|정답|오답|채점|잘했어요|완벽|합격|성공|실패|번역/;

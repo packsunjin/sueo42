@@ -56,6 +56,9 @@ export function normalize(raw) {
   if (isObj(raw.missed)) {   // (12/02) 틀린 단어 모음: 단어 번호 열쇠·값 1만
     for (const [k, v] of Object.entries(raw.missed)) if (isNoKey(k) && v === 1) s.missed[k] = 1;
   }
+  if (isObj(raw.review)) {   // (12/23) 다시 볼 날
+    for (const [k, v] of Object.entries(raw.review)) if (isNoKey(k) && isObj(v) && Number.isInteger(v.box) && v.box >= 0 && v.box < CONFIG.REVIEW_DAYS.length && isDay(v.due)) s.review[k] = { box: v.box, due: v.due };
+  }
   if (Array.isArray(raw.ranking)) s.ranking = sortRanking(raw.ranking.map(cleanRankRow).filter(Boolean));
   if (typeof raw.lastName === "string") s.lastName = [...raw.lastName].slice(0, CONFIG.NICKNAME_MAX).join("");
   s.cameraIntroSeen = raw.cameraIntroSeen === true;
