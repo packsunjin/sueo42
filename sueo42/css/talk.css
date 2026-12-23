@@ -24,6 +24,8 @@
 .touch-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; } .touch-numbers li { position: relative; } .touch-numbers .letter-img { width: 100%; aspect-ratio: 215 / 161; object-fit: contain; border-radius: 12px; background: #fff; } .touch-numbers li::after { content: ""; position: absolute; inset: 0; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); } .touch-numbers strong { position: absolute; left: 9px; top: 5px; font-size: 20px; line-height: 1.2; }
 .track-pill::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #93a59b; } .track-pill.on::before { background: var(--me); }
 .cam-notice:empty { display: none; } .cam-notice { margin-top: 10px; }
+/* 폰을 눕히면 카메라로 하기를 막고 "세로로 들어 주세요"(E-12): 밀지 않아도 보이게 맨 위로 */
+@media (orientation: landscape) and (max-height: 500px) { .lab-practice .screen-head { order: -2; } .lab-practice .cam-notice:not(:empty) { order: -1; margin: 0 0 10px; } }
 .trial-line { margin-bottom: 6px; } .tag-trial { padding: 2px 10px; border-radius: 99px; background: var(--play); font-size: 13px; font-weight: 700; }
 .clip-layer { position: absolute; inset: 0; z-index: 2; background: var(--slate); } .clip { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .cam-label { position: absolute; left: 8px; bottom: 8px; padding: 3px 11px; border-radius: 99px; background: rgba(12, 28, 20, .7); color: #fff; font-size: 12.5px; font-weight: 600; }
@@ -108,6 +110,9 @@ body:has(.lab-end) .toast { top: auto; bottom: calc(84px + env(safe-area-inset-b
   .answer-split { flex-direction: row; gap: 40px; align-items: stretch; } .them-mini { flex: 1.2; flex-direction: column; align-items: stretch; justify-content: center; } .them-mini-text { flex: none; } .waiting { width: 100%; border-radius: 22px; } .them-mini .say { font-size: 22px; padding: 14px 20px 15px; border-radius: 20px; border-top-left-radius: var(--tip); }
   .rev-grid { grid-template-columns: 1fr 1fr; } .rev-option { flex-direction: column; } .rev-option .video-wrap { width: 100%; } .rev-option .video-box { height: auto; } .rev-name { padding: 6px; }
 }
+@media (max-height: 900px) {
+  .talk-log:has(> :nth-child(10)) { gap: 6px; margin: 8px 0; } .talk-log:has(> :nth-child(10)) .say-pic { width: 54px; border-radius: 11px; } .talk-log:has(> :nth-child(10)) .say { padding-block: 5px; font-size: 16px; } .talk-log:has(> :nth-child(10)) .them .say { padding: 4px 14px 4px 5px; }
+}
 @media (max-width: 374px) { .rev-option .video-box { height: min(24svh, 37vw); } .picks.n3 .pick { font-size: 15.5px; padding-inline: 4px; } .ask { font-size: 19px; } }
 /* 주소창이 있는 보통 폰: 뜻을 고른 뒤 배울 대답까지, 끝난 뒤 주고받은 말 여덟 줄까지 한 화면에 */
 @media (max-height: 739px) and (max-width: 899px) {
@@ -117,6 +122,8 @@ body:has(.lab-end) .toast { top: auto; bottom: calc(84px + env(safe-area-inset-b
   .lab-talk-end .muted.small { font-size: 12.5px; line-height: 1.45; }
   .lab-ask .picks[class*=" n"] .pick { min-height: clamp(48px, 8.1svh, 60px); } .lab-word:not(.mirroring) .mirror-slot { min-height: 58px; }
   .lab-line .pick-area:has(.note) { padding-top: 6px; } .soon-title { margin: 6px 0 4px; font-size: 14px; } .soon { gap: 6px; } .soon .reply { min-height: 34px; padding: 4px 12px 5px; } .soon .reply strong { font-size: 15px; } .lab-line .next-slot { padding-top: 10px; }
+}
+@media (max-height: 739px) {
   .talk-log:has(> :nth-child(8)) { gap: 6px; margin: 8px 0; } .talk-log:has(> :nth-child(8)) .say-pic { width: 54px; border-radius: 11px; } .talk-log:has(> :nth-child(8)) .say { padding-block: 5px; font-size: 16px; } .talk-log:has(> :nth-child(8)) .them .say { padding: 4px 14px 4px 5px; }
   .talk-log:has(> :nth-child(10)) { gap: 4px; margin: 6px 0; } .talk-log:has(> :nth-child(10)) .say-pic { width: 40px; border-radius: 9px; } .talk-log:has(> :nth-child(10)) .say { padding-block: 3px 4px; font-size: 15.5px; } .talk-log:has(> :nth-child(10)) .them .say { padding: 3px 14px 3px 4px; }
 }
@@ -138,13 +145,13 @@ body:has(.lab-end) .toast { top: auto; bottom: calc(84px + env(safe-area-inset-b
   .lab.mirroring .mirror-slot.on { position: absolute; top: 6px; right: calc(6px - var(--gutter)); width: calc(100vw - var(--vh) * 700 / 466 - 12px); height: calc(var(--vh) - 6px); min-height: 0; margin: 0; } .mirroring .cam-box { border-radius: 18px 18px 6px 18px; } .mirroring .mirror-note { margin-top: auto; }
   .lab-end .end-title { font-size: 24px; margin-top: 4px; } .lab-end .talk-log { gap: 7px; margin: 8px 0; }
   .lab-end .end-dots { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 16px; margin: 6px 0 8px; padding: 11px 16px; border-radius: 18px; } .lab-end .dots42 { gap: 12px; } .lab-end .dots-hand { grid-template-columns: repeat(5, 10px); gap: 4px; } .lab-end .dots-hand i { width: 10px; height: 10px; } .lab-end .dots-hand i.fresh { box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3px var(--deep); }
-  .lab-saved .end-title { margin: 4px 0; font-size: 24px; } .lab-saved .end-dots { padding: 12px; } .lab-saved .dots-hand { grid-template-columns: repeat(5, 13px); gap: 5px 8px; } .lab-saved .dots-hand i { width: 13px; height: 13px; }
+  .lab-saved .dots-hand { grid-template-columns: repeat(5, 13px); gap: 5px 8px; } .lab-saved .dots-hand i { width: 13px; height: 13px; }
 }
 
 @media (max-height: 650px) and (max-width: 599px) { .scene-done { font-size: 23px; margin-top: 0; } .lab-talk-end .talk-log { margin-block: 7px; } }
 @media (max-height: 650px) and (min-height: 601px) and (max-width: 599px) { .lab-word .mirror-slot.on { min-height: 120px; } .lab-end .end-dots { gap: 9px; padding: 15px 12px 12px; } .lab-end .dots-hand { grid-template-columns: repeat(5, 15px); gap: 6px 8px; } .lab-end .dots-hand i { width: 15px; height: 15px; } }
 /* 너비 320 폰: 상대 영상 띠의 [다시]·[천천히]는 그림만 보이게(읽어 주는 이름은 그대로) */
-@media (max-width: 374px) and (max-height: 600px) { .duo-them .video-tools .btn-chip > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .lab.lab-talk .duo-them .video-box:not(.has-error) { height: 23.5svh; } }
+@media (max-width: 374px) and (max-height: 600px) { .lab-practice .say-row { gap: 6px; margin-top: 7px; } .lab-practice .say-row .chip { min-height: 36px; gap: 4px; padding: 2px 9px 2px 8px; font-size: 14px; letter-spacing: -.03em; } .lab-practice .say-row .chip svg { width: 11px; height: 11px; } .lab-talk-end .two .btn { padding-inline: 10px; font-size: 15px; } .duo-them .video-tools .btn-chip > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .lab.lab-talk .duo-them .video-box:not(.has-error), .lab.lesson.lab-talk:not(.mirroring) .duo-them .video-box:not(.has-error) { height: 23.5svh; } }
 
 /* ── 마주 보고 대화하기: 폰을 둘 사이에 놓음. 위 판은 거꾸로 서서 상대가 바로 읽음 ── */
 .meet { position: fixed; inset: 0 0 auto; height: 100svh; z-index: 8; max-width: 760px; margin: 0 auto; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto auto; gap: 6px; background: var(--ground); } .meet > * { min-width: 0; }
