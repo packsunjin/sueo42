@@ -9,7 +9,7 @@
 // - (12/09, Render 월 전송량 5GB 아끼기) 무거운 AI 파일은 공개 CDN(jsDelivr·구글)에서, 사전 영상 복사본은 jsDelivr(이 저장소의 같은 파일)에서
 //   먼저 받고, 안 되면 앱 사이트(vendor/·media/sldict/)에서 받는다. 저장 위치·방식은 그대로
 // - 이 기기 안에만 저장. 다른 곳으로 보내는 것 없음. 카메라 영상은 여기를 지나지 않음
-const VERSION = "sueo42-2026-12-23a";
+const VERSION = "sueo42-2026-12-24a";
 const APP = `${VERSION}-app`, ASSET = `${VERSION}-asset`, THUMB = `${VERSION}-thumb`;
 const NET_TIMEOUT_MS = 4000, CDN_STALL_MS = 5000, SITE_STALL_MS = 20000;
 const VIDEO = "sueo42-dict-video-v1";   // 사전 영상 저장본: 버전이 바뀌어도 다시 받지 않게 이름 고정(영상은 그대로라서)
