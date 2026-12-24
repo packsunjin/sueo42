@@ -68,7 +68,7 @@ export function renderSendPick(el, { query = {} } = {}) {
     const set = groups[memo.kind], at = Math.min(memo[memo.kind], set.length - 1);
     const kinds = h("div", { class: "seg", role: "group" }, [["word", "Y-13"], ["line", "S-16"]].map(([k, id]) => h("button", { type: "button", "aria-pressed": String(memo.kind === k), onclick: () => { memo.kind = k; draw(); } }, t(id))));
     const tabs = h("div", { class: "topic-tabs", role: "group" }, set.map((g, i) => h("button", { type: "button", "aria-pressed": String(i === at), onclick: () => { memo[memo.kind] = i; draw(); } }, g.name)));
-    body.replaceChildren(h("section", { class: "suggest" }, h("h2", {}, t(last ? "Y-11" : "Y-14")), replyList(suggest(last), confirm)), kinds, tabs, ...list(set[at].list));
+    body.replaceChildren(h("section", { class: "suggest" }, h("h2", {}, t(last ? "Y-11" : "Y-14")), replyList(suggest(last, 4), confirm)), kinds, tabs, ...list(set[at].list));
     const on = tabs.querySelector('[aria-pressed="true"]');
     tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - 60;
   }
@@ -77,7 +77,7 @@ export function renderSendPick(el, { query = {} } = {}) {
     header(t(last ? "Y-15" : "Y-16"), { backTo: last ? `/say/${writeChain(chain)}` : "/talk/send" }),
     last ? h("button", { class: "came", type: "button", onclick: () => openSign(last) }, signThumb(last, "came-pic"), h("span", { class: "say them" }, shown === writeChain(chain) ? textOf(last) : t("Y-17"))) : null,
     h("label", { class: "search-field" }, icon("search", { stroke: 2.2 }), input), body,
-    h("p", { class: "source" }, t("C-27"))));
+    h("p", { class: "source" }, last ? [t("D-48"), h("br")] : null, t("C-27"))));
 }
 
 const here = () => new URL("./", location.href.split("#")[0]).href;
@@ -120,7 +120,7 @@ export function renderSay(el, { ids, query = {} }) {
     bubble.replaceChildren(...(mine ? [big(text)] : open ? [lead, big(text)]
       : [lead, big(t("H-30")), h("button", { class: "see-btn", type: "button", onclick: () => { open = true; shown = key; draw(); } }, btn("V-05"))]));
     replies.hidden = mine || !open;
-    if (!replies.hidden) replies.replaceChildren(h("h2", { class: "reply-title" }, t("Y-11")), replyList(suggest(last, 4), (x) => confirmSign(chain, x)));
+    if (!replies.hidden) replies.replaceChildren(h("h2", { class: "reply-title" }, t("Y-11")), replyList(suggest(last, 4), (x) => confirmSign(chain, x)), h("p", { class: "source" }, t("D-48")));
   }
   draw();
   const past = chain.slice(0, -1);

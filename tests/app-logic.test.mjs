@@ -654,7 +654,14 @@ await check("수어 보내기 링크: 번호가 겹치지 않고, 쓰고 읽으�
 });
 await check("수어 보내기: 권하는 말·묶음·찾기가 모두 앱에 있는 수어, 두 사람 말이 같이 든 문장은 고르는 목록에 없음", async () => {
   const Y = await imp("js/data/say.js"), T = await imp("js/data/talk.js");
-  for (const last of [null, ...words, ...T.EXTRA, ...T.NUMBERS, ...T.REAL]) { const s = Y.suggest(last, 4); assert.equal(s.length, 4, last && last.name); assert.equal(new Set(s).size, 4); s.forEach((x) => assert.equal(Y.signOf(Y.numberOf(x)), x)); }
+  for (const last of [...words, ...T.EXTRA, ...T.NUMBERS, ...T.REAL]) { const s = Y.suggest(last, 4); assert.equal(s.length, 4, last && last.name); assert.equal(new Set(s).size, 4); s.forEach((x) => assert.equal(Y.signOf(Y.numberOf(x)), x)); }
+  // 권하는 대답(REPLIES): 적힌 말이 모두 앱에 있는 수어이고, 보낼 수 있는 문장마다 그 문장에 맞춰 적어 둔 대답이 있다
+  const named = new Set([...words, ...T.EXTRA].map((x) => x.name)), lines = new Map(T.REAL.map((x) => [String(x.id), x]));
+  for (const [k, v] of Y.REPLIES) { assert.ok(named.has(k) || lines.has(k), k); v.forEach((n) => assert.ok(named.has(n), `${k} → ${n}`)); assert.equal(new Set(v).size, v.length, k); }
+  for (const x of T.REAL) if (!T.isDialogue(x)) assert.ok(Y.REPLIES.has(String(x.id)), x.text);
+  const doc = fs.readFileSync(path.join(ROOT, "docs/spec/copy.md"), "utf8");
+  for (const [k, v] of Y.REPLIES) assert.ok(doc.includes(`| ${lines.has(k) ? lines.get(k).text : k} | ${v.join(" · ")} |`), `copy.md 와 다름: ${k}`);
+  assert.deepEqual(Y.suggest(null).map(Y.textOf), ["안녕하세요", "반갑다", "감사합니다", "내일 몇 시에 만날까요?", "영화 어땠어요?"]);
   assert.equal(Y.wordGroups().reduce((n, g) => n + g.list.length, 0), T.EXTRA.length);
   assert.ok(Y.lineGroups().every((g) => g.list.length && g.list.every((s) => !T.isDialogue(s))));
   assert.deepEqual(Y.lookFor("내일 몇 시").map(Y.textOf), ["내일", "얼마", "내일 몇 시에 만날까요?"]);
