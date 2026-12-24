@@ -18,7 +18,7 @@ import { preload as preloadModel } from "./ai/model.js";
 import { renderRecords } from "./screens/records.js";
 import { renderInfo } from "./screens/info.js";
 import { renderReview } from "./screens/review.js";
-import { renderTalk, renderScenes, renderManners } from "./screens/talk.js";
+import { renderTalk, renderScenes, renderManners, renderNear } from "./screens/talk.js";
 import { renderScene } from "./screens/scene.js";
 import { renderLesson } from "./screens/lesson.js";
 import { renderMeet } from "./screens/meet.js";
@@ -33,7 +33,7 @@ import { renderSendMe } from "./screens/send-me.js";
 // (12/22) '대화' 탭을 홈 다음에 넣고, 내 기록은 맨 위 연속·레벨 칩을 누르면 열리게 옮김(탭은 5개 그대로)
 const TABS = [
   { label: "C-02", icon: "home", path: "/home", match: ["/home", "/lesson/:id"] },
-  { label: "C-25", icon: "talk", path: "/talk", match: ["/talk", "/talk/scenes", "/talk/scene/:id", "/talk/meet", "/talk/real", "/talk/real/:id", "/talk/name", "/talk/pair", "/talk/manners", "/talk/send", "/talk/send/pick", "/talk/send/me", "/say/:ids"] },
+  { label: "C-25", icon: "talk", path: "/talk", match: ["/talk", "/talk/scenes", "/talk/scene/:id", "/talk/meet", "/talk/real", "/talk/real/:id", "/talk/name", "/talk/pair", "/talk/manners", "/talk/send", "/talk/send/pick", "/talk/send/me", "/talk/near", "/say/:ids"] },
   { label: "C-05", icon: "camera", path: "/lab", match: ["/lab", "/lab/word/:no", "/lab/sentence", "/lab/sentence/:id", "/lab/live"] },
   { label: "C-04", icon: "quiz", path: "/quiz", match: ["/quiz", "/quiz/play/:stage"] },
   { label: "C-22", icon: "trophy", path: "/challenge", match: ["/challenge", "/ranking"] },
@@ -146,6 +146,7 @@ function registerRoutes() {
   route("/talk/send", renderSend);
   route("/talk/send/pick", renderSendPick);
   route("/talk/send/me", renderSendMe);
+  route("/talk/near", renderNear);
   route("/say/:ids", renderSay);
   route("/records", renderRecords);
   route("/info", renderInfo);

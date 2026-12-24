@@ -7,6 +7,7 @@ import { REAL, SENTENCE_TOPICS, realById, realOfTopic, isDialogue, findSigns } f
 import { stopCamera, CAMERA_OFF } from "../ai/camera.js";
 import { openCamera, cameraError } from "./lab.js";
 import { openSign } from "./scene.js";
+import { sendButton } from "./send.js";
 
 export function renderReal(el, { query = {} } = {}) {
   const topic = SENTENCE_TOPICS[Number(query.t) - 1];
@@ -76,7 +77,7 @@ export function renderRealOne(el, { id }) {
   const move = (d) => { keep = mirror; go(`/talk/real/${list[(at + d + list.length) % list.length].id}`); };
   const clip = dictVideo(s, { label: t("V-01"), onReady: () => preloadVideo(list[(at + 1) % list.length]) });
   const section = h("section", { class: "lab real-one" },
-    header(s.topic, { onBack: () => go(`/talk/real?t=${SENTENCE_TOPICS.indexOf(s.topic) + 1}`) }),
+    header(s.topic, { onBack: () => go(`/talk/real?t=${SENTENCE_TOPICS.indexOf(s.topic) + 1}`), act: sendButton(s) }),
     h("div", { class: "duo" }, h("div", { class: "duo-them" }, clip), h("div", { class: "duo-me" },
       bubble,
       words, slot, mirrorNote,

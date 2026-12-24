@@ -93,11 +93,20 @@ export function icon(name, { stroke = 2, fill = "none" } = {}) {
 }
 
 // ── 머리(제목 + [뒤로]) ──
-export function header(title, { backTo, onBack } = {}) {
+export function header(title, { backTo, onBack, act } = {}) {
   const fn = onBack || (backTo !== undefined ? () => back(backTo) : null);
   return h("header", { class: "screen-head" },
     fn ? h("button", { class: "btn-back", onclick: fn, "aria-label": btn("C-09") }, icon("back", { stroke: 2.4 }), h("span", { class: "sr-only" }, btn("C-09"))) : null,
-    h("h1", {}, title));
+    h("h1", {}, title), act || null);
+}
+
+// '점과 선으로 바뀐 나' 그림: 얼굴과 어깨만(손 모양은 수어로 읽힐 수 있어 그리지 않음)
+export function dotFace() {
+  const box = h("span", { class: "dot-face" });
+  box.innerHTML = `<svg viewBox="0 0 200 150" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M30 146 58 112h84l28 34" stroke="#628d3f" stroke-width="5"/><path d="M100 12c-22 0-33 14-32 36 1 24 15 44 32 44s31-20 32-44c1-22-10-36-32-36Z" stroke="#628d3f" stroke-width="2.5"/>
+    <g stroke="#0f2a1d" stroke-width="4"><path d="m79 38 8-4 8 2M105 36l8-2 8 4"/></g><g fill="#0f2a1d"><ellipse cx="87" cy="47" rx="4.4" ry="3"/><ellipse cx="113" cy="47" rx="4.4" ry="3"/></g><path d="M89 72c7 6 15 6 22 0" stroke="#0f2a1d" stroke-width="3"/>
+    <g fill="#fff" stroke="#0f2a1d" stroke-width="2.5"><circle cx="58" cy="112" r="6"/><circle cx="142" cy="112" r="6"/></g></svg>`;
+  return box;
 }
 
 // ── 버튼 ──

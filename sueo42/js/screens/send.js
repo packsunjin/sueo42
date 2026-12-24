@@ -6,7 +6,7 @@
 // 링크에는 사전 번호만 들어간다(js/data/say.js). 보낸 것은 이 기기에 번호만 적어 두어, 내가 보낸 링크를 내가 열면 '내가 보낸 수어'로 보인다.
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
-import { header, button, go, icon, signThumb, dictVideo, sourceLine, toast, duo } from "../ui.js";
+import { header, button, go, icon, signThumb, dictVideo, sourceLine, toast, duo, dotFace } from "../ui.js";
 import { back } from "../router.js";
 import { allWords } from "../data/words.js";
 import { NUMBERS } from "../data/talk.js";
@@ -32,15 +32,6 @@ export function renderSend(el) {
     h("p", { class: "source" }, t("C-27"))));
 }
 
-// '점과 선으로 바뀐 나' 그림: 얼굴과 어깨만(손 모양은 수어로 읽힐 수 있어 그리지 않음)
-function dotFace() {
-  const box = h("span", { class: "dot-face" });
-  box.innerHTML = `<svg viewBox="0 0 200 150" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M30 146 58 112h84l28 34" stroke="#628d3f" stroke-width="5"/><path d="M100 12c-22 0-33 14-32 36 1 24 15 44 32 44s31-20 32-44c1-22-10-36-32-36Z" stroke="#628d3f" stroke-width="2.5"/>
-    <g stroke="#0f2a1d" stroke-width="4"><path d="m79 38 8-4 8 2M105 36l8-2 8 4"/></g><g fill="#0f2a1d"><ellipse cx="87" cy="47" rx="4.4" ry="3"/><ellipse cx="113" cy="47" rx="4.4" ry="3"/></g><path d="M89 72c7 6 15 6 22 0" stroke="#0f2a1d" stroke-width="3"/>
-    <g fill="#fff" stroke="#0f2a1d" stroke-width="2.5"><circle cx="58" cy="112" r="6"/><circle cx="142" cy="112" r="6"/></g></svg>`;
-  return box;
-}
-
 // 권하는 말: 내가 할 말 모양(연두 테두리 말풍선)
 const replyList = (items, onPick) => h("ul", { class: "replies" }, items.map((x) => h("li", {}, h("button", { class: "reply", type: "button", onclick: () => onPick(x) }, h("strong", {}, textOf(x))))));
 // 고른 수어를 크게 보고 보내는 창. chain: 지금까지 주고받은 말
@@ -48,6 +39,9 @@ const confirmSign = (chain, x) => openSign(x, { about: false, act: (close) => [
   button([icon("send", { stroke: 2.2 }), btn("Y-09")], () => send([...chain, x], close), { kind: "primary", cls: "btn-big" }),
   x.video ? button(btn("Y-44"), () => { close(); go(`/talk/send/me?w=${numberOf(x)}`); }, { kind: "secondary" }) : null,
   h("p", { class: "muted small link-note" }, t("Y-12"), " ", h("button", { class: "link-btn", type: "button", onclick: () => copy([...chain, x], close) }, btn("Y-10")))].filter(Boolean) });
+
+// 단어·문장 화면의 머리줄 [보내기]: 보고 있던 수어를 바로 친구에게
+export const sendButton = (x) => h("button", { class: "btn btn-chip head-send", type: "button", "aria-label": btn("Y-09"), onclick: () => confirmSign([], x) }, icon("send", { stroke: 2.2 }), btn("Y-49"));
 
 // ── 보낼 수어 고르기 ──
 const memo = { query: "", kind: "word", word: 0, line: 0 };      // 보고 돌아와도 고르던 자리가 남게

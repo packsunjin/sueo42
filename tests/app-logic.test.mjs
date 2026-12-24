@@ -667,6 +667,106 @@ await check("링크를 여는 작은 쪽(say.html): 번호만 앱으로 넘기�
   assert.ok(fs.readFileSync(path.join(APP, "sw.js"), "utf8").includes('"say.html"'), "오프라인 저장 목록");
 });
 
+// ── (12/24) 내가 직접 해서 보내기: 점과 선 그림(js/ai/figure.js)과 GIF(js/gif.js) ──
+const G = await imp("js/gif.js"), FG = await imp("js/ai/figure.js");
+
+// GIF 를 다시 장면으로 푼다(만든 파일이 정말 그 그림인지 보려고)
+function readGif(b) {
+  const u16 = (i) => b[i] | (b[i + 1] << 8), W0 = u16(6), H0 = u16(8), frames = [], screen = new Uint8Array(W0 * H0).fill(255);
+  let i = 13 + 3 * (1 << ((b[10] & 7) + 1)), clear = -1, cs = 0;
+  while (b[i] !== 0x3b) {
+    if (b[i] === 0x21 && b[i + 1] === 0xf9) { clear = b[i + 3] & 1 ? b[i + 6] : -1; cs = u16(i + 4); i += 8; }
+    else if (b[i] === 0x21) { i += 2; while (b[i]) i += b[i] + 1; i += 1; }
+    else {
+      assert.equal(b[i], 0x2c);
+      const x = u16(i + 1), y = u16(i + 3), w = u16(i + 5), h0 = u16(i + 7), min = b[i + 10], data = [];
+      i += 11;
+      while (b[i]) { for (let k = 1; k <= b[i]; k++) data.push(b[i + k]); i += b[i] + 1; }
+      i += 1;
+      const px = unLzw(min, data);
+      assert.equal(px.length, w * h0);
+      px.forEach((c, k) => { if (c !== clear) screen[(y + Math.floor(k / w)) * W0 + x + (k % w)] = c; });
+      frames.push({ px: screen.slice(), cs });
+    }
+  }
+  return { width: W0, height: H0, frames };
+}
+function unLzw(min, data) {
+  const CLEAR = 1 << min, out = [];
+  let size, table, prev, at = 0, acc = 0, have = 0;
+  const reset = () => { table = Array.from({ length: CLEAR + 2 }, (_, k) => [k]); size = min + 1; prev = null; };
+  reset();
+  for (;;) {
+    while (have < size) { acc |= data[at++] << have; have += 8; }
+    const code = acc & ((1 << size) - 1);
+    acc >>>= size; have -= size;
+    if (code === CLEAR) { reset(); continue; }
+    if (code === CLEAR + 1) return out;
+    const word = table[code] || [...prev, prev[0]];
+    for (const v of word) out.push(v);
+    if (prev && table.length < 4096) { table.push([...prev, word[0]]); if (table.length === 1 << size && size < 12) size += 1; }
+    prev = word;
+  }
+}
+
+await check("움직이는 그림 파일: 만든 GIF 를 풀면 장면이 한 칸도 다르지 않고, 보이는 시간도 그대로", () => {
+  const width = 97, height = 61, palette = Array.from({ length: 24 }, (_, k) => [k * 10, 255 - k * 10, k]);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const noise = Uint8Array.from({ length: width * height }, () => Math.floor(rnd() * 24)), dot = noise.slice(), flat = new Uint8Array(width * height).fill(3);
+  dot[width * 30 + 40] = (dot[width * 30 + 40] + 1) % 24;
+  const px = [noise, dot, dot, flat, noise, flat];                 // 다 다른 장면 · 한 칸만 다른 장면 · 똑같은 장면
+  const frames = px.map((p) => ({ px: p, ms: 83.4 })), gif = readGif(G.encodeGif({ width, height, palette, frames }));
+  assert.deepEqual([gif.width, gif.height, gif.frames.length], [width, height, px.length]);
+  gif.frames.forEach((f, i) => assert.deepEqual(f.px, px[i], `장면 ${i}`));
+  assert.equal(gif.frames.reduce((n, f) => n + f.cs, 0), Math.round((83.4 * px.length) / 10));
+});
+
+// 시험용 장면: 어깨너비 128px. 손은 점 21개를 동그랗게 놓은 것(수어 모양 아님)
+const dots21 = (x, y) => ({ label: "Right", landmarks: Array.from({ length: 21 }, (_, k) => [x + Math.cos(k) * 0.03, y + Math.sin(k) * 0.04, k / 100]) });
+const shot = (t0, ...hands) => ({ width: 640, height: 480, t: t0, hands, face: null, body: { rs: [0.4, 0.5], ls: [0.6, 0.5], re: null, le: null, rw: null, lw: null } });
+
+await check("점과 선 그림: 수어하는 동안만 남기고, 잠깐 안 잡힌 장면은 건너뛰되 없는 손을 지어내지 않는다", () => {
+  const up = dots21(0.45, 0.6), rest = dots21(0.4, 0.97);
+  const all = Array.from({ length: 31 }, (_, i) => i * 100).map((ms) => {
+    if (ms < 500 || ms > 2500) return shot(ms, rest);                // 손을 내려 둠
+    if (ms === 900 || ms === 1000) return shot(ms);                   // 0.3초 동안 안 잡힘 → 건너뜀
+    if (ms > 1500 && ms < 2200) return shot(ms);                     // 0.7초 넘게 안 잡힘 → 그대로 둠
+    return shot(ms, up);
+  });
+  const kept = FG.steady(FG.trimmed(all)), at = kept.map((f) => f.t);
+  assert.ok(kept.every((f) => all.includes(f)), "찍은 장면만");
+  assert.deepEqual([at[0], at[at.length - 1]], [300, 2700]);
+  assert.ok(!at.includes(900) && !at.includes(1000) && at.includes(1600) && at.includes(2100));
+  assert.deepEqual(FG.trimmed([shot(0), shot(100)]), []);             // 손이 한 번도 없으면 그림을 만들지 않음
+});
+
+await check("점과 선 그림: 찾은 손만 그리고, 내려놓은 손 때문에 사람이 작아지지 않고, 같은 장면은 늘 같은 그림", () => {
+  const paint = FG.createPainter(), up = shot(0, dots21(0.45, 0.6)), none = shot(100), WHITE = 2;
+  const at = FG.placeOf([up, none]), white = (f) => paint(f, at).filter((v) => v === WHITE).length;
+  assert.ok(white(up) > 400);
+  assert.equal(white(none), 0);
+  assert.equal(paint(up, at).length, FG.SIZE ** 2);
+  assert.deepEqual(paint(up, at), paint(up, at));
+  for (const p of up.hands[0].landmarks) { const X = p[0] * 640 * at.s + at.x, Y0 = p[1] * 480 * at.s + at.y; assert.ok(X > 0 && X < FG.SIZE && Y0 > 0 && Y0 < FG.SIZE); }
+  assert.equal(FG.placeOf([shot(0, dots21(0.45, 0.6), dots21(0.2, 0.98)), none]).s, at.s);
+  assert.equal(FG.FACE.length, new Set(FG.FACE).size, "얼굴 점 번호가 겹치지 않음");
+});
+
+await check("내가 직접 해서 보내기: 카메라 장면을 밖으로 내보내는 길이 없고, 일꾼 파일이 오프라인 저장 목록에 있다", () => {
+  const read = (f) => fs.readFileSync(path.join(APP, f), "utf8");
+  for (const f of ["js/screens/send-me.js", "js/ai/figure-read.js", "js/ai/figure-worker.js", "js/ai/figure.js", "js/gif.js"]) assert.doesNotMatch(read(f), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|MediaRecorder/, f);
+  assert.ok(read("sw.js").includes('"js/ai/figure-worker.js"'));
+  for (const src of CONFIG.AI_SOURCES) assert.match(src.FACE_MODEL_URL, /face_landmarker\.task$/);
+  assert.ok(fs.existsSync(path.join(APP, CONFIG.AI_SOURCES[CONFIG.AI_SOURCES.length - 1].FACE_MODEL_URL)), "앱에 든 얼굴 모델");
+});
+
+await check("가까운 농아인협회: 시·도 17곳이 한 번씩, 한국농아인협회 누리집으로만", () => {
+  const src = fs.readFileSync(path.join(APP, "js/screens/talk.js"), "utf8"), list = JSON.parse(/const REGIONS = (\[[^\]]+\])/.exec(src)[1]);
+  assert.equal(new Set(list).size, 17);
+  assert.match(src, /https:\/\/www\.deafkorea\.com\/sub_introduce\/association\.php\?sch_area=\$\{encodeURIComponent\(r\)\}/);
+});
+
 // ── 카메라(12/23): 켜지는 동안 화면을 나가면 늦게 온 카메라를 바로 끄고, 두 화면이 같이 켜 달라고 해도 한 번만 켠다 ──
 await check("카메라: 켜지는 중에 나가면 꺼짐 · 두 화면이 겹쳐도 한 대만 · 다시 켜기", async () => {
   const made = [], wait = [];

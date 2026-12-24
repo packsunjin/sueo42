@@ -27,10 +27,12 @@ export function renderHome(el) {
       h("p", { class: "say them tail" }, h("span", { class: "lead" }, g.lead), h("span", { class: "big" }, g.ask)),
       button(g.go, () => go(stepPath(next)), { kind: "primary", cls: "hero-go" })),
     path(s, words, next),
-    h("button", { class: "now-row", type: "button", onclick: () => go("/talk/meet") },
-      icon("flip", { stroke: 2.2 }), h("span", {}, h("strong", {}, t("H-36")), h("small", {}, t("D-07"))), icon("next", { stroke: 2.4 })),
+    h("div", { class: "now-row" }, half("flip", "/talk/meet", "D-06", "Y-45"), half("send", "/talk/send", "Y-01", "Y-46")),
   ], { cls: "home" }));
 }
+
+// 진짜 사람과 이야기하는 두 가지(대화 탭 맨 위와 같음)
+const half = (ic, path, title, who) => h("button", { type: "button", onclick: () => go(path) }, icon(ic, { stroke: 2.2 }), h("span", {}, h("strong", {}, t(title)), h("small", {}, t(who))));
 
 // 배우는 길: 단계마다 세 칸이 한 줄, 옆으로 넘기면 다음 단계. 열면 '지금' 칸이 있는 단계부터
 function path(s, words, next) {
@@ -46,8 +48,13 @@ function path(s, words, next) {
         h("button", { type: "button", onclick: () => go(stepPath(step)), "aria-current": now ? "step" : false,
           "aria-label": `${stageLabel(n)}, ${step.kind === "lesson" ? t("H-37", { k: step.lesson.part }) : t("C-25")}: ${name}${done ? `, ${t("C-16")}` : now ? `, ${t("H-06")}` : ""}` },
           node, h("span", { class: "step-name", "aria-hidden": "true" }, name)));
-    })))));
-  const at = next.stage || STAGES[STAGES.length - 1];
-  requestAnimationFrame(() => { const sec = rail.querySelector(`[data-stage="${at}"]`); if (sec) rail.scrollLeft = sec.offsetLeft - rail.offsetLeft - parseFloat(getComputedStyle(rail).paddingLeft); });
+    })))),
+    // 길의 끝은 앱이 아니라 사람
+    h("section", { class: "rail-stage rail-end" }, h("h2", {}, t("Y-47")), h("ol", { class: "rail-steps" }, h("li", { class: "step" },
+      h("button", { type: "button", onclick: () => go("/talk/near") }, h("span", { class: "node talk", "aria-hidden": "true" }, icon("people", { stroke: 2.2 })), h("span", { class: "step-name" }, t("Y-48")))))));
+  requestAnimationFrame(() => {      // 다 배웠으면 길 끝의 '직접 만나기'가 보이게
+    const sec = next.stage && rail.querySelector(`[data-stage="${next.stage}"]`);
+    rail.scrollLeft = sec ? sec.offsetLeft - rail.offsetLeft - parseFloat(getComputedStyle(rail).paddingLeft) : rail.scrollWidth;
+  });
   return h("section", { class: "path", "aria-label": t("H-38") }, rail);
 }

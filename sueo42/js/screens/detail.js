@@ -8,6 +8,7 @@ import { wordByNo } from "../data/words.js";
 import { extraById, sentencesWith } from "../data/talk.js";
 import { SCENES, sceneWords } from "../data/scenes.js";
 import { startQuiz } from "./quiz.js";
+import { sendButton } from "./send.js";
 
 export function renderDetail(el, { no }) {
   const extra = /^x\d+$/.test(no);
@@ -15,7 +16,7 @@ export function renderDetail(el, { no }) {
   if (!w) { go("/search"); return; }
   // (12/23) 수업의 단어 화면과 같은 틀: 위(왼쪽) 사전 영상, 아래(오른쪽) 이름·표제어·수형 설명·나오는 곳·버튼
   const section = h("section", { class: "lab detail" },
-    header(w.name, { backTo: "/search" }),
+    header(w.name, { backTo: "/search", act: sendButton(w) }),
     h("div", { class: "duo" }, h("div", { class: "duo-them" }, dictVideo(w, { source: h("p", { class: "source" }, t("C-19"), " ", dictLink(w)) })),   // 표제어는 바로 아래에 있어서 출처 줄에는 다시 쓰지 않음
       h("div", { class: "duo-me" },
         h("p", { class: "stage-tag", "data-stage": w.stage }, extra ? w.topic : stageLabel(w.stage)),
@@ -37,13 +38,13 @@ export function renderDetail(el, { no }) {
   return () => removeEventListener("resize", onResize);
 }
 
-// 사전 표제어·수형 설명의 길이가 단어마다 달라서 화면에 다 들어가게 영상 높이를 줄인다(비율 그대로, 화면 높이의 20% 까지만)
+// 사전 표제어·수형 설명의 길이가 단어마다 달라서 화면에 다 들어가게 영상 높이를 줄인다(비율 그대로, 화면 높이의 19% 까지만)
 function fitVideo(section, app) {
   const box = section.querySelector(".video-box");
   if (!box || innerWidth >= 900) return;
   const pills = section.querySelectorAll(".say-row .say-pill"), spare = pills.length > 2 ? pills[1] : null;      // '이 말이 나오는 곳'이 셋이면 두 번째 대화
   const left = () => app.getBoundingClientRect().bottom + scrollY - innerHeight;   // 문서 높이가 아니라 내용(#app)의 끝으로 잼
-  const shrink = () => { section.style.removeProperty("--video-h"); const over = left(); if (over > 0) section.style.setProperty("--video-h", `${Math.floor(Math.max(innerHeight * 0.2, box.getBoundingClientRect().height - over))}px`); };
+  const shrink = () => { section.style.removeProperty("--video-h"); const over = left(); if (over > 0) section.style.setProperty("--video-h", `${Math.floor(Math.max(innerHeight * 0.19, box.getBoundingClientRect().height - over))}px`); };
   if (spare) spare.hidden = false;
   shrink();
   if (spare && left() > 0) { spare.hidden = true; shrink(); }      // 그래도 넘치면(설명이 긴 단어) 하나를 접음
