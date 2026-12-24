@@ -4,7 +4,7 @@
 // 메시지
 //   받음 { type: "init", bundle, wasm, handModel, poseModel }       → 보냄 { type: "ready", delegate, hasBody } | { type: "error", message }
 //   받음 { type: "tune", bitmap }                                   → 보냄 { type: "tuned", delegate, message }
-//   받음 { type: "frame", id, bitmap, ts, body }                    → 보냄 { type: "hands", id, hands, ms } (+ body 면 { type: "body", id, body })
+//   받음 { type: "frame", id, bitmap, ts, body, z }                 → 보냄 { type: "hands", id, hands, ms } (+ body 면 { type: "body", id, body })
 "use strict";
 
 let vision = null, fileset = null, landmarker = null, poser = null, delegate = null, cfg = null;
@@ -76,7 +76,7 @@ function frame(msg) {
     const labels = res.handedness || res.handednesses || [];
     hands = (res.landmarks || []).map((pts, i) => ({
       label: labels[i] && labels[i][0] ? labels[i][0].categoryName : "Right",
-      landmarks: pts.map((p) => [p.x, p.y]),
+      landmarks: pts.map((p) => (msg.z ? [p.x, p.y, p.z] : [p.x, p.y])),
     }));
   } catch (e) { hands = []; }
   postMessage({ type: "hands", id, hands, ms });   // 손을 먼저 보낸다(화면이 기다리지 않게)

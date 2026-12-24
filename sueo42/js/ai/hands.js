@@ -99,8 +99,9 @@ export const handTracker = {
   },
 
   // 프레임 하나를 쉬고 있는 일꾼에 보낸다. onHands(hands) 가 먼저, body=true 이고 첫 일꾼이 받았으면 onBody(body) 가 뒤에.
+  // z=true 면 점마다 깊이도 받는다(점과 선 그림에서 앞뒤 손가락을 가리려고)
   // 돌려주는 값: { sent, body } — 쉬는 일꾼이 없으면 sent=false, 몸을 못 맡겼으면 body=false(다음에 다시 청함)
-  async send(source, ts, { body = false, onHands, onBody } = {}) {
+  async send(source, ts, { body = false, z = false, onHands, onBody } = {}) {
     const first = workers[0] && !workers[0].busy ? workers[0] : null;
     const slot = (body && first) || workers.find((x) => !x.busy && x !== workers[0]) || first;
     if (!slot) return { sent: false, body: false };
@@ -110,7 +111,7 @@ export const handTracker = {
     try { bitmap = await createImageBitmap(source); } catch (e) { slot.busy = false; throw e; }
     const id = nextId++;
     pending.set(id, { onHands, onBody, body: withBody, slot });
-    slot.w.postMessage({ type: "frame", id, bitmap, ts, body: withBody }, [bitmap]);
+    slot.w.postMessage({ type: "frame", id, bitmap, ts, body: withBody, z }, [bitmap]);
     return { sent: true, body: withBody };
   },
 

@@ -21,7 +21,8 @@ export async function sendLink({ title, text, url }) {
 }
 
 export const canSendFile = (file) => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch { return false; } };
-export async function sendFile(file, { title, text } = {}) {
+// 그림 파일은 글 없이 파일만 넘긴다(글을 같이 넘기면 파일을 빼거나 따로 보내는 앱이 있음)
+export async function sendFile(file) {
   if (!canSendFile(file)) return "none";
-  try { await navigator.share({ files: [file], title, text }); return "sent"; } catch (e) { return e && e.name === "AbortError" ? "cancel" : "none"; }
+  try { await navigator.share({ files: [file] }); return "sent"; } catch (e) { return e && e.name === "AbortError" ? "cancel" : "none"; }
 }

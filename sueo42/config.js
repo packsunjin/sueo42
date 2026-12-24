@@ -19,12 +19,14 @@ export const CONFIG = {
       MEDIAPIPE_DIR: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",
       HAND_MODEL_URL: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
       POSE_MODEL_URL: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+      FACE_MODEL_URL: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
     },
     {
       TFJS_URL: "vendor/tfjs@4.22.0/tf.min.js",
       MEDIAPIPE_DIR: "vendor/mediapipe/tasks-vision@0.10.14",
       HAND_MODEL_URL: "vendor/mediapipe/hand_landmarker/float16-1/hand_landmarker.task",
       POSE_MODEL_URL: "vendor/mediapipe/pose_landmarker/lite-float16-1/pose_landmarker_lite.task", // 11/16 몸 기준 위치(코·양어깨)
+      FACE_MODEL_URL: "vendor/mediapipe/face_landmarker/float16-1/face_landmarker.task", // 12/24 점과 선 그림의 얼굴(내가 직접 해서 보내기에서만 받음)
     },
   ],
   LAB_RECORD_SECONDS: 3,                  // 사전 영상 길이를 모를 때만 쓰는 값. 11/16 부터 녹화 = 사전 영상 길이(LAB_RECORD_MIN~MAX 로 자름)

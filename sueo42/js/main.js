@@ -26,13 +26,14 @@ import { renderReal, renderRealOne } from "./screens/real.js";
 import { renderLetters } from "./screens/letters.js";
 import { renderPair } from "./screens/pair.js";
 import { renderSend, renderSendPick, renderSay } from "./screens/send.js";
+import { renderSendMe } from "./screens/send-me.js";
 
 // (12/02 탭 개편) 홈(단계 길) · 뜻 맞히기(복습) · 직접 해보기(카메라 연습장) · 챌린지(60초 + 랭킹) · 내 기록.
 // 검색은 맨 위 상태 줄 돋보기 버튼으로 옮김(탭이 6개면 글자가 안 들어가서)
 // (12/22) '대화' 탭을 홈 다음에 넣고, 내 기록은 맨 위 연속·레벨 칩을 누르면 열리게 옮김(탭은 5개 그대로)
 const TABS = [
   { label: "C-02", icon: "home", path: "/home", match: ["/home", "/lesson/:id"] },
-  { label: "C-25", icon: "talk", path: "/talk", match: ["/talk", "/talk/scenes", "/talk/scene/:id", "/talk/meet", "/talk/real", "/talk/real/:id", "/talk/name", "/talk/pair", "/talk/manners", "/talk/send", "/talk/send/pick", "/say/:ids"] },
+  { label: "C-25", icon: "talk", path: "/talk", match: ["/talk", "/talk/scenes", "/talk/scene/:id", "/talk/meet", "/talk/real", "/talk/real/:id", "/talk/name", "/talk/pair", "/talk/manners", "/talk/send", "/talk/send/pick", "/talk/send/me", "/say/:ids"] },
   { label: "C-05", icon: "camera", path: "/lab", match: ["/lab", "/lab/word/:no", "/lab/sentence", "/lab/sentence/:id", "/lab/live"] },
   { label: "C-04", icon: "quiz", path: "/quiz", match: ["/quiz", "/quiz/play/:stage"] },
   { label: "C-22", icon: "trophy", path: "/challenge", match: ["/challenge", "/ranking"] },
@@ -144,6 +145,7 @@ function registerRoutes() {
   route("/talk/manners", renderManners);
   route("/talk/send", renderSend);
   route("/talk/send/pick", renderSendPick);
+  route("/talk/send/me", renderSendMe);
   route("/say/:ids", renderSay);
   route("/records", renderRecords);
   route("/info", renderInfo);
@@ -168,7 +170,7 @@ function boot() {
   renderStart(app, () => {
     statusEl.hidden = false;
     registerRoutes();
-    setHooks({ before: (pattern) => { lastPattern = pattern; closeOpenSheets(); holdCelebrations(false); drawStatus(); drawTabs(pattern); if (/^\/(lab|lesson|talk\/scene)/.test(pattern)) warmLab(); if (!LIGHT.test(pattern)) startHeavy(); } });
+    setHooks({ before: (pattern) => { lastPattern = pattern; closeOpenSheets(); holdCelebrations(false); drawStatus(); drawTabs(pattern); if (/^\/(lab|lesson|talk\/scene|talk\/send\/me)/.test(pattern)) warmLab(); if (!LIGHT.test(pattern)) startHeavy(); } });
     // 데이터 절약·느린 망이 아니면 첫 화면 3초 뒤 미리 불러 둠(직접 해보기를 누르면 바로 시작)
     const net = navigator.connection;
     if (!(net && (net.saveData || /(^|-)2g|3g/.test(net.effectiveType || "")))) heavy.push(() => setTimeout(warmLab, 3000));

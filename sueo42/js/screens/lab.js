@@ -66,6 +66,7 @@ document.addEventListener("visibilitychange", () => {
 const CLIP_TYPES = ["video/webm;codecs=vp8", "video/webm", "video/mp4"];   // vp9 는 인코딩이 무거워 녹화 중 렉 → vp8 먼저
 function startClip(c) {
   dropClip(c);
+  if (c.grab) return;                    // 점과 선 그림으로 보내기(send-me.js)는 영상을 녹화하지 않음
   if (c.file) { c.clipUrl = URL.createObjectURL(c.file); c.clipDone = Promise.resolve(); return; }   // 파일로 할 때 '내 동작' = 그 파일
   const stream = getStream();
   if (!stream || typeof MediaRecorder === "undefined") return;
@@ -126,7 +127,8 @@ async function startFile(c) {
   return null;
 }
 // ── 카메라를 쓰는 화면의 시작과 정리(단어·자유 연습·문장·상황 대화가 같이 씀) ──
-// extra.show(c): 카메라 화면 그리기, extra.onFrames(c, frames): 기록이 끝났을 때, extra.home: 카메라 안내의 [뒤로] 주소, extra.cls: 화면에 붙일 이름
+// extra.show(c): 카메라 화면 그리기, extra.onFrames(c, frames): 기록이 끝났을 때, extra.home: 카메라 안내의 [뒤로] 주소, extra.cls: 화면에 붙일 이름,
+// extra.grab(c, 카메라, 시각): 새 카메라 장면이 올 때마다(점과 선 그림을 만들 장면을 모으는 데 씀)
 export function enterCam(el, extra = {}) {
   clearTimeout(stopTimer);
   preload();
@@ -271,7 +273,7 @@ function showIntro() {
     header(t("L-05"), { onBack: ctx.onIntroBack || (() => go("/lab")) }),
     fig,
     h("p", {}, t("L-07")),
-    h("p", {}, t("L-06")),
+    h("p", {}, t(c.grab ? "Y-41" : "L-06")),
     errSlot,
     h("div", { class: "bottom-actions" }, onBtn),
   ], { tabbar: true });
@@ -518,6 +520,19 @@ export function makePreps(shots) {
   return preps;
 }
 
+// (11/24) 한 화면 연습: 휴대폰에서 사전 영상·내 카메라·[동작 시작]이 스크롤 없이 함께 보이게.
+// (11/25 사장) 내 카메라를 크게, 사전 영상은 그 위에 떠 있고 끌어서 옮기고·모서리 손잡이/두 손가락으로 크기를 바꾼다(js/pip.js). 두 번 누르면 크게↔작게.
+// 사전 영상은 편집하지 않고 크기만 바꿔 보여 준다. place(카메라 칸) 은 화면에 놓인 뒤에 부름(처음 자리를 카메라 칸 기준으로 잡으려고)
+export function floatingDict(w) {
+  const dict = dictVideo(w), box = dict.querySelector(".video-box");
+  const dictBar = dict.querySelector(".video-bar");      // 출처 줄과 [느리게 보기] — 영상이 떠 있어서 카메라 아래에 둠
+  const moveBtn = h("button", { class: "pip-btn pip-move", type: "button", "aria-label": t("L-48") }, icon("move", { stroke: 2.4 }));
+  const sizeBtn = h("button", { class: "pip-btn pip-size", type: "button", "aria-label": t("L-47") }, icon("expand", { stroke: 2.4 }));
+  box.classList.add("pip-target", "pip-float");
+  box.append(h("span", { class: "pip-label" }, t("L-10")), moveBtn, sizeBtn);
+  return { dict, dictBar, place: (stage) => makeFloating(stage, box, moveBtn, sizeBtn) };
+}
+
 // ── S11 연습 ──
 export function showPractice() {
   if (ctx.show) { ctx.show(ctx); return; }      // (12/22) 상황 대화는 자기 화면(screens/scene.js)을 그림
@@ -525,23 +540,14 @@ export function showPractice() {
   if (ctx.live) { showLive(); return; }
   const w = ctx.word;
   ctx.frames = [];
-  const dict = dictVideo(w);
+  const { dict, dictBar, place } = floatingDict(w);
   const shapeText = h("p", { class: "handshape", hidden: true }, w.handshape);
   const shapeBtn = button(btn("L-12"), () => { shapeText.hidden = !shapeText.hidden; }, { kind: "chip" });
+  dictBar.querySelector(".video-tools").append(shapeBtn);
 
   const parts = camParts();
   const startBtn = button(btn("L-15"), () => begin(), { kind: "primary", cls: "btn-big", disabled: true });
 
-  // (11/24) 한 화면 연습: 휴대폰에서 사전 영상·내 카메라·[동작 시작]이 스크롤 없이 함께 보이게.
-  // 내 카메라를 크게, 사전 영상은 그 위에 떠 있고 사용자가 옮기고 크기를 바꿈(11/25 사장 지시). 사전 영상은 편집하지 않고 크기만 바꿔 보여 줌
-  const dictBox = dict.querySelector(".video-box");
-  const dictBar = dict.querySelector(".video-bar");      // 출처 줄과 [느리게 보기] — 영상이 떠 있어서 카메라 아래에 둠
-  dictBar.querySelector(".video-tools").append(shapeBtn);
-  // (11/25) 사전 영상은 카메라 위에 떠 있고, 끌어서 옮기고·모서리 손잡이/두 손가락으로 크기를 바꾼다(js/pip.js). 두 번 누르면 크게↔작게
-  const moveBtn = h("button", { class: "pip-btn pip-move", type: "button", "aria-label": t("L-48") }, icon("move", { stroke: 2.4 }));
-  const sizeBtn = h("button", { class: "pip-btn pip-size", type: "button", "aria-label": t("L-47") }, icon("expand", { stroke: 2.4 }));
-  dictBox.classList.add("pip-target", "pip-float");
-  dictBox.append(h("span", { class: "pip-label" }, t("L-10")), moveBtn, sizeBtn);
   const retried = ctx.retried, line = h("p", { class: "muted practice-hint" });
   Object.assign(ctx, parts, { dict, startBtn, hint: () => { line.textContent = ctx.file ? t("L-50", { "이름": ctx.file.name }) : touchOn() ? t("F-10") : t(retried ? "L-39" : "L-14"); } });
   ctx.hint();
@@ -558,7 +564,7 @@ export function showPractice() {
     h("div", { class: "bottom-actions" }, startBtn),
   ]);
   ctx.retried = false;
-  makeFloating(parts.stage, dictBox, moveBtn, sizeBtn);   // 화면에 놓인 뒤에 띄움(처음 자리를 카메라 칸 기준으로 잡으려고)
+  place(parts.stage);
   initCamera();
 }
 
@@ -679,6 +685,7 @@ function startLoop() {
     if (ctx !== c) return;
     c.vfc = rvfc ? camVideo.requestVideoFrameCallback(pump) : 0;
     if (!rvfc) c.vfcTimer = requestAnimationFrame(pump);
+    if (c.grab && camVideo.readyState >= 2) c.grab(c, camVideo, performance.now());
     const free = handTracker.usingWorker ? handTracker.idleWorkers > 0 && !sending : true;
     if (!free || camVideo.readyState < 2 || (!rvfc && camVideo.currentTime === lastVT)) return;
     lastVT = camVideo.currentTime;

@@ -16,6 +16,7 @@ export function renderInfo(el) {
       isTrialModel() ? null : item("cpu", t("I-04")),
       item("info", t("I-05")),
       item("shield", t("I-06")),
+      item("send", t("I-11")),
       CONFIG.SPEECH_TO_TEXT ? item("mic", t("I-10")) : null)));
 }
 

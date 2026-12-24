@@ -233,3 +233,11 @@ section.letters { display: flex; flex-direction: column; min-height: var(--fit);
 @media (max-height: 739px) and (max-width: 899px) { .lab.say-page .duo-them .video-box:not(.has-error) { height: min(35svh, 66.571vw); } .lab.say-page:has(.say-past) .duo-them .video-box:not(.has-error) { height: min(32svh, 66.571vw); } }
 @media (max-height: 600px) and (max-width: 899px) { .lab.say-page .duo-them .video-box:not(.has-error) { height: min(31svh, 66.571vw); } .lab.say-page:has(.say-past) .duo-them .video-box:not(.has-error) { height: min(26svh, 66.571vw); } .see-btn { min-height: 40px; margin-top: 6px; } }
 .say-none { flex: 1; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; } .say-none svg { width: 72px; height: 72px; color: var(--ink-2); } .say-none .btn svg { width: 21px; height: 21px; }
+/* 내가 직접 해서 보내기: 카메라 → 점과 선으로 바꾸는 중 → 보고 보내기 */
+.by-hand .dot-face { height: 100%; display: grid; place-items: center; } .by-hand .send-art .dot-face svg { width: auto; height: clamp(66px, 13.5svh, 190px); }
+.link-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .link-note .link-btn { font-size: inherit; }
+.send-safe { margin-top: 5px; font-size: 13px; line-height: 1.45; text-wrap: pretty; }
+.me-picture { flex: 1; display: grid; place-items: center; padding: 6px 0 12px; } .me-picture > * { display: block; width: min(100%, var(--fit) - 214px); height: auto; aspect-ratio: 1; border-radius: 34px 34px 9px 34px; background: var(--me); }
+.turning { min-height: 148px; text-align: center; } .turning > p { font-size: 18px; font-weight: 800; letter-spacing: -.03em; } .turn-bar { display: block; height: 12px; max-width: 320px; margin: 14px auto 0; border-radius: 99px; background: var(--pale); overflow: hidden; } .turn-bar i { display: block; width: 0; height: 100%; border-radius: 99px; background: var(--me); transition: width .18s linear; }
+.lab-picture > .link-btn { align-self: flex-start; } .lab-picture a.btn { text-decoration: none; } .lab-picture .bottom-actions { margin-top: 0; padding-top: 8px; } .lab-picture .bottom-actions:not(.two) { padding-top: 14px; }
+@media (max-height: 640px) { .send-me .practice-hint { display: block; } .send-safe { font-size: 12.5px; line-height: 1.4; } }

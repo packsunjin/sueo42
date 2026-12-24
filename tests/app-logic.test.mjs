@@ -420,14 +420,13 @@ await check("copy.md 12/22 절이 앱의 글자와 같다(문구·배지·대화
   const md = fs.readFileSync(path.join(APP, "../docs/spec/copy.md"), "utf8");
   const part = md.slice(md.indexOf("## 12/22 대화 확장 문구"));
   assert.ok(part.length > 1000);
-  const { COPY, BADGE_COPY } = await imp("js/copy.js");
+  const { COPY, BADGE_COPY, ERROR_COPY } = await imp("js/copy.js");
   const rows = new Map([...part.matchAll(/^\| ([A-Z]+-\d+) \| (.*) \|$/gm)].map((m) => [m[1], m[2]]));
   for (const [id, text] of rows) {
-    const want = COPY[id] !== undefined ? COPY[id] : [BADGE_COPY[id].name, BADGE_COPY[id].how, BADGE_COPY[id].got].join(" | ");
+    const e = ERROR_COPY[id], want = COPY[id] !== undefined ? COPY[id] : e ? [e.when, e.text, e.buttons.join(" ")].join(" | ") : [BADGE_COPY[id].name, BADGE_COPY[id].how, BADGE_COPY[id].got].join(" | ");
     assert.equal(text, want, id);
   }
   for (const id of Object.keys(COPY)) if (/^[DWVNPGOKY]-/.test(id)) assert.ok(rows.has(id), id);
-  const { ERROR_COPY } = await imp("js/copy.js");
   for (const id of [...Object.keys(COPY), ...Object.keys(ERROR_COPY), ...Object.keys(BADGE_COPY)]) if (!/^ST-T/.test(id)) assert.ok(md.includes(id), `${id} 가 copy.md 에 없음`);   // ST-T1~3 은 한 줄로 적혀 있음
   const PH = await imp("js/data/phrases.js"), MA = await imp("js/data/manners.js");
   const said = [...SC.SCENES.flatMap((s) => [s.title, s.role, ...s.turns.flatMap((x) => [x.lead, ...x.replies.map((r) => `**${r.extra ? "+" : ""}${r.word}** ${r.text}`)])]),
