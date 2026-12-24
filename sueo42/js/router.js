@@ -22,6 +22,9 @@
 //   #/talk/name         이름·숫자(지문자) (?t=letters|numbers, ?q=이름)
 //   #/talk/pair         둘이서 맞히기
 //   #/talk/manners      대화 예절
+//   #/talk/send         (12/24) 수어 보내기: 링크로 말 걸기 / 내가 직접 해서 보내기
+//   #/talk/send/pick    보낼 수어 고르기 (?to=번호-번호 → 그 말에 답하기)
+//   #/say/:ids          링크로 온 수어(사전 번호를 - 로 이은 것)
 //   #/records           S16 내 기록 (S18 은 이 화면 안의 창)
 //   #/info              S17 정보·출처
 //   #/review            (12/22) 농인 의견 받기 (?g=대화 id|phrases|manners → 그 묶음)

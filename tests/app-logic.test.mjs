@@ -426,7 +426,7 @@ await check("copy.md 12/22 절이 앱의 글자와 같다(문구·배지·대화
     const want = COPY[id] !== undefined ? COPY[id] : [BADGE_COPY[id].name, BADGE_COPY[id].how, BADGE_COPY[id].got].join(" | ");
     assert.equal(text, want, id);
   }
-  for (const id of Object.keys(COPY)) if (/^[DWVNPGOK]-/.test(id)) assert.ok(rows.has(id), id);
+  for (const id of Object.keys(COPY)) if (/^[DWVNPGOKY]-/.test(id)) assert.ok(rows.has(id), id);
   const { ERROR_COPY } = await imp("js/copy.js");
   for (const id of [...Object.keys(COPY), ...Object.keys(ERROR_COPY), ...Object.keys(BADGE_COPY)]) if (!/^ST-T/.test(id)) assert.ok(md.includes(id), `${id} 가 copy.md 에 없음`);   // ST-T1~3 은 한 줄로 적혀 있음
   const PH = await imp("js/data/phrases.js"), MA = await imp("js/data/manners.js");
@@ -632,11 +632,40 @@ await check("느린 폰 메우기: 손이 사라지거나 두 손 이름이 같�
 });
 
 // ── 6. 문구 ──
-await check("문구 표: 대화·손만으로 하기(D- V- W- N- P- G- O- F-) 문구·대본·예절에 점수·확률·정답·채점·번역 앱 표현 없음", () => {
+await check("문구 표: 대화·손만으로 하기(D- V- W- N- P- G- O- F- Y-) 문구·대본·예절에 점수·확률·정답·채점·번역 앱 표현 없음", () => {
   const bad = /점수|\d+점|\{s\}점|확률|%|퍼센트|정확도|신뢰도|일치율|틀렸|맞았|정답|오답|채점|잘했어요|완벽|합격|성공|실패|번역/;
-  for (const [k, v] of Object.entries(COPY)) if (/^[DVWNPGOF]-/.test(k)) assert.doesNotMatch(v, bad, `${k}: ${v}`);
+  for (const [k, v] of Object.entries(COPY)) if (/^[DVWNPGOFY]-/.test(k)) assert.doesNotMatch(v, bad, `${k}: ${v}`);
   for (const s of SC.SCENES) for (const x of [s.title, s.role, ...s.turns.flatMap((u) => [u.lead || "", ...u.replies.map((r) => r.text)])]) assert.doesNotMatch(x, bad, `${s.id}: ${x}`);
   assert.doesNotMatch(JSON.stringify(PHRASES), bad); assert.doesNotMatch(JSON.stringify(MANNERS), bad);
+});
+
+// ── 수어 보내기(12/24): 링크에는 사전 번호만 ──
+await check("수어 보내기 링크: 번호가 겹치지 않고, 쓰고 읽으면 그대로, 모르는 번호·다른 글자가 섞이면 읽지 않음", async () => {
+  const Y = await imp("js/data/say.js"), T = await imp("js/data/talk.js");
+  const all = [...words, ...T.EXTRA, ...T.NUMBERS, ...T.REAL], nums = all.map(Y.numberOf);
+  assert.ok(nums.every((n) => Number.isInteger(n) && n > 0)); assert.equal(new Set(nums).size, all.length, "번호 겹침");
+  for (const x of all) assert.equal(Y.signOf(Y.numberOf(x)), x, x.name);
+  const list = [all[0], T.EXTRA[0], T.REAL[3]];
+  assert.deepEqual(Y.readChain(Y.writeChain(list)), list);
+  assert.equal(Y.chainUrl(list, "https://sueo42.onrender.com/"), `https://sueo42.onrender.com/say.html#${list.map(Y.numberOf).join("-")}`);
+  for (const bad of ["", undefined, "abc", "3331-", "-3331", "3331--7224", "3331-99999", "3331 7224", "<b>1</b>", "3331-7224?x=1", "12345678"]) assert.equal(Y.readChain(bad), null, String(bad));
+  const long = Array.from({ length: 40 }, () => T.EXTRA[1]);
+  assert.equal(Y.writeChain(long).split("-").length, Y.MAX_TURNS); assert.equal(Y.readChain(long.map(Y.numberOf).join("-")).length, Y.MAX_TURNS);
+  assert.deepEqual([0, 1, 2, 3].map((i) => Y.sideOf([1, 2, 3, 4], i)), ["me", "them", "me", "them"], "마지막 말이 상대");
+});
+await check("수어 보내기: 권하는 말·묶음·찾기가 모두 앱에 있는 수어, 두 사람 말이 같이 든 문장은 고르는 목록에 없음", async () => {
+  const Y = await imp("js/data/say.js"), T = await imp("js/data/talk.js");
+  for (const last of [null, ...words, ...T.EXTRA, ...T.NUMBERS, ...T.REAL]) { const s = Y.suggest(last, 4); assert.equal(s.length, 4, last && last.name); assert.equal(new Set(s).size, 4); s.forEach((x) => assert.equal(Y.signOf(Y.numberOf(x)), x)); }
+  assert.equal(Y.wordGroups().reduce((n, g) => n + g.list.length, 0), T.EXTRA.length);
+  assert.ok(Y.lineGroups().every((g) => g.list.length && g.list.every((s) => !T.isDialogue(s))));
+  assert.deepEqual(Y.lookFor("내일 몇 시").map(Y.textOf), ["내일", "얼마", "내일 몇 시에 만날까요?"]);
+  assert.deepEqual(Y.lookFor("3").map((x) => x.name).slice(0, 1), ["3"]); assert.deepEqual(Y.lookFor("  "), []); assert.deepEqual(Y.lookFor("쿼카"), []);
+});
+await check("링크를 여는 작은 쪽(say.html): 번호만 앱으로 넘기고, 카드 그림이 있다", () => {
+  const html = fs.readFileSync(path.join(APP, "say.html"), "utf8");
+  assert.match(html, /location\.replace\("\.\/#\/say\/" \+ location\.hash\.replace\(\/\[\^0-9-\]\/g, ""\)\)/);
+  for (const f of ["index.html", "say.html"]) { const m = /og:image" content="https:\/\/sueo42\.onrender\.com\/(img\/[^"]+)"/.exec(fs.readFileSync(path.join(APP, f), "utf8")); assert.ok(m && fs.existsSync(path.join(APP, m[1])), f); }
+  assert.ok(fs.readFileSync(path.join(APP, "sw.js"), "utf8").includes('"say.html"'), "오프라인 저장 목록");
 });
 
 // ── 카메라(12/23): 켜지는 동안 화면을 나가면 늦게 온 카메라를 바로 끄고, 두 화면이 같이 켜 달라고 해도 한 번만 켠다 ──

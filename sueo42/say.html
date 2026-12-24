@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 수어로 온 말의 링크를 여는 쪽: 대화창에 보이는 카드 글을 따로 두려고 있는 작은 쪽. 열면 바로 앱의 #/say/… 화면으로 간다(주소의 # 뒤 사전 번호만 넘김). -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>수어로 말을 걸었어요</title>
+  <meta name="description" content="눌러서 보고, 수어로 답해 보세요.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="수어42">
+  <meta property="og:title" content="수어로 말을 걸었어요">
+  <meta property="og:description" content="눌러서 보고, 수어로 답해 보세요.">
+  <meta property="og:image" content="https://sueo42.onrender.com/img/card-say.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="img/logo-mark.png" type="image/png">
+  <script>
+    location.replace("./#/say/" + location.hash.replace(/[^0-9-]/g, ""));
+  </script>
+</head>
+<body>
+  <p><a href="./">수어42 열기</a></p>
+</body>
+</html>

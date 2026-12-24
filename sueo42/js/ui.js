@@ -61,6 +61,7 @@ const ICONS = {
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   mic: '<rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
+  send: '<path d="M20.5 3.5 10.6 13.4"/><path d="M20.5 3.5 14.2 20.5l-3.6-7.1-7.1-3.6z"/>',
   slow: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.3l2.8 1.7"/><path d="M9.5 3h5"/>',
   list: '<path d="M8.5 6H20M8.5 12H20M8.5 18H20"/><path d="M4 6h.1M4 12h.1M4 18h.1"/>',
   abc: '<path d="M4 17V7h7"/><path d="M15 6v12M15 12h4"/>',

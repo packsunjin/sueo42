@@ -24,13 +24,13 @@ export function partnerLine(turn) {
   return null;
 }
 
-// 단어 수어 보기 창(아래에서 올라옴). say: 이 수어로 하는 말, act: 창 안 버튼들
-export function openSign(w, { say, act } = {}) {
+// 단어 수어 보기 창(아래에서 올라옴). say: 이 수어로 하는 말, act: 창 안 버튼들, about: false 면 손 모양 설명을 뺌
+export function openSign(w, { say, act, about = true } = {}) {
   const v = dictVideo(w);
   const m = openModal(h("div", { class: "sign-sheet" },
     h("div", { class: "row-between" }, h("h2", {}, say || w.name), h("button", { class: "icon-btn", type: "button", "aria-label": btn("C-10"), onclick: () => m.close() }, icon("close", { stroke: 2.4 }))),
     v,
-    h("p", { class: "handshape" }, say ? h("strong", {}, w.name, " ") : null, w.handshape),
+    about && w.handshape ? h("p", { class: "handshape" }, say ? h("strong", {}, w.name, " ") : null, w.handshape) : null,
     act ? h("div", { class: "sheet-acts" }, act(() => m.close())) : null), { sheet: true, onClose: () => v.pause() });
   return m;
 }

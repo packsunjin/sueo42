@@ -210,3 +210,26 @@ section.letters { display: flex; flex-direction: column; min-height: var(--fit);
   .scene-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; } .scene-row { min-height: 78px; padding-inline: 12px; } .scene-row-text strong { font-size: 16.5px; } .scene-row-text small { font-size: 13.5px; } .scene-row-icon { width: 48px; height: 48px; }
   .topic-grid { grid-template-columns: repeat(4, 1fr); gap: 24px 18px; } .topic-img { width: 100%; } .sentence-list { grid-template-columns: repeat(3, 1fr); gap: 11px; } .sentence-list button { font-size: 16.5px; } .manner-card { padding: 34px 38px 24px; }
 }
+
+/* ── 수어 보내기(12/24): 떨어져 있을 때 ── */
+.send-cards { flex: 1; display: grid; grid-auto-rows: 1fr; gap: 14px; margin-top: 4px; }
+.send-card { width: 100%; display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 28px; overflow: hidden; background: var(--paper); text-align: left; } .send-card:active { background: var(--pale); }
+.send-art { flex: 1; min-height: 90px; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 18px; background: #e3f0ff; } .send-art .say { padding: 5px; margin: 0; font-style: normal; } .send-art .say.me { align-self: flex-end; } .send-art .say.them { align-self: flex-start; }
+.send-pic { height: clamp(50px, 9.4svh, 104px); width: auto; aspect-ratio: 215 / 161; object-fit: contain; border-radius: 15px; background: #dfe9f5; }
+.by-hand .send-art { background: #e2f7bf; color: var(--me-ink); justify-content: center; } .by-hand .send-art svg { width: clamp(56px, 11svh, 110px); height: auto; }
+.send-text { display: block; padding: 11px 20px 14px; } .send-text strong { display: block; font-size: 19px; letter-spacing: -.03em; } .send-text span { display: block; margin-top: 2px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.send .source { margin-top: 8px; }
+/* 고르기 */
+.came { width: 100%; margin: 4px 0 12px; padding: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; } .came-pic { width: 76px; flex: none; aspect-ratio: 215 / 161; object-fit: contain; border-radius: 16px 16px 16px 5px; background: #dfe9f5; } .came .say { padding: 9px 15px 10px; font-size: 16px; line-height: 1.35; }
+.suggest h2 { margin: 16px 0 9px; font-size: 15px; } .suggest .replies { justify-content: flex-start; } .suggest .reply { min-height: 44px; }
+.send-pick .seg { margin-top: 20px; } .topic-tabs { display: flex; gap: 6px; margin: 10px calc(var(--gutter) * -1) 4px; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; } .topic-tabs::-webkit-scrollbar { display: none; } .topic-tabs button { flex: none; min-height: 40px; padding: 4px 15px; border: 0; border-radius: 99px; background: var(--pale); font-size: 15px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; } .topic-tabs [aria-pressed="true"] { background: var(--ink); color: #fff; }
+.pick-body > .muted { padding: 18px 2px; } .pick-body > .word-list { margin-top: 10px; } .send-pick > .source { margin-top: 16px; }
+@media (min-width: 900px) { .send-cards { grid-auto-flow: column; grid-auto-columns: 1fr; } #app:has(.send-pick) { max-width: 760px; } }
+/* 링크로 온 수어 */
+.say-past { display: flex; gap: 6px; margin: 0 calc(var(--gutter) * -1) 9px; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; } .say-past::-webkit-scrollbar { display: none; }
+.say-past button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 2px 13px 3px 11px; border: 0; border-radius: 15px 15px 15px 5px; background: var(--them); color: var(--them-ink); font-size: 14px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; } .say-past .me { border-radius: 15px 15px 5px 15px; background: var(--me); color: var(--me-ink); } .say-past svg { width: 11px; height: 11px; }
+.see-btn { min-height: 44px; margin-top: 9px; padding: 6px 18px; border: 0; border-radius: 15px; background: #fff; color: var(--them-ink); font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.say-note { margin-top: 12px; text-align: right; font-size: 15px; } .say-page .duo-me > .say.me { margin-top: 14px; } .say-page .reply-zone { margin-block: 12px 0; padding: 0; }
+@media (max-height: 739px) and (max-width: 899px) { .lab.say-page .duo-them .video-box:not(.has-error) { height: min(35svh, 66.571vw); } .lab.say-page:has(.say-past) .duo-them .video-box:not(.has-error) { height: min(32svh, 66.571vw); } }
+@media (max-height: 600px) and (max-width: 899px) { .lab.say-page .duo-them .video-box:not(.has-error) { height: min(31svh, 66.571vw); } .lab.say-page:has(.say-past) .duo-them .video-box:not(.has-error) { height: min(26svh, 66.571vw); } .see-btn { min-height: 40px; margin-top: 6px; } }
+.say-none { flex: 1; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; } .say-none svg { width: 72px; height: 72px; color: var(--ink-2); } .say-none .btn svg { width: 21px; height: 21px; }
