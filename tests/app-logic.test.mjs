@@ -760,6 +760,42 @@ await check("점과 선 그림: 찾은 손만 그리고, 내려놓은 손 때문
   assert.equal(FG.FACE.length, new Set(FG.FACE).size, "얼굴 점 번호가 겹치지 않음");
 });
 
+// 장면 읽기(figure-read.js)를 가짜 일꾼으로: 손 일꾼은 hands.js 의 handTracker 를 바꿔 끼우고, 몸·얼굴 일꾼은 가짜 Worker 가 바로 답한다
+await check("점 찾기: 손 일꾼이 카메라의 마지막 장면을 보고 있으면 기다렸다가 모든 장면을 보고, 장면은 하나도 남기지 않는다", async () => {
+  const { handTracker } = await imp("js/ai/hands.js"), { createReader } = await imp("js/ai/figure-read.js");
+  const keep = { Worker: globalThis.Worker, document: globalThis.document, bitmap: globalThis.createImageBitmap }, open = new Set();
+  const pic = (n) => { const b = { n, close() { open.delete(b); } }; open.add(b); return b; };
+  globalThis.document = { baseURI: "http://localhost/" };
+  globalThis.createImageBitmap = async (b) => { if (!open.has(b)) throw new Error("이미 버린 장면"); return pic(b.n); };
+  globalThis.Worker = class { postMessage(m) { setTimeout(() => { if (m.type === "init") this.onmessage({ data: { type: "ready" } }); else { m.bitmap.close(); this.onmessage({ data: { type: "points", id: m.id, body: null, face: null } }); } }, 1); } terminate() {} };
+  let busy = false, waiting = [], refused = 0;
+  const free = () => { busy = false; waiting.splice(0).forEach((f) => f()); };
+  const fakes = {
+    usingWorker: true,
+    whenIdle: () => (busy ? new Promise((f) => waiting.push(f)) : Promise.resolve()),
+    send: async (b, ts, { onHands }) => { if (busy) { refused++; return { sent: false }; } busy = true; const copy = await createImageBitmap(b); setTimeout(() => { copy.close(); free(); onHands([{ n: b.n }]); }, 2); return { sent: true }; },
+  };
+  const real = Object.fromEntries(Object.keys(fakes).map((k) => [k, Object.getOwnPropertyDescriptor(handTracker, k)]));
+  const put = (k, value) => Object.defineProperty(handTracker, k, { configurable: true, value });
+  Object.entries(fakes).forEach(([k, v]) => put(k, v));
+  try {
+    const shots = () => Array.from({ length: 8 }, (_, n) => ({ t: n * 80, width: 4, height: 3, bmp: Promise.resolve(pic(n)) }));
+    busy = true; setTimeout(free, 30);                                 // 카메라의 마지막 장면을 아직 보는 중
+    const reader = createReader(), seen = [], out = await reader.read(shots(), (f, i) => seen.push(i));
+    assert.ok(refused > 0, "바쁜 때를 겪음");
+    assert.deepEqual(out.map((f) => f.hands[0].n), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(open.size, 0, "다 본 뒤 남은 장면");
+    busy = true; const cut = reader.read(shots(), () => {}); setTimeout(() => reader.stop(), 10); assert.equal(await cut, null);   // 기다리는 도중에 나감
+    free(); await new Promise((r) => setTimeout(r, 20)); assert.equal(open.size, 0, "그만둔 뒤 남은 장면");
+    put("usingWorker", false); busy = true;      // 손 일꾼이 아예 없으면 끝없이 기다리지 않고 알림
+    await assert.rejects(reader.read(shots(), () => {}), /손 일꾼이 없음/); await new Promise((r) => setTimeout(r, 20)); assert.equal(open.size, 0, "오류 뒤 남은 장면");
+    reader.close();
+  } finally {
+    for (const [k, d] of Object.entries(real)) Object.defineProperty(handTracker, k, d);
+    globalThis.Worker = keep.Worker; globalThis.document = keep.document; globalThis.createImageBitmap = keep.bitmap;
+  }
+});
+
 await check("내가 직접 해서 보내기: 카메라 장면을 밖으로 내보내는 길이 없고, 일꾼 파일이 오프라인 저장 목록에 있다", () => {
   const read = (f) => fs.readFileSync(path.join(APP, f), "utf8");
   for (const f of ["js/screens/send-me.js", "js/ai/figure-read.js", "js/ai/figure-worker.js", "js/ai/figure.js", "js/gif.js"]) assert.doesNotMatch(read(f), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|MediaRecorder/, f);

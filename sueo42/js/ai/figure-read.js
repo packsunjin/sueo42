@@ -17,6 +17,16 @@ function spawn(src) {
     w.postMessage({ type: "init", bundle: abs(`${src.MEDIAPIPE_DIR}/vision_bundle.mjs`), wasm: abs(`${src.MEDIAPIPE_DIR}/wasm`), poseModel: abs(src.POSE_MODEL_URL), faceModel: abs(src.FACE_MODEL_URL), pick: FACE });
   });
 }
+// 손 찾기: 카메라의 마지막 장면을 아직 보고 있으면(바쁨) 끝날 때까지 기다렸다가 맡긴다
+async function findHands(bmp, t, live) {
+  while (live()) {
+    let give; const hands = new Promise((ok) => { give = ok; });
+    if ((await handTracker.send(bmp, t, { z: true, onHands: give })).sent) return { hands: await hands };
+    if (!handTracker.usingWorker) throw new Error("손 일꾼이 없음");
+    await handTracker.whenIdle();
+  }
+  return {};
+}
 const inTime = (p) => { let timer; return Promise.race([p, new Promise((_, no) => { timer = setTimeout(no, STUCK_MS, new Error("멈춤")); })]).finally(() => clearTimeout(timer)); };
 
 export function createReader() {
@@ -47,7 +57,7 @@ export function createReader() {
           }
         };
         await Promise.race([halted, Promise.all([
-          part((bmp, t) => new Promise((ok, no) => { handTracker.send(bmp, t, { z: true, onHands: (hands) => ok({ hands }) }).then((r) => r.sent || no(new Error("손 일꾼이 바쁨")), no); })),
+          part((bmp, t) => findHands(bmp, t, live)),
           part(async (bmp, t) => { const copy = await createImageBitmap(bmp); return new Promise((ok) => { const id = `${mine}-${t}`; wait.set(id, ({ body, face }) => ok({ body, face })); worker.postMessage({ type: "frame", id, bitmap: copy, ts: t }, [copy]); }); }),
         ])]);
         return live() ? out : null;

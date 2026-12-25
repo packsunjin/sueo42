@@ -44,6 +44,8 @@ async function createPose(vision, delegate) {
 let workers = [];            // [{ w, busy }]
 let workerLoading = null, workerHasBody = false, nextId = 1, workerTuned = false, tuneWaiter = null;
 const pending = new Map();   // id → { onHands, onBody, body, slot }
+let waiting = [];            // 쉬는 일꾼이 생기기를 기다리는 쪽(whenIdle)
+const rest = (slot) => { slot.busy = false; waiting.splice(0).forEach((go) => go()); };
 const WORKER_TIMEOUT_MS = 30000;
 let worker = null;           // 첫 일꾼(몸·속도 재기 담당)
 
@@ -88,6 +90,8 @@ export const handTracker = {
   },
   // 쉬고 있는 일꾼 수(화면은 이게 0 보다 클 때만 새 프레임을 보낸다)
   get idleWorkers() { return workers.filter((x) => !x.busy).length; },
+  // 쉬는 일꾼이 생길 때까지 기다린다. 카메라 화면은 바쁘면 그 장면을 건너뛰지만, 찍어 둔 장면을 차례로 볼 때(figure-read.js)는 하나도 빠지면 안 되므로
+  whenIdle() { return this.idleWorkers ? Promise.resolve() : new Promise((go) => { waiting.push(go); }); },
   get usingWorker() { return !!worker; },
   get workerCount() { return workers.length; },
 
@@ -108,7 +112,7 @@ export const handTracker = {
     const withBody = body && slot === workers[0];
     slot.busy = true;
     let bitmap;
-    try { bitmap = await createImageBitmap(source); } catch (e) { slot.busy = false; throw e; }
+    try { bitmap = await createImageBitmap(source); } catch (e) { rest(slot); throw e; }
     const id = nextId++;
     pending.set(id, { onHands, onBody, body: withBody, slot });
     slot.w.postMessage({ type: "frame", id, bitmap, ts, body: withBody, z }, [bitmap]);
@@ -226,7 +230,7 @@ function onWorkerMessage(ev, slot) {
   const p = pending.get(m.id);
   if (!p) return;
   if (m.type === "hands") {
-    slot.busy = false;                      // 손을 보내면 이 일꾼은 다음 프레임을 받을 수 있음(몸은 그 뒤 같은 일꾼 안에서 이어서)
+    rest(slot);                             // 손을 보내면 이 일꾼은 다음 프레임을 받을 수 있음(몸은 그 뒤 같은 일꾼 안에서 이어서)
     if (!p.body) pending.delete(m.id);
     if (p.onHands) p.onHands(m.hands);
   } else if (m.type === "body") {
