@@ -67,12 +67,20 @@ async function tune(bitmap) {
   postMessage({ type: "tuned", delegate, message: `손 찾기 속도(일꾼): ${msg} → ${delegate}` });
 }
 
+// (12/25) MediaPipe 는 한 번 오류가 나면 그 뒤로 계속 실패한다(폰을 오래 덮어 두어 그래픽이 끊겼을 때 등) → 새로 만들어 갈아 끼운다. 세 번까지만
+let heals = 0;
+async function heal() {
+  if (heals++ >= 3) return;
+  try { landmarker.close(); } catch (e) { /* 이미 닫힘 */ }
+  landmarker = await makeHands(delegate);
+}
+
 let lastTs = 0;
 function frame(msg) {
   const { id, bitmap } = msg;
   const ts = Math.max(msg.ts, lastTs + 1);   // MediaPipe 는 시각이 늘 커져야 한다
   lastTs = ts;
-  let hands = [], ms = 0;
+  let hands = [], ms = 0, broken = false;
   try {
     const t0 = performance.now();
     const res = landmarker.detectForVideo(bitmap, ts);
@@ -82,7 +90,7 @@ function frame(msg) {
       label: labels[i] && labels[i][0] ? labels[i][0].categoryName : "Right",
       landmarks: pts.map((p) => (msg.z ? [p.x, p.y, p.z] : [p.x, p.y])),
     }));
-  } catch (e) { hands = []; }
+  } catch (e) { hands = []; broken = true; }
   postMessage({ type: "hands", id, hands, ms });   // 손을 먼저 보낸다(화면이 기다리지 않게)
   if (msg.body) {
     let body = null;
@@ -100,6 +108,7 @@ function frame(msg) {
     postMessage({ type: "body", id, body, hasBody: !!poser });
   }
   bitmap.close();
+  return broken ? heal() : null;
 }
 
 let queue = Promise.resolve();

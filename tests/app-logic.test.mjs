@@ -767,10 +767,10 @@ await check("점 찾기: 손 일꾼이 카메라의 마지막 장면을 보고 �
   const fakeDir = fs.mkdtempSync(path.join(os.tmpdir(), "sueo42-")), sources = CONFIG.AI_SOURCES; globalThis.__stamps = [];
   fs.writeFileSync(path.join(fakeDir, "vision_bundle.mjs"), `const many = (n) => Array.from({ length: n }, (_, i) => ({ x: i / 100, y: .5, visibility: i === 16 ? .1 : .9 }));
 export const FilesetResolver = { forVisionTasks: async (w) => w };
-export const PoseLandmarker = { createFromOptions: async () => (globalThis.__poses = (globalThis.__poses || 0) + 1, { detectForVideo: (b, ts) => { globalThis.__stamps.push(ts); return { landmarks: [many(33)] }; }, close() {} }) };
+export const PoseLandmarker = { createFromOptions: async () => (globalThis.__poses = (globalThis.__poses || 0) + 1, { detectForVideo: (b, ts) => { if (!(b.width > 0)) globalThis.__empty = true; globalThis.__stamps.push(ts); return { landmarks: [many(33)] }; }, close() {} }) };
 export const FaceLandmarker = { createFromOptions: async () => ({ detectForVideo: () => ({ faceLandmarks: [many(478)] }), close() {} }) };`);
   const keep = { Worker: globalThis.Worker, document: globalThis.document, bitmap: globalThis.createImageBitmap }, open = new Set();
-  const pic = (n) => { const b = { n, close() { open.delete(b); } }; open.add(b); return b; };
+  const pic = (n) => { const b = { n, width: 4, close() { b.width = 0; open.delete(b); } }; open.add(b); return b; };
   globalThis.document = { baseURI: "http://localhost/" };
   globalThis.createImageBitmap = async (b) => { if (!open.has(b)) throw new Error("이미 버린 장면"); return pic(b.n); };
   globalThis.Worker = class { postMessage(m) { setTimeout(() => { if (m.type === "init") this.onmessage({ data: { type: "ready" } }); else { m.bitmap.close(); this.onmessage({ data: { type: "points", id: m.id, body: null, face: null } }); } }, 1); } terminate() {} };
@@ -806,11 +806,39 @@ export const FaceLandmarker = { createFromOptions: async () => ({ detectForVideo
     const half = old.read(shots(), () => {}); setTimeout(() => old.close(), 4); assert.equal(await half, null); await new Promise((r) => setTimeout(r, 20)); assert.equal(open.size, 0, "화면 스레드에서 그만둔 뒤 남은 장면");
     for (let i = 0; i < 5; i++) { const again = createReader(); await again.load(); again.close(); }      // 드나들어도 새로 만들지 않음(WebGL 이 쌓이면 손 찾기가 멈춤)
     assert.equal(globalThis.__poses, 1);
+    const gone = pic(0); gone.close(); const { createFinder } = await imp("js/ai/figure-find.js"), f = await createFinder({ bundle: `${pathToFileURL(fakeDir).href}/vision_bundle.mjs`, pick: FACE });
+    assert.deepEqual(f.find(gone, 1), { body: null, face: null }); assert.ok(!globalThis.__empty, "이미 버린 장면은 MediaPipe 에 넘기지 않음");
   } finally {
     for (const [k, d] of Object.entries(real)) Object.defineProperty(handTracker, k, d);
     globalThis.Worker = keep.Worker; globalThis.document = keep.document; globalThis.createImageBitmap = keep.bitmap;
-    CONFIG.AI_SOURCES = sources; fs.rmSync(fakeDir, { recursive: true, force: true }); delete globalThis.__stamps; delete globalThis.__poses;
+    CONFIG.AI_SOURCES = sources; fs.rmSync(fakeDir, { recursive: true, force: true }); delete globalThis.__stamps; delete globalThis.__poses; delete globalThis.__empty;
   }
+});
+
+await check("손 찾기(화면 스레드): 속도를 재는 도중에 카메라가 꺼져도 고장 나지 않고, 고장 나면 새로 만들어 되살아난다", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sueo42-")), sources = CONFIG.AI_SOURCES, keep = { document: globalThis.document, bitmap: globalThis.createImageBitmap, warn: console.warn };
+  // 진짜 MediaPipe 처럼: 빈 장면이나 뒤로 간 시각을 받으면 그 뒤로 계속 실패하는 가짜
+  fs.writeFileSync(path.join(dir, "vision_bundle.mjs"), `export const FilesetResolver = { forVisionTasks: async (w) => w };
+export const HandLandmarker = { createFromOptions: async (f, o) => { globalThis.__hands.push(o.baseOptions.delegate); let bad = false, last = -1; return { close() {}, detectForVideo(v, ts) { if (!((v.videoWidth ?? v.width) > 0) || ts <= last) bad = true; last = ts; if (bad) throw new Error("Graph has errors"); return { handedness: [[{ categoryName: "Left" }]], landmarks: [[{ x: .1, y: .2, z: .3 }]] }; } }; } };
+export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: () => ({ landmarks: [] }), close() {} }) };`);
+  globalThis.__hands = []; globalThis.document = { baseURI: "http://localhost/" }; console.warn = () => {};
+  let open = 0; globalThis.createImageBitmap = async (v) => { if (!(v.videoWidth > 0)) throw new Error("빈 장면"); open++; return { width: v.videoWidth, height: 3, close() { open--; } }; };
+  CONFIG.AI_SOURCES = [{ MEDIAPIPE_DIR: pathToFileURL(dir).href, HAND_MODEL_URL: "h", POSE_MODEL_URL: "p" }];
+  try {
+    const { handTracker: k } = await import(`${pathToFileURL(path.join(APP, "js/ai/hands.js")).href}?own`), video = { videoWidth: 0 };
+    const hand = [{ label: "Left", landmarks: [[.1, .2]] }], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    await k.load(); await k.tune(video); assert.equal(open, 0); video.videoWidth = 4;      // 카메라가 이미 꺼졌으면 재지 않고 다음에
+    const measuring = k.tune(video); setTimeout(() => { video.videoWidth = 0; }, 60); await measuring;      // 재는 도중에 화면을 나감
+    assert.equal(open, 0, "재려고 떠 둔 장면은 버림"); assert.deepEqual(k.detect(video, 1), [], "빈 장면은 넘기지 않음");
+    video.videoWidth = 4; assert.deepEqual(k.detect(video, performance.now()), hand); assert.deepEqual(k.detect(video, 5, { z: true })[0].landmarks, [[.1, .2, .3]], "앞선 시각도 됨");
+    assert.equal(globalThis.__hands.length, 1, "멀쩡하면 다시 만들지 않음");
+    for (let i = 1; i <= 4; i++) {      // 넘겨진 뒤 고장(그래픽이 끊김 등)
+      const sick = { get videoWidth() { sick.n = (sick.n || 0) + 1; return sick.n > 1 ? 0 : 4; } };
+      assert.deepEqual(k.detect(sick, performance.now()), []); await wait(15);
+      assert.deepEqual(k.detect(video, performance.now()), i <= 3 ? hand : [], `${i}번째 고장`);
+    }
+    assert.equal(globalThis.__hands.length, 4, "세 번까지만 새로"); await k.load(); assert.deepEqual(k.detect(video, performance.now()), hand, "화면에 다시 들어오면 처음부터");
+  } finally { globalThis.document = keep.document; globalThis.createImageBitmap = keep.bitmap; console.warn = keep.warn; CONFIG.AI_SOURCES = sources; delete globalThis.__hands; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 await check("그림판 확인(gl.js): 아이폰용 크롬은 일꾼에서 돌리고, 일꾼에서 장면을 못 읽는 예전 아이폰은 화면 스레드로 보내고, 안드로이드는 건드리지 않는다", async () => {

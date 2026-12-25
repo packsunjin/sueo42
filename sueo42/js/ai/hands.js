@@ -10,7 +10,7 @@ let landmarker = null;
 let poser = null;
 let visionMod = null;
 let delegateNow = null;   // "GPU" | "CPU"
-let tuned = false, lastTs = 0;
+let tuned = false, lastTs = 0, heals = 0;
 const SLOW_MS = 120;      // 한 프레임 손 찾기가 이보다 오래 걸리면 느림(초당 8장 아래) → CPU 도 재 본다
 const VIS_MIN = 0.5;   // 몸 점 visibility 가 이보다 낮으면 그 점은 없음
 
@@ -102,7 +102,7 @@ export const handTracker = {
   // 카메라가 켜진 뒤 한 번: 일꾼이 이 프레임으로 GPU·CPU 중 빠른 쪽을 고른다(처음 1~2초, 그동안 [동작 시작]은 잠김)
   tuneWorker(video) {   // 이미 재는 중이면 그 결과를 같이 기다림(미리 준비 중에 직접 해보기에 들어온 경우)
     if (!worker) return Promise.resolve(delegateNow);
-    if (!workerTuned) workerTuned = tuneOnce(video);
+    if (!workerTuned) workerTuned = tuneOnce(video).catch(() => { workerTuned = false; return delegateNow; });      // 못 쟀으면 다음에 다시
     return workerTuned;
   },
 
@@ -150,12 +150,15 @@ export const handTracker = {
   async tune(video) {
     if (tuned || !landmarker || !visionMod) return delegateNow;
     tuned = true;
+    let still;      // (12/25) 카메라로 바로 재면, 재는 도중에 화면을 나갔을 때 빈 장면이 들어가 MediaPipe 가 고장 난다 → 한 장을 떠서 그것으로 잰다
+    try { still = await createImageBitmap(video); } catch (e) { tuned = false; return delegateNow; }
     const measure = async (lm) => {
       const ms = [];
       for (let i = 0; i < 6; i++) {
         await new Promise((r) => setTimeout(r, 40));
         const t0 = performance.now();
-        try { lm.detectForVideo(video, t0); } catch (e) { return Infinity; }
+        lastTs = Math.max(t0, lastTs + 1);
+        try { lm.detectForVideo(still, lastTs); } catch (e) { return Infinity; }
         ms.push(performance.now() - t0);
       }
       ms.sort((a, b) => a - b);
@@ -171,7 +174,7 @@ export const handTracker = {
         landmarker = cpu; delegateNow = "CPU";
       } else { cpu.close(); }
       console.info(`손 찾기 속도: GPU ${Math.round(now)}ms, CPU ${Math.round(cpuMs)}ms → ${delegateNow}`);
-    } catch (e) { console.warn("속도 재기 실패(지금 방식 유지):", e && e.message); }
+    } catch (e) { console.warn("속도 재기 실패(지금 방식 유지):", e && e.message); } finally { still.close(); }
     return delegateNow;
   },
 
@@ -180,9 +183,10 @@ export const handTracker = {
 
   // 프레임 하나 → [{ label: "Left"|"Right", landmarks: [[x,y]…21] }] (점수는 버림. z=true 면 [x,y,z])
   detect(video, timestampMs, { z = false } = {}) {
-    if (!landmarker) return [];
+    if (!landmarker || !((video.videoWidth ?? video.width) > 0)) return [];      // 카메라가 막 꺼졌으면 크기가 0
     lastTs = Math.max(timestampMs, lastTs + 1);      // MediaPipe 는 시각이 늘 커져야 한다(찍어 둔 장면을 다시 볼 때는 앞선 시각이 옴)
-    const res = landmarker.detectForVideo(video, lastTs);
+    let res;
+    try { res = landmarker.detectForVideo(video, lastTs); } catch (e) { heal(e); return []; }
     const labels = res.handedness || res.handednesses || [];
     return (res.landmarks || []).map((pts, i) => ({
       label: labels[i] && labels[i][0] ? labels[i][0].categoryName : "Right",
@@ -209,6 +213,15 @@ export const handTracker = {
     return { nose: pt(0), rs, ls };
   },
 };
+
+// MediaPipe 는 한 번 오류가 나면 그 뒤로 계속 실패한다 → 새로 만들어 갈아 끼운다(그동안은 손 없음). 한 번 열 때 세 번까지만. 일꾼 쪽은 hand-worker.js 에 같은 것이 있음
+function heal(e) {
+  console.warn("손 찾기 고장, 새로 만듦:", e && String(e.message).slice(0, 80));
+  const broken = landmarker;
+  landmarker = null; loading = null;
+  try { broken.close(); } catch { /* 이미 닫힘 */ }
+  if (heals++ < 3) loading = create(visionMod, delegateNow).then((lm) => { landmarker = lm; }).catch(() => { loading = null; });
+}
 
 // 처음 한 번만: 이 기기에서 빠른 방식을 재고(기억해 두면 건너뜀), CPU 면 일꾼을 더 띄움
 async function tuneOnce(video) {

@@ -13,6 +13,7 @@ export async function createFinder({ bundle, wasm, poseModel, faceModel, pick })
   let lastTs = 0;
   return {
     find(bitmap, ts) {
+      if (!(bitmap.width > 0)) return { body: null, face: null };      // 도중에 나가서 이미 버린 장면. 빈 장면을 넘기면 MediaPipe 가 그 뒤로 계속 실패한다
       lastTs = Math.max(ts, lastTs + 1);      // MediaPipe 는 시각이 늘 커져야 한다
       let body = null, face = null;
       try {
