@@ -30,8 +30,11 @@ function inWorker(src) {
     w.postMessage({ type: "init", ...files(src) });
   });
 }
-// 일꾼을 못 쓰는 브라우저(예전 아이폰): 화면 스레드에서. 한 장마다 화면이 그려질 틈을 준다
-const onPage = (src) => createFinder(files(src)).then((f) => ({ find: async (bmp, t) => { await breathe(); return f.find(bmp, t); }, close: f.close }));
+// 일꾼을 못 쓰는 브라우저(예전 아이폰): 화면 스레드에서. 한 장마다 화면이 그려질 틈을 준다.
+// 한 번 만든 것을 계속 쓴다: 드나들 때마다 새로 만들면 WebGL 이 쌓이고, 한도(약 16개)를 넘으면 가장 오래된 것 = 직접 해보기의 손 찾기가 조용히 멈춘다
+let page = null;
+const onPage = (src) => (page ||= createFinder(files(src)).catch((e) => { page = null; throw e; }))
+  .then((f) => ({ find: async (bmp, t) => { await breathe(); return f.find(bmp, t); }, close() {} }));
 
 // 손 찾기. 일꾼이 카메라의 마지막 장면을 아직 보고 있으면(바쁨) 끝날 때까지 기다렸다가 맡긴다
 async function findHands(bmp, t, live) {

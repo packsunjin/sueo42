@@ -767,7 +767,7 @@ await check("점 찾기: 손 일꾼이 카메라의 마지막 장면을 보고 �
   const fakeDir = fs.mkdtempSync(path.join(os.tmpdir(), "sueo42-")), sources = CONFIG.AI_SOURCES; globalThis.__stamps = [];
   fs.writeFileSync(path.join(fakeDir, "vision_bundle.mjs"), `const many = (n) => Array.from({ length: n }, (_, i) => ({ x: i / 100, y: .5, visibility: i === 16 ? .1 : .9 }));
 export const FilesetResolver = { forVisionTasks: async (w) => w };
-export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: (b, ts) => { globalThis.__stamps.push(ts); return { landmarks: [many(33)] }; }, close() {} }) };
+export const PoseLandmarker = { createFromOptions: async () => (globalThis.__poses = (globalThis.__poses || 0) + 1, { detectForVideo: (b, ts) => { globalThis.__stamps.push(ts); return { landmarks: [many(33)] }; }, close() {} }) };
 export const FaceLandmarker = { createFromOptions: async () => ({ detectForVideo: () => ({ faceLandmarks: [many(478)] }), close() {} }) };`);
   const keep = { Worker: globalThis.Worker, document: globalThis.document, bitmap: globalThis.createImageBitmap }, open = new Set();
   const pic = (n) => { const b = { n, close() { open.delete(b); } }; open.add(b); return b; };
@@ -804,10 +804,12 @@ export const FaceLandmarker = { createFromOptions: async () => ({ detectForVideo
     assert.equal(got[0].face.length, FACE.length); assert.equal(open.size, 0, "화면 스레드에서 다 본 뒤 남은 장면");
     const before = globalThis.__stamps.slice(); await old.read(shots(), () => {}); assert.ok(globalThis.__stamps.length > before.length && globalThis.__stamps.every((x, i, l) => !i || x > l[i - 1]), "시각은 늘 커짐(같은 장면을 다시 봐도)");
     const half = old.read(shots(), () => {}); setTimeout(() => old.close(), 4); assert.equal(await half, null); await new Promise((r) => setTimeout(r, 20)); assert.equal(open.size, 0, "화면 스레드에서 그만둔 뒤 남은 장면");
+    for (let i = 0; i < 5; i++) { const again = createReader(); await again.load(); again.close(); }      // 드나들어도 새로 만들지 않음(WebGL 이 쌓이면 손 찾기가 멈춤)
+    assert.equal(globalThis.__poses, 1);
   } finally {
     for (const [k, d] of Object.entries(real)) Object.defineProperty(handTracker, k, d);
     globalThis.Worker = keep.Worker; globalThis.document = keep.document; globalThis.createImageBitmap = keep.bitmap;
-    CONFIG.AI_SOURCES = sources; fs.rmSync(fakeDir, { recursive: true, force: true }); delete globalThis.__stamps;
+    CONFIG.AI_SOURCES = sources; fs.rmSync(fakeDir, { recursive: true, force: true }); delete globalThis.__stamps; delete globalThis.__poses;
   }
 });
 

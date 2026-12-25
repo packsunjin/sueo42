@@ -26,6 +26,5 @@ export async function createFinder({ bundle, wasm, poseModel, faceModel, pick })
       } catch (e) { /* 이 장면은 얼굴 없이 */ }
       return { body, face };
     },
-    close() { [poser, facer].forEach((m) => { try { m.close(); } catch (e) { /* 이미 닫힘 */ } }); },
   };
 }
