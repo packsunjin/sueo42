@@ -2,6 +2,7 @@
 // 실행: node --experimental-default-type=module tests/app-logic.test.mjs   (Node 20, 내장 모듈만)
 // 화면 그리기(DOM)·카메라는 여기서 보지 않는다 — 브라우저에서 따로 확인.
 import fs from "fs";
+import os from "os";
 import path from "path";
 import assert from "assert/strict";
 import { fileURLToPath, pathToFileURL } from "url";
@@ -762,7 +763,12 @@ await check("점과 선 그림: 찾은 손만 그리고, 내려놓은 손 때문
 
 // 장면 읽기(figure-read.js)를 가짜 일꾼으로: 손 일꾼은 hands.js 의 handTracker 를 바꿔 끼우고, 몸·얼굴 일꾼은 가짜 Worker 가 바로 답한다
 await check("점 찾기: 손 일꾼이 카메라의 마지막 장면을 보고 있으면 기다렸다가 모든 장면을 보고, 장면은 하나도 남기지 않는다", async () => {
-  const { handTracker } = await imp("js/ai/hands.js"), { createReader } = await imp("js/ai/figure-read.js");
+  const { handTracker } = await imp("js/ai/hands.js"), { createReader } = await imp("js/ai/figure-read.js"), { FACE } = await imp("js/ai/figure.js");
+  const fakeDir = fs.mkdtempSync(path.join(os.tmpdir(), "sueo42-")), sources = CONFIG.AI_SOURCES; globalThis.__stamps = [];
+  fs.writeFileSync(path.join(fakeDir, "vision_bundle.mjs"), `const many = (n) => Array.from({ length: n }, (_, i) => ({ x: i / 100, y: .5, visibility: i === 16 ? .1 : .9 }));
+export const FilesetResolver = { forVisionTasks: async (w) => w };
+export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: (b, ts) => { globalThis.__stamps.push(ts); return { landmarks: [many(33)] }; }, close() {} }) };
+export const FaceLandmarker = { createFromOptions: async () => ({ detectForVideo: () => ({ faceLandmarks: [many(478)] }), close() {} }) };`);
   const keep = { Worker: globalThis.Worker, document: globalThis.document, bitmap: globalThis.createImageBitmap }, open = new Set();
   const pic = (n) => { const b = { n, close() { open.delete(b); } }; open.add(b); return b; };
   globalThis.document = { baseURI: "http://localhost/" };
@@ -772,10 +778,11 @@ await check("점 찾기: 손 일꾼이 카메라의 마지막 장면을 보고 �
   const free = () => { busy = false; waiting.splice(0).forEach((f) => f()); };
   const fakes = {
     usingWorker: true,
+    loadWorker: () => Promise.resolve(),
     whenIdle: () => (busy ? new Promise((f) => waiting.push(f)) : Promise.resolve()),
     send: async (b, ts, { onHands }) => { if (busy) { refused++; return { sent: false }; } busy = true; const copy = await createImageBitmap(b); setTimeout(() => { copy.close(); free(); onHands([{ n: b.n }]); }, 2); return { sent: true }; },
   };
-  const real = Object.fromEntries(Object.keys(fakes).map((k) => [k, Object.getOwnPropertyDescriptor(handTracker, k)]));
+  const real = Object.fromEntries([...Object.keys(fakes), "detect"].map((k) => [k, Object.getOwnPropertyDescriptor(handTracker, k)]));
   const put = (k, value) => Object.defineProperty(handTracker, k, { configurable: true, value });
   Object.entries(fakes).forEach(([k, v]) => put(k, v));
   try {
@@ -787,18 +794,49 @@ await check("점 찾기: 손 일꾼이 카메라의 마지막 장면을 보고 �
     assert.equal(open.size, 0, "다 본 뒤 남은 장면");
     busy = true; const cut = reader.read(shots(), () => {}); setTimeout(() => reader.stop(), 10); assert.equal(await cut, null);   // 기다리는 도중에 나감
     free(); await new Promise((r) => setTimeout(r, 20)); assert.equal(open.size, 0, "그만둔 뒤 남은 장면");
-    put("usingWorker", false); busy = true;      // 손 일꾼이 아예 없으면 끝없이 기다리지 않고 알림
-    await assert.rejects(reader.read(shots(), () => {}), /손 일꾼이 없음/); await new Promise((r) => setTimeout(r, 20)); assert.equal(open.size, 0, "오류 뒤 남은 장면");
-    reader.close();
+    // 일꾼을 못 쓰는 브라우저(예전 아이폰): 손도 몸·얼굴도 화면 스레드에서 본다. MediaPipe 자리에는 가짜 파일
+    reader.close(); put("usingWorker", false); put("loadWorker", () => Promise.reject(new Error("일꾼에서 WebGL 을 못 씀"))); put("detect", (b) => { if (b.n === 3) throw new Error("이 장면만 고장"); return [{ n: b.n }]; });
+    globalThis.Worker = class { constructor() { throw new Error("일꾼을 띄우면 안 됨"); } };
+    CONFIG.AI_SOURCES = [{ MEDIAPIPE_DIR: "file:///없는-곳" }, { MEDIAPIPE_DIR: pathToFileURL(fakeDir).href }].map((x) => ({ ...x, POSE_MODEL_URL: "p", FACE_MODEL_URL: "f" }));      // 첫 주소가 안 되면 다음 주소
+    const old = createReader(), got = await old.read(shots(), () => {});
+    assert.deepEqual(got.map((f) => (f.hands[0] ? f.hands[0].n : null)), [0, 1, 2, null, 4, 5, 6, 7]);
+    assert.deepEqual(got[0].body, { rs: [.12, .5], ls: [.11, .5], re: [.14, .5], le: [.13, .5], rw: null, lw: [.15, .5] }, "흐린 손목은 없는 점");
+    assert.equal(got[0].face.length, FACE.length); assert.equal(open.size, 0, "화면 스레드에서 다 본 뒤 남은 장면");
+    const before = globalThis.__stamps.slice(); await old.read(shots(), () => {}); assert.ok(globalThis.__stamps.length > before.length && globalThis.__stamps.every((x, i, l) => !i || x > l[i - 1]), "시각은 늘 커짐(같은 장면을 다시 봐도)");
+    const half = old.read(shots(), () => {}); setTimeout(() => old.close(), 4); assert.equal(await half, null); await new Promise((r) => setTimeout(r, 20)); assert.equal(open.size, 0, "화면 스레드에서 그만둔 뒤 남은 장면");
   } finally {
     for (const [k, d] of Object.entries(real)) Object.defineProperty(handTracker, k, d);
     globalThis.Worker = keep.Worker; globalThis.document = keep.document; globalThis.createImageBitmap = keep.bitmap;
+    CONFIG.AI_SOURCES = sources; fs.rmSync(fakeDir, { recursive: true, force: true }); delete globalThis.__stamps;
   }
+});
+
+await check("그림판 확인(gl.js): 아이폰용 크롬은 일꾼에서 돌리고, 일꾼에서 장면을 못 읽는 예전 아이폰은 화면 스레드로 보내고, 안드로이드는 건드리지 않는다", async () => {
+  const keep = ["navigator", "document", "OffscreenCanvas"].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  const set = (k, value) => Object.defineProperty(globalThis, k, { configurable: true, writable: true, value });
+  const IOS = (v, tail) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${v} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${tail}`;
+  let n = 0, lost = 0;
+  const run = async (userAgent, { gl = true, page = false } = {}) => {
+    set("navigator", { userAgent }); set("document", page ? { createElement: (x) => ({ made: x }) } : undefined);
+    set("OffscreenCanvas", gl === null ? undefined : class { getContext(k) { return gl && k === "webgl2" ? { getExtension: () => ({ loseContext() { lost++; } }) } : null; } });
+    const m = await import(`${pathToFileURL(path.join(APP, "js/ai/gl.js")).href}?${++n}`);
+    try { const a = m.glCanvas(); m.glCanvas(); return !a.canvas ? "default" : a.canvas.made ? "page" : "off"; } catch (e) { assert.equal(e.message, m.NO_GL); return "no"; }
+  };
+  try {
+    assert.equal(await run("Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36", { gl: false }), "default");
+    assert.equal(await run("Mozilla/5.0 (Android 14; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0", { gl: false }), "default");
+    assert.equal(lost, 0);
+    assert.equal(await run(IOS("17_7", "CriOS/129.0.6668.46 Mobile/15E148 Safari/604.1")), "off"); assert.equal(lost, 1, "확인에 쓴 그림판은 한 번만 만들고 놓아줌");
+    assert.equal(await run(IOS("18_1", "Version/18.1 Mobile/15E148 Safari/604.1")), "off");
+    assert.equal(await run(IOS("16_7", "Mobile/15E148 KAKAOTALK/10.8.5"), { gl: false }), "no");      // OffscreenCanvas 는 있지만 WebGL 은 안 됨
+    assert.equal(await run(IOS("15_8", "Version/15.6 Mobile/15E148 Safari/604.1"), { gl: null }), "no");
+    assert.equal(await run(IOS("16_7", "Mobile/15E148 KAKAOTALK/10.8.5"), { gl: false, page: true }), "page");
+  } finally { for (const [k, d] of keep) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } }
 });
 
 await check("내가 직접 해서 보내기: 카메라 장면을 밖으로 내보내는 길이 없고, 일꾼 파일이 오프라인 저장 목록에 있다", () => {
   const read = (f) => fs.readFileSync(path.join(APP, f), "utf8");
-  for (const f of ["js/screens/send-me.js", "js/ai/figure-read.js", "js/ai/figure-worker.js", "js/ai/figure.js", "js/gif.js"]) assert.doesNotMatch(read(f), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|MediaRecorder/, f);
+  for (const f of ["js/screens/send-me.js", "js/ai/figure-read.js", "js/ai/figure-worker.js", "js/ai/figure-find.js", "js/ai/gl.js", "js/ai/figure.js", "js/gif.js"]) assert.doesNotMatch(read(f), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|MediaRecorder/, f);
   assert.ok(read("sw.js").includes('"js/ai/figure-worker.js"'));
   for (const src of CONFIG.AI_SOURCES) assert.match(src.FACE_MODEL_URL, /face_landmarker\.task$/);
   assert.ok(fs.existsSync(path.join(APP, CONFIG.AI_SOURCES[CONFIG.AI_SOURCES.length - 1].FACE_MODEL_URL)), "앱에 든 얼굴 모델");

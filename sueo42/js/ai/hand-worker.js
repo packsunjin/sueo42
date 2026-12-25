@@ -7,18 +7,21 @@
 //   받음 { type: "frame", id, bitmap, ts, body, z }                 → 보냄 { type: "hands", id, hands, ms } (+ body 면 { type: "body", id, body })
 "use strict";
 
-let vision = null, fileset = null, landmarker = null, poser = null, delegate = null, cfg = null;
+let glCanvas = null, vision = null, fileset = null, landmarker = null, poser = null, delegate = null, cfg = null;
 const SLOW_MS = 120;      // hands.js 와 같음: GPU 가 이보다 느리면 CPU 도 재 본다
 const VIS_MIN = 0.5;
 
 async function makeHands(dg) {
   return vision.HandLandmarker.createFromOptions(fileset, {
+    ...glCanvas(),
     baseOptions: { modelAssetPath: cfg.handModel, delegate: dg }, runningMode: "VIDEO", numHands: 2,
   });
 }
 
 async function init(msg) {
   cfg = msg;
+  ({ glCanvas } = await import("./gl.js"));
+  glCanvas();                                 // (12/25) 이 브라우저가 일꾼에서 장면을 못 읽으면 큰 파일을 받기 전에 여기서 멈춤 → 화면 스레드로
   vision = await import(msg.bundle);
   fileset = await vision.FilesetResolver.forVisionTasks(msg.wasm);
   if (msg.prefer === "CPU") { landmarker = await makeHands("CPU"); delegate = "CPU"; }   // 이 기기는 CPU 가 빠르다고 기억함
@@ -28,6 +31,7 @@ async function init(msg) {
   }
   if (msg.poseModel) try {
     poser = await vision.PoseLandmarker.createFromOptions(fileset, {
+      ...glCanvas(),
       baseOptions: { modelAssetPath: msg.poseModel, delegate: "CPU" }, runningMode: "VIDEO", numPoses: 1,
     });
   } catch (e) { poser = null; }

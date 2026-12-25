@@ -3,13 +3,14 @@
 // (11/19) 일꾼(hand-worker.js)에서 돌리는 길을 먼저 쓴다(loadWorker·send). 일꾼을 못 띄우는 브라우저는 아래 load·detect(화면 스레드)로.
 // (11/18) tune(): 카메라가 켜진 뒤 GPU 로 몇 프레임 재 보고 느리면(그래픽 칩이 약하거나 막힌 컴퓨터) CPU 로 바꿔 더 빠른 쪽을 쓴다.
 import { CONFIG } from "../../config.js";
+import { glCanvas, NO_GL } from "./gl.js";
 
 let loading = null;
 let landmarker = null;
 let poser = null;
 let visionMod = null;
 let delegateNow = null;   // "GPU" | "CPU"
-let tuned = false;
+let tuned = false, lastTs = 0;
 const SLOW_MS = 120;      // 한 프레임 손 찾기가 이보다 오래 걸리면 느림(초당 8장 아래) → CPU 도 재 본다
 const VIS_MIN = 0.5;   // 몸 점 visibility 가 이보다 낮으면 그 점은 없음
 
@@ -22,6 +23,7 @@ const nextSrc = () => (srcIdx < CONFIG.AI_SOURCES.length - 1 ? (srcIdx++, true) 
 async function create(vision, delegate) {
   const fileset = await vision.FilesetResolver.forVisionTasks(abs(SRC().MEDIAPIPE_DIR + "/wasm"));
   return vision.HandLandmarker.createFromOptions(fileset, {
+    ...glCanvas(),
     baseOptions: { modelAssetPath: abs(SRC().HAND_MODEL_URL), delegate },
     runningMode: "VIDEO",
     numHands: 2,
@@ -31,6 +33,7 @@ async function create(vision, delegate) {
 async function createPose(vision, delegate) {
   const fileset = await vision.FilesetResolver.forVisionTasks(abs(SRC().MEDIAPIPE_DIR + "/wasm"));
   return vision.PoseLandmarker.createFromOptions(fileset, {
+    ...glCanvas(),
     baseOptions: { modelAssetPath: abs(SRC().POSE_MODEL_URL), delegate },
     runningMode: "VIDEO",
     numPoses: 1,
@@ -80,7 +83,8 @@ export const handTracker = {
     if (worker) return Promise.resolve();
     if (!workerLoading) {
       const tryLoad = () => spawnWorker({ prefer: savedDelegate() })
-        .catch((e) => { if (nextSrc()) { console.warn("AI 파일 CDN 실패, vendor/ 로 다시:", e && e.message); return spawnWorker({ prefer: savedDelegate() }); } throw e; });
+        .catch((e) => { if (e && e.message === NO_GL) throw e;      // 파일 탓이 아님 → 받는 곳은 그대로 두고 화면 스레드로
+          if (nextSrc()) { console.warn("AI 파일 CDN 실패, vendor/ 로 다시:", e && e.message); return spawnWorker({ prefer: savedDelegate() }); } throw e; });
       workerLoading = tryLoad().then(({ w, ready }) => {
         worker = w; delegateNow = ready.delegate; workerHasBody = ready.hasBody;
         addSlot(w);
@@ -174,14 +178,15 @@ export const handTracker = {
   get delegate() { return delegateNow; },
   get hasBody() { return worker ? workerHasBody : !!poser; },   // 몸 모델이 없으면(불러오기 실패) 얼굴·어깨 안내를 숨긴다
 
-  // 프레임 하나 → [{ label: "Left"|"Right", landmarks: [[x,y]…21] }] (z·점수는 버림)
-  detect(video, timestampMs) {
+  // 프레임 하나 → [{ label: "Left"|"Right", landmarks: [[x,y]…21] }] (점수는 버림. z=true 면 [x,y,z])
+  detect(video, timestampMs, { z = false } = {}) {
     if (!landmarker) return [];
-    const res = landmarker.detectForVideo(video, timestampMs);
+    lastTs = Math.max(timestampMs, lastTs + 1);      // MediaPipe 는 시각이 늘 커져야 한다(찍어 둔 장면을 다시 볼 때는 앞선 시각이 옴)
+    const res = landmarker.detectForVideo(video, lastTs);
     const labels = res.handedness || res.handednesses || [];
     return (res.landmarks || []).map((pts, i) => ({
       label: labels[i] && labels[i][0] ? labels[i][0].categoryName : "Right",
-      landmarks: pts.map((p) => [p.x, p.y]),
+      landmarks: pts.map((p) => (z ? [p.x, p.y, p.z] : [p.x, p.y])),
     }));
   },
 
