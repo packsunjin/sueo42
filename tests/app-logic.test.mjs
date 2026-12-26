@@ -513,6 +513,21 @@ await check("길 21칸: 처음은 1단계 첫 수업, 단어를 다 해 보면 �
   assert.notEqual(PT.nextStep(s, words, day).key, PT.nextStep(s, words, "2026-12-24").key, "날마다 다른 문장");
 });
 
+await check("홈의 단계 순서: 지금 단계가 맨 앞(펼쳐짐), 남은 단계, 끝낸 단계는 뒤. 건너뛰어 해도 다 끝내도 7단계가 한 번씩만", () => {
+  const day = "2026-12-26", order = (s) => PT.stageOrder(s, words, PT.nextStep(s, words, day));
+  const finish = (s, n) => { LS.lessonsOf(n).flatMap((l) => l.words).forEach((name) => P.applyRecord(s, words, day, P.RECORD.quizAnswer(words.find((w) => w.name === name).no, true))); s.scenes[SC.stageScene(n).id] = day; };
+  const fresh = P.emptyState();
+  assert.deepEqual(order(fresh), { now: 1, rest: [2, 3, 4, 5, 6, 7], done: [] });
+  const five = P.emptyState(); [1, 2, 3, 4].forEach((n) => finish(five, n));
+  assert.deepEqual(order(five), { now: 5, rest: [6, 7], done: [1, 2, 3, 4] }, "5단계 하는 사람은 5단계가 영상 바로 밑");
+  const jump = P.emptyState(); finish(jump, 3);
+  assert.deepEqual(order(jump), { now: 1, rest: [2, 4, 5, 6, 7], done: [3] }, "3단계만 먼저 끝낸 사람");
+  const all = P.emptyState(); PT.STAGES.forEach((n) => finish(all, n));
+  assert.deepEqual(order(all), { now: null, rest: [], done: [1, 2, 3, 4, 5, 6, 7] });
+  const home = fs.readFileSync(new URL("../sueo42/js/screens/home.js", import.meta.url), "utf8");
+  assert.ok(/t\("H-37"/.test(home) && /t\("C-25"\)/.test(home) && /class: "step-flag" \}, t\("H-06"\)/.test(home), "칸마다 이름표(수업 1·수업 2·대화)와 '여기서부터'가 눈에 보이게");
+});
+
 await check("다시 보기: 맞히면 1·3·7일로 늘고, 같은 날 또 맞혀도 그대로, 다른 답이면 다음 날, 카메라로는 안 움직임, 저장값 검사", () => {
   const s = P.emptyState(), due = () => (s.review["1"] || {}).due;
   P.applyRecord(s, words, "2026-12-01", P.RECORD.labChoice(1));

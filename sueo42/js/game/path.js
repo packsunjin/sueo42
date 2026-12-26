@@ -1,5 +1,5 @@
-// [길] (12/23) 홈의 길 = 단계마다 수업 2개 + 대화 1개(21칸). 어디까지 했는지, 다음에 할 것이 무엇인지 여기 한 곳에서 정한다.
-// 홈 맨 위의 말 거는 영상·큰 버튼·길이 모두 nextStep() 하나를 쓴다. 잠금은 없다(어느 칸이든 눌러서 할 수 있음).
+// [길] (12/23) 홈의 길 = 단계마다 수업 2개 + 대화 1개(21칸). 어디까지 했는지, 다음에 할 것이 무엇인지, 홈에 단계를 어떤 순서로 보일지 여기 한 곳에서 정한다.
+// 홈 맨 위의 말 거는 영상·큰 버튼·'여기서부터' 칸이 모두 nextStep() 하나를 쓴다. 잠금은 없다(어느 칸이든 눌러서 할 수 있음).
 // 수업을 했는지는 '그 수업 단어를 모두 해 봤는지'로 본다 → 예전 버전부터 쓰던 기록이 그대로 이어진다.
 import { LESSONS, lessonsOf } from "../data/lessons.js";
 import { SCENES, stageScene, openScenes } from "../data/scenes.js";
@@ -31,6 +31,12 @@ export function nextStep(state, words, today) {
   const list = REAL.filter((r) => !isDialogue(r)), day = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000);
   const real = list[day % list.length];
   return { key: `real-${real.id}`, kind: "real", stage: null, real };
+}
+// (12/26) 홈에 단계를 보이는 순서: 지금 하는 단계(펼쳐 둠) → 남은 단계 → 끝낸 단계. 1~7 그대로면 뒤 단계를 하는 사람은 지금 단계가 화면 아래로 밀려 안 보인다.
+// 단계를 다 끝냈으면 now 는 null
+export function stageOrder(state, words, next) {
+  const now = next.stage || null, done = STAGES.filter((n) => stagePathDone(state, n, words));
+  return { now, rest: STAGES.filter((n) => n !== now && !done.includes(n)), done };
 }
 export const pathCount = (state, words) => STAGES.flatMap(stepsOf).filter((x) => stepDone(state, x, words)).length;
 export const PATH_SIZE = STAGES.length * 3;

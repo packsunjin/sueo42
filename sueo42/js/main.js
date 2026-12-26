@@ -115,7 +115,8 @@ function drawTabs(pattern) {
   tabbarEl.hidden = HIDE_TABBAR.includes(pattern);
   tabbarEl.replaceChildren(...TABS.map((tab) => {
     const on = tab.match.includes(pattern);
-    return h("button", { class: `tab ${on ? "on" : ""}`, "aria-current": on ? "page" : false, onclick: () => go(tab.path) },
+    return h("button", { class: `tab ${on ? "on" : ""}`, "aria-current": on ? "page" : false,
+      onclick: () => { const here = location.hash === `#${tab.path}`; go(tab.path); if (here) window.scrollTo(0, 0); } },      // 지금 탭을 다시 누르면 맨 위로(홈은 아래로 이어짐)
       h("span", { class: "tab-icon" }, icon(tab.icon)), h("span", {}, t(tab.label)));
   }));
 }
