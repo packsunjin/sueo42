@@ -3,7 +3,7 @@
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
 import { CONFIG, isTrialModel } from "../../config.js";
-import { header, button, dictVideo, videoSrc, errorBox, spinner, trialTag, levelBar, confirmModal, openModal, go, icon, holdCelebrations } from "../ui.js";
+import { header, button, dictVideo, errorBox, spinner, trialTag, levelBar, confirmModal, openModal, go, icon, holdCelebrations } from "../ui.js";
 import { inApp, stayAwake } from "../native.js";
 import { setLeaveGuard } from "../router.js";
 import { allWords, wordByNo, isLowData } from "../data/words.js";
@@ -376,7 +376,7 @@ function showSentencePlay() {
   const bar = h("div", { class: "sentence-slot" });
   // 녹화 길이 = 그 단어 사전 영상 길이(영상은 보여 주지 않고 길이 정보만 읽음)
   const meta = document.createElement("video");
-  meta.preload = "metadata"; meta.muted = true; meta.src = c.word && c.word.video ? videoSrc(c.word) : "";
+  meta.preload = "metadata"; meta.muted = true; meta.src = (c.word && c.word.video) || "";
   Object.assign(c, parts, { dict: { duration: () => (S.free ? FREE_RECORD_SEC : meta.duration), pause() {} }, startBtn, tray, bar, ranked: null });
   screen("practice", [
     header(S.free ? t("M-24") : t("M-01"), { onBack: sentenceBack }),
@@ -459,7 +459,7 @@ function showBlocks(c) {
     if (S.idx >= S.words.length) { recordSentenceDone(S.sen.id); c.startBtn.disabled = true; c.timers.push(setTimeout(() => showSentenceEnd(true), 700)); return; }
     if (S.left <= 0) { c.startBtn.disabled = true; c.timers.push(setTimeout(() => showSentenceEnd(false), 700)); return; }
     c.word = S.words[S.idx];
-    const meta = document.createElement("video"); meta.preload = "metadata"; meta.muted = true; meta.src = c.word.video ? videoSrc(c.word) : "";
+    const meta = document.createElement("video"); meta.preload = "metadata"; meta.muted = true; meta.src = c.word.video || "";
     c.dict = { duration: () => meta.duration, pause() {} };
     trayHint(c);
   };

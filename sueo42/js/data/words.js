@@ -1,6 +1,7 @@
 // [단어 데이터] data/words.csv 를 읽어 단어 42개를 들고 있고, 번호·단계로 찾기와 검색 거름을 해 준다.
 import { CONFIG } from "../../config.js";
 import { csvToObjects } from "./csv.js";
+import { nearest } from "./packed.js";
 
 let WORDS = [];
 
@@ -13,7 +14,7 @@ export function wordsFromCSV(text) {
       name: r[C.name],
       headword: r[C.headword],
       handshape: r[C.handshape],
-      video: r[C.video],
+      video: nearest(r[C.video]),
       category: r[C.category],
       page: r[C.page],
       aihub: Number(r[C.aihub]),
@@ -44,7 +45,7 @@ export async function loadWords(fetchFn = fetch) {
 export function setWords(list) { WORDS = list; } // 시험용
 export const allWords = () => WORDS;
 // 사전 영상의 작은 그림(사전 사이트가 주는 215×161 그대로). 주소 모양이 다르면 null
-export const thumbOf = (w) => (w && /_700X466\.mp4$/.test(w.video) ? w.video.replace(/_700X466\.mp4$/, "_215X161.jpg") : null);
+export const thumbOf = (w) => (w && /_700X466\.mp4$/.test(w.video) ? nearest(w.video.replace(/_700X466\.mp4$/, "_215X161.jpg")) : null);
 export const wordByNo = (no) => WORDS.find((w) => w.no === Number(no));
 export const wordsOfStage = (n) => WORDS.filter((w) => w.stage === Number(n));
 export const stageNumbers = () => [...new Set(WORDS.map((w) => w.stage))].sort((a, b) => a - b);

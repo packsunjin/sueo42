@@ -79,9 +79,16 @@ await test("문구: 앱에서는 '브라우저'·'https'·'인터넷 연결'이 
   assert.ok(C.errorCopy("E-03").buttons.includes(C.COPY["A-08"]));
 });
 
-await test("앱 단어 42개의 영상은 앱에 든 파일로", async () => {
-  const src = read("sueo42/js/ui.js");
-  assert.match(src, /export const videoSrc/); assert.match(src, /media\/sldict\//);
+await test("사전 파일: 웹은 모두 사전 사이트에서, 앱은 담아 둔 것이면 앱 안에서", async () => {
+  const P = await imp("js/data/packed.js"), W = await imp("js/data/words.js");
+  const V = "https://sldict.korean.go.kr/multimedia/multimedia_files/convert/20191004/624421/MOV000244910_700X466.mp4", still = V.replace("_700X466.mp4", "_215X161.jpg");
+  assert.equal(P.PACKED.size, 0, "저장소의 목록은 비어 있어야 웹이 사전 사이트에서 부름");
+  assert.equal(P.nearest(V), V); assert.equal(W.thumbOf({ video: V }), still); assert.equal(P.nearest(undefined), undefined);
+  P.PACKED.add("MOV000244910_215X161.jpg");
+  assert.equal(P.nearest(V), V, "영상은 안 담았으면 사전에서"); assert.equal(W.thumbOf({ video: V }), "media/sldict/MOV000244910_215X161.jpg", "그림은 앱 안에서");
+  P.PACKED.add("MOV000244910_700X466.mp4");
+  assert.equal(P.nearest(V), "media/sldict/MOV000244910_700X466.mp4"); assert.equal(W.thumbOf({ video: P.nearest(V) }), "media/sldict/MOV000244910_215X161.jpg");
+  P.PACKED.clear();
 });
 
 await test("기록: 두 곳에 적어 두고, 한 곳이 비면 되살린다. 지우면 둘 다 지운다", async () => {
@@ -101,7 +108,7 @@ await test("화면 안 꺼짐: 켜고 끄기가 짝이 맞는다", async () => {
 });
 
 // ── 앱에 담는 파일 ──
-const { KEEP, forApp } = await import(pathToFileURL(path.join(ROOT, "native/scripts/make-www.mjs")).href);
+const { KEEP, forApp, withPacked } = await import(pathToFileURL(path.join(ROOT, "native/scripts/make-www.mjs")).href);
 await test("앱에 담는 목록: 있는 파일만, 웹 전용·점검 사진·학습 자료는 없음", () => {
   for (const k of KEEP) assert.ok(fs.existsSync(path.join(APP, k)), k);
   assert.doesNotMatch(KEEP.join(" "), /sw\.js|manifest|say\.html|qa|nosimd|card|training|aihub/i);
@@ -117,13 +124,25 @@ await test("앱에 담는 목록에 코드가 부르는 파일이 다 있다", (
   for (const f of used) assert.ok(inKeep(f), f);
   assert.doesNotMatch(html, /og:image|rel="manifest"|apple-touch-icon/);
 });
+await test("앱에 담는 사전 그림: 앱이 부르는 것이 다 있고, 남는 것이 없고, 진짜 그림·영상이다", async () => {
+  const G = await import(pathToFileURL(path.join(ROOT, "native/scripts/get-media.mjs")).href);
+  const want = await G.wanted(), have = fs.readdirSync(G.MEDIA).filter((n) => n !== "README.md");
+  assert.deepEqual([...want.keys()].filter((n) => !have.includes(n)), [], "빠진 것(node native/scripts/get-media.mjs)");
+  assert.deepEqual(have.filter((n) => !want.has(n)), [], "안 쓰는 것");
+  for (const n of have) {
+    const head = fs.readFileSync(path.join(G.MEDIA, n)).subarray(0, 8);
+    assert.ok(n.endsWith(".mp4") ? head.subarray(4).toString("latin1") === "ftyp" : head[0] === 0xff && head[1] === 0xd8, n);
+  }
+  const js = withPacked(read("sueo42/js/data/packed.js"), have), made = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+  assert.equal(made.PACKED.size, have.length);
+});
 await test("앱 주소는 바꾸지 않는다(바꾸면 깔아 둔 사람의 기록이 사라짐)", () => {
   const c = JSON.parse(read("native/capacitor.config.json"));
   assert.equal(c.appId, "com.sueo42.app"); assert.equal(c.server.androidScheme, "https"); assert.equal(c.server.iosScheme, "capacitor"); assert.equal(c.server.hostname, "localhost");
   assert.ok(!c.server.url, "바깥 주소를 여는 껍데기가 아님");
 });
-await test("안드로이드 권한은 셋뿐(인터넷·카메라·진동), 백업 안 함", () => {
+await test("안드로이드 권한은 넷뿐(인터넷·연결됐는지 보기·카메라·진동), 백업 안 함", () => {
   const m = read("native/android/app/src/main/AndroidManifest.xml");
-  assert.deepEqual([...m.matchAll(/uses-permission android:name="android\.permission\.(\w+)"/g)].map((x) => x[1]).sort(), ["CAMERA", "INTERNET", "VIBRATE"]);
+  assert.deepEqual([...m.matchAll(/uses-permission android:name="android\.permission\.(\w+)"/g)].map((x) => x[1]).sort(), ["ACCESS_NETWORK_STATE", "CAMERA", "INTERNET", "VIBRATE"]);
   assert.match(m, /android:allowBackup="false"/); assert.match(m, /camera\.any" android:required="false"/);
 });

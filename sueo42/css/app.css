@@ -202,6 +202,7 @@ img.broken { visibility: hidden; }
 .all-done .path { order: 1; margin-top: 0; } .all-done .people { margin-top: 32px; }
 .hero-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .hero-play { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; border: 0; background: none; color: #fff; } .hero-play span { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 24px 24px 7px 24px; background: rgba(15, 42, 29, .74); } .hero-play svg { width: 30px; height: 30px; }
+.hero-note { position: absolute; inset: auto 0 14px; margin: 0; padding: 0 16px; color: #fff; font-size: 15px; font-weight: 600; text-align: center; text-shadow: 0 1px 5px #000; pointer-events: none; }
 
 @media (min-width: 600px) { .duo.home .video-box { height: auto; aspect-ratio: 700 / 466; } }
 /* 넓은 화면: 탭은 맨 위 줄 가운데로, 상대·나를 옆으로(두 칸은 talk.css) */

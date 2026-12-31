@@ -35,6 +35,13 @@ export function forApp(html) {
   return cut.reduce((s, re) => s.replace(re, ""), html);
 }
 
+// 앱에 담은 사전 파일 이름을 js/data/packed.js 의 빈 목록에 채운다(웹은 빈 목록 그대로)
+export function withPacked(js, names) {
+  const out = js.replace("new Set([])", `new Set(${JSON.stringify([...names].sort())})`);
+  if (out === js) throw new Error("js/data/packed.js 에서 채울 자리(new Set([]))를 못 찾음");
+  return out;
+}
+
 async function list(dir) {
   const out = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -54,6 +61,10 @@ export async function make() {
   // 아이폰의 앱 껍데기는 .mjs 를 자바스크립트로 알려 주지 않을 수 있다 → 같은 파일을 .js 이름으로(config.js MEDIAPIPE_FILE)
   await cp(join(SRC, VISION, "vision_bundle.mjs"), join(OUT, VISION, "vision_bundle.js"));
   await writeFile(join(OUT, "index.html"), forApp(await readFile(join(SRC, "index.html"), "utf8")));
+  // 사전 그림 전부와 1단계 대화 영상(../media, 고치지 않은 사전 파일) → 켜자마자 나오고, 인터넷이 없어도 그림은 보인다
+  await cp(join(here, "../media"), join(OUT, "media/sldict"), { recursive: true, filter: (p) => !/README\.md$/.test(p) });
+  const packed = join(OUT, "js/data/packed.js");
+  await writeFile(packed, withPacked(await readFile(packed, "utf8"), await readdir(join(OUT, "media/sldict"))));
   await cp(join(here, "../old.html"), join(OUT, "old.html"));      // 폰의 화면 부품(WebView)이 너무 오래됐을 때 대신 뜨는 쪽
   const files = await list(OUT);
   let bytes = 0;

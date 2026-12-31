@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 수어42 안드로이드 앱: 권한은 셋뿐(인터넷 = 사전 문장 영상, 카메라 = 직접 해보기·선택, 진동 = 뜻 맞히기). 마이크·사진첩·위치·연락처는 묻지 않는다 -->
+<!-- 수어42 안드로이드 앱: 권한은 넷뿐(인터넷 = 사전 문장 영상, 연결됐는지 보기 = 끊겼을 때 알림, 카메라 = 직접 해보기·선택, 진동 = 뜻 맞히기). 마이크·사진첩·위치·연락처는 묻지 않는다 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -38,6 +38,8 @@
     </application>
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 이 권한이 있어야 앱 안의 화면이 '인터넷이 끊김'을 안다(navigator.onLine). 폰이 따로 묻지 않는 권한 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- 카메라가 없는 기기에도 깔 수 있다(카메라 없이 쓰는 기능이 더 많음) -->

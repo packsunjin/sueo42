@@ -6,7 +6,7 @@ import { CONFIG } from "../config.js";
 import { go, back } from "./router.js";
 import { BADGES } from "./game/progress.js";
 import { thumbOf } from "./data/words.js";
-import { inApp, openSettings } from "./native.js";
+import { openSettings } from "./native.js";
 
 // 사전 영상의 작은 그림(국립국어원 한국수어사전이 주는 215×161 그대로, 편집 안 함). 못 불러오면 자리만 남김
 export function signThumb(w, cls = "thumb") {
@@ -146,7 +146,7 @@ export function preloadVideo(word) {
   v.setAttribute("playsinline", "");
   v.muted = v.defaultMuted = true;
   v.addEventListener("error", () => early.delete(word.video), { once: true });
-  v.src = videoSrc(word);
+  v.src = word.video;
   early.set(word.video, v);
   if (early.size > 3) { const [url, old] = early.entries().next().value; early.delete(url); old.removeAttribute("src"); old.load(); }
 }
@@ -156,11 +156,12 @@ function takeEarly(url) {
   return v && !v.error ? v : null;
 }
 
-// 앱 단어 42개는 고치지 않은 같은 영상이 media/sldict/ 에 있다. 웹은 사전 주소 먼저, 안 되면 복사본(서비스 워커가 저장본을 대신 주기도 함).
-// (12/31) 설치한 앱은 그 복사본이 앱 안에 있으므로 복사본 먼저. 나머지 영상은 언제나 사전 주소
-const copyOf = (word) => (Number.isInteger(word.no) ? `media/sldict/${word.video.split("/").pop()}` : word.video);
-export const videoSrc = (word) => (inApp ? copyOf(word) : word.video);
-const spareUrl = (word) => (inApp ? word.video : copyOf(word));
+// 다시 부를 주소: 앱 단어 42개는 앱에 있는 복사본(고치지 않은 같은 영상), 나머지는 같은 사전 주소
+const spareUrl = (word) => (Number.isInteger(word.no) ? `media/sldict/${word.video.split("/").pop()}` : word.video);
+
+// (12/31) 인터넷이 끊긴 것이 분명할 때: '사전 사이트에서 보기'를 권하지 않고 연결하라고 알린 뒤, 연결되면 저절로 다시 부른다
+const offline = () => navigator.onLine === false;
+const whenOnline = (box, again) => addEventListener("online", () => { if (box.isConnected) again(); }, { once: true });
 
 export function dictVideo(word, opts = {}) {
   const wrap = h("div", { class: "video-wrap" });
@@ -190,13 +191,15 @@ export function dictVideo(word, opts = {}) {
     loading.remove();
     if (still) still.remove();
     setTrouble(true);
+    const off = offline();
+    if (off) whenOnline(box, () => { if (box.classList.contains("has-error")) mount(); });
     box.append(h("div", { class: "video-error", role: "alert" },
-      opts.small ? null : h("p", {}, opts.skip ? t("Q-78") : errorCopy("E-02").text),
+      opts.small ? null : h("p", {}, off ? errorCopy("E-22").text : opts.skip ? t("Q-78") : errorCopy("E-02").text),
       h("div", { class: "video-error-acts" },
         button(btn("C-11"), () => mount(), { kind: "chip" }),
         opts.small ? null
           : opts.skip ? button(btn("Q-30"), opts.skip, { kind: "chip" })
-            : button(btn("C-13"), () => window.open(word.page, "_blank", "noopener"), { kind: "chip" })),
+            : off ? null : button(btn("C-13"), () => window.open(word.page, "_blank", "noopener"), { kind: "chip" })),
       opts.extraError || null));
     opts.onError && opts.onError();
   };
@@ -242,7 +245,7 @@ export function dictVideo(word, opts = {}) {
       trouble();
     }, { once: true });
     if (auto) box.prepend(video); else box.append(...[still, video, loading].filter(Boolean));
-    if (!kept) video.src = auto ? spareUrl(word) : videoSrc(word);
+    if (!kept) video.src = auto ? spareUrl(word) : word.video;
   }
   mount();
 
@@ -280,11 +283,13 @@ export function dictLink(word) {
 export const duo = (them, me, { cls = "" } = {}) => h("section", { class: `duo ${cls}` }, h("div", { class: "duo-them" }, them), h("div", { class: "duo-me" }, me));
 
 // 홈 맨 위의 말 거는 사람: 소리 없이 두 번 보여 주고 쉰다. 데이터 절약·움직임 줄이기를 켰거나 저절로 재생이 안 되면 사전 그림과 재생 버튼만.
-// 못 불러와도 오류 상자 없이 그림과 재생 버튼으로 둔다(홈의 다른 것은 그대로 쓸 수 있게)
+// 못 불러와도 오류 상자 없이 그림과 재생 버튼으로 둔다(홈의 다른 것은 그대로 쓸 수 있게). 인터넷이 끊겨 있으면 한 줄로 알리고, 연결되면 저절로 다시
 export function greetVideo(item, { times = 2 } = {}) {
   const box = h("div", { class: "video-box" });
   const still = signThumb(item, "hero-still");
   const playBtn = h("button", { class: "hero-play", type: "button", "aria-label": btn("C-29"), hidden: true, onclick: () => start() }, h("span", {}, icon("play", { stroke: 1.5 })));
+  const note = h("p", { class: "hero-note", role: "status", hidden: true }, t("H-39"));
+  const failed = () => { if (still) still.style.visibility = ""; playBtn.hidden = false; spare = false; if (offline()) { note.hidden = false; whenOnline(box, start); } };
   let video = null, left = times, spare = false;
   function make(src) {
     video = h("video", { muted: true, playsInline: true, preload: "auto", "aria-label": t("L-10") });
@@ -292,17 +297,17 @@ export function greetVideo(item, { times = 2 } = {}) {
     video.style.opacity = "0";
     video.addEventListener("loadeddata", () => { video.style.opacity = "1"; if (still) still.style.visibility = "hidden"; });
     video.addEventListener("ended", () => { if (--left > 0) video.play().catch(() => {}); else playBtn.hidden = false; });
-    video.addEventListener("error", () => { video.remove(); video = null; if (!spare) { spare = true; make(spareUrl(item)); video.play().catch(() => {}); } else { if (still) still.style.visibility = ""; playBtn.hidden = false; spare = false; } }, { once: true });
+    video.addEventListener("error", () => { video.remove(); video = null; if (!spare) { spare = true; make(spareUrl(item)); video.play().catch(() => {}); } else failed(); }, { once: true });
     video.src = src;
     box.insertBefore(video, playBtn);
   }
   function start() {
-    left = times; playBtn.hidden = true;
-    if (!video) make(videoSrc(item));
+    left = times; playBtn.hidden = note.hidden = true;
+    if (!video) make(item.video);
     else video.currentTime = 0;
     video.play().catch(() => { playBtn.hidden = false; });
   }
-  box.append(...[still, playBtn].filter(Boolean));
+  box.append(...[still, playBtn, note].filter(Boolean));
   if (navigator.connection && navigator.connection.saveData) playBtn.hidden = false; else start();      // 데이터 절약이면 눌러야 나옴('동작 줄이기'는 보지 않음, 12/07 사장)
   return box;
 }

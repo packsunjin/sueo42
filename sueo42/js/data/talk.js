@@ -2,10 +2,11 @@
 // 적은 글에서 수어 영상이 있는 말을 찾아 준다. 화면 요소를 만지지 않아 시험(Node)에서도 그대로 쓴다.
 import * as D from "./talk-data.js";
 import { allWords } from "./words.js";
+import { nearest } from "./packed.js";
 
 const PAGE = "https://sldict.korean.go.kr/front/sign/signContentsView.do?top_category=CTE&origin_no=";
-const video = (v) => `${D.MEDIA}${v}_700X466.mp4`;
-const photo = (p) => (p ? { photo: `${D.MEDIA}${p}_700X466.jpg`, small: `${D.MEDIA}${p}_215X161.jpg` } : {});
+const video = (v) => nearest(`${D.MEDIA}${v}_700X466.mp4`);
+const photo = (p) => (p ? { photo: nearest(`${D.MEDIA}${p}_700X466.jpg`), small: nearest(`${D.MEDIA}${p}_215X161.jpg`) } : {});
 
 export const WORD_TOPICS = D.WORD_TOPICS;
 export const SENTENCE_TOPICS = D.SENTENCE_TOPICS;
