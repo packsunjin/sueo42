@@ -19,7 +19,7 @@
 | LICENSE-mediapipe.txt | https://raw.githubusercontent.com/google-ai-edge/mediapipe/master/LICENSE | 12,331 | 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8 |
 | LICENSE-tfjs.txt | https://raw.githubusercontent.com/tensorflow/tfjs/master/LICENSE | 11,358 | cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 |
 | (11/18 추가, 글꼴) pretendard@1.3.9/LICENSE.txt | https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/LICENSE.txt | 4,419 | b04538c9abec39a3db75108cf0af0fd9c77032fe8aa2cf38345b4d250e98e38e |
-| (11/19 최적화) pretendard-variable@1.3.9/Pretendard42.woff2 | npm pretendard@1.3.9 dist/web/variable/woff2/PretendardVariable.woff2 를 tools/font-subset.py 로 앱 글자 978자·굵기 400~800 만 남김(12/24 다시 만듦, OFL 허용 범위의 부분 글꼴) | 140,616 | 495d38091b67081efc0bf1e7256ce4ba04a519718e6ae4f2787342ba6b47fd6c |
+| (11/19 최적화) pretendard-variable@1.3.9/Pretendard42.woff2 | npm pretendard@1.3.9 dist/web/variable/woff2/PretendardVariable.woff2 를 tools/font-subset.py 로 앱 글자 985자·굵기 400~800 만 남김(12/31 다시 만듦, OFL 허용 범위의 부분 글꼴) | 140,616 | 495d38091b67081efc0bf1e7256ce4ba04a519718e6ae4f2787342ba6b47fd6c |
 | pretendard-variable@1.3.9/woff2-dynamic-subset/*, pretendardvariable-dynamic-subset.css | npm pretendard@1.3.9 dist/web/variable/ 그대로(92조각, 필요한 글자 조각만 브라우저가 받음) | — | — |
 | pretendard-variable@1.3.9/LICENSE.txt | pretendard@1.3.9/LICENSE.txt 복사(OFL 1.1) | 4,419 | 위와 같음 |
 | (11/18 추가, 숫자·영문 글꼴) geist@1.3.1/Geist-Variable.woff2 | https://cdn.jsdelivr.net/npm/geist@1.3.1/dist/fonts/geist-sans/Geist-Variable.woff2 | 56,800 | 28258d0621216948416a859d32487ab6ad1c9effa0d08795698e70be3c917630 |

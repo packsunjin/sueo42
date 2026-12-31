@@ -21,7 +21,7 @@ export function renderInfo(el) {
       item("shield", t("I-06")),
       item("send", t("I-11")),
       CONFIG.SPEECH_TO_TEXT && !inApp ? item("mic", t("I-10")) : null),      // [말로 쓰기]는 웹에만 있음
-    h("p", { class: "muted small info-foot" }, h("a", { href: "privacy.html" }, t("A-06")), version)));
+    h("p", { class: "muted small info-foot" }, h("a", { href: "privacy.html" }, t("A-06")), inApp ? h("a", { href: "licenses.html" }, t("A-09")) : null, version)));
 }
 
 function item(ic, text) {

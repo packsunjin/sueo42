@@ -113,6 +113,13 @@ await test("앱에 담는 목록: 있는 파일만, 웹 전용·점검 사진·�
   for (const k of KEEP) assert.ok(fs.existsSync(path.join(APP, k)), k);
   assert.doesNotMatch(KEEP.join(" "), /sw\.js|manifest|say\.html|qa|nosimd|card|training|aihub/i);
 });
+await test("앱에 든 오픈소스는 모두 라이선스 쪽에 이름과 원문이 있다", async (t) => {
+  if (!fs.existsSync(path.join(ROOT, "native/node_modules/@capacitor/core"))) return t.skip("native 에서 npm ci 를 먼저");
+  const page = await (await import(pathToFileURL(path.join(ROOT, "native/scripts/licenses.mjs")).href)).licensePage();
+  for (const [id, v] of Object.entries(JSON.parse(read("native/package.json")).dependencies)) assert.ok(page.includes(`${id} ${v}`), id);
+  for (const w of ["MediaPipe", "TensorFlow.js", "Pretendard", "Outfit", "Permission is hereby granted", "SIL OPEN FONT LICENSE", "Apache License"]) assert.ok(page.includes(w), w);
+  assert.ok(!/<script/i.test(page));
+});
 await test("앱에 담는 목록에 코드가 부르는 파일이 다 있다", () => {
   const inKeep = (f) => KEEP.some((k) => f === k || f.startsWith(k + "/"));
   const html = forApp(read("sueo42/index.html"));

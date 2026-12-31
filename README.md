@@ -1,6 +1,6 @@
 # 수어42
 
-청인과 농인이 자연스럽게 대화하는 모습을 꿈꾸며 만든 수어 학습 웹앱입니다. 수어 42개를 익히고, 배운 말로 **대화**를 연습합니다.
+청인과 농인이 자연스럽게 대화하는 모습을 꿈꾸며 만든 수어 학습 앱입니다. 수어 42개를 익히고, 배운 말로 **대화**를 연습합니다. 웹(https://sueo42.onrender.com)으로 쓰고, 같은 코드로 안드로이드·아이폰에 설치하는 앱도 만듭니다(`native/`, 아직 스토어에 올리지 않음).
 디지털새싹 문제해결 경진대회 2026 C.O.D.E. 트랙3 은상(고1 탐구 활동).
 
 - 홈: 앱을 켜면 사람이 수어로 말을 겁니다. 그 말에 대답할 단어를 배우고(수업 14개), 수어로 대답합니다. 단계마다 수업 2개와 대화 1개로 된 길을 따라갑니다
@@ -9,7 +9,7 @@
 - 뜻 맞히기: 사전 영상을 보고 4개 중 뜻 고르기, 문장 퀴즈·지문자 퀴즈(점수·정답·이 기기 별명 랭킹은 이 기능과 60초 챌린지에만)
 - 검색: 42개 단어와 대화에 쓰는 말 129개의 국립국어원 한국수어사전 영상·수형 설명·출처
 - 단계·레벨·연속 학습·배지: 맞고 틀림이 아니라 해 본 횟수·날짜로 셉니다
-- 기록은 이 기기 브라우저(localStorage)에만 저장합니다. 서버·로그인 없음, 실제 개인정보를 받지 않습니다. 카메라 영상과 손 좌표는 기기 밖으로 나가지 않습니다
+- 기록은 이 기기에만 저장합니다. 서버·로그인 없음, 실제 개인정보를 받지 않습니다. 카메라 영상과 손 좌표는 기기 밖으로 나가지 않습니다(`sueo42/privacy.html`)
 - 마주 보고 대화하기의 [말로 쓰기]는 브라우저에 든 음성 인식을 써서, 듣는 동안 말소리가 브라우저를 만든 회사의 서버로 갑니다(처음에 알리고 허락을 받은 뒤에만 켜짐)
 
 ## 로컬에서 실행
@@ -36,8 +36,9 @@ sueo42/            공개 폴더(Render 정적 사이트, render.yaml)
   data/words.csv   단어 42개
   js/              앱 코드(화면 이동·저장·게임 계산·화면별 파일)
   vendor/          MediaPipe·TensorFlow.js(버전 고정, 출처·sha256 은 vendor/SOURCES.md)
-docs/              기능 명세(docs/spec, 지금 기준은 talk.md·lesson.md)·구조(docs/tech)
-tools/             사전 자료를 앱 자료로 만드는 도구(build-talk.py)·글꼴 줄이기
+native/            설치하는 앱(안드로이드·아이폰). 만드는 법은 native/README.md
+docs/              기능 명세(docs/spec, 지금 기준은 talk.md·lesson.md·send.md·app.md)·구조(docs/tech)
+tools/             사전 자료를 앱 자료로 만드는 도구(build-talk.py)·글꼴 줄이기·앱 아이콘
 tests/             시험(node --test)
 ```
 
@@ -46,8 +47,9 @@ tests/             시험(node --test)
 - 수어 영상·수형 설명: 국립국어원 한국수어사전(https://sldict.korean.go.kr), 저작자표시-비영리-변경금지(CC BY-NC-ND). 영상은 원본 주소 그대로, 편집하지 않고 보여 줍니다.
 - 손 좌표 계산: MediaPipe Tasks Vision 0.10.14 (Google, Apache License 2.0) — `sueo42/vendor/LICENSE-mediapipe.txt`
 - 모델 실행: TensorFlow.js 4.22.0 (Google, Apache License 2.0) — `sueo42/vendor/LICENSE-tfjs.txt`
-- 손 인식 모델 파일 hand_landmarker.task(float16/1): Google MediaPipe. 라이선스는 아직 확인하지 못했습니다.
-- AI 모델 학습 데이터(모델을 연결한 뒤): 한국지능정보사회진흥원 AI 허브(aihub.or.kr) 「수어 영상」. 원본 데이터(영상·라벨·키포인트)는 약관에 따라 이 저장소에 넣지 않으며, 학습된 모델만 공개합니다.
+- 손·몸·얼굴 위치 모델 파일: Google MediaPipe, Apache License 2.0(모델 카드에서 확인, 자세한 것은 `sueo42/vendor/SOURCES.md`)
+- 설치하는 앱의 껍데기: Capacitor 9.2.1 과 부품들 (MIT License) — 앱 안 정보·출처 → 오픈소스 라이선스에 원문
+- AI 모델 학습 데이터: 한국지능정보사회진흥원 AI 허브(aihub.or.kr) 「수어 영상」. 원본 데이터(영상·라벨·키포인트)는 약관에 따라 이 저장소에 넣지 않으며, 학습된 모델만 공개합니다.
 
 ## AI 도구로 만든 코드
 

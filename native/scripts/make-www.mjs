@@ -3,6 +3,7 @@
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { licensePage } from "./licenses.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SRC = join(here, "../../sueo42");
@@ -66,6 +67,7 @@ export async function make() {
   const packed = join(OUT, "js/data/packed.js");
   await writeFile(packed, withPacked(await readFile(packed, "utf8"), await readdir(join(OUT, "media/sldict"))));
   await cp(join(here, "../old.html"), join(OUT, "old.html"));      // 폰의 화면 부품(WebView)이 너무 오래됐을 때 대신 뜨는 쪽
+  await writeFile(join(OUT, "licenses.html"), await licensePage());   // 정보·출처 → 오픈소스 라이선스(앱에만 있음)
   const files = await list(OUT);
   let bytes = 0;
   for (const f of files) bytes += (await stat(f)).size;
