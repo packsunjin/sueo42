@@ -1,0 +1,18 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<!-- [스토어 대표 그림] 구글 플레이에 거는 1024×500 그림의 원본. '마주 보고 대화하기' 화면과 같은 모양(하늘색 = 상대, 연두 = 나).
+     native/scripts/store-pictures.cjs 가 이 쪽을 찍어 feature-1024x500.png 로 만든다. -->
+<link rel="stylesheet" href="/css/font.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1024px; height: 500px; background: #fff; font-family: "Outfit", "Pretendard", sans-serif; display: grid; grid-template-rows: 1fr 142px 1fr; overflow: hidden; }
+  .side { display: grid; place-items: center; font-size: 96px; font-weight: 800; letter-spacing: -.045em; line-height: 1; }
+  .far { background: #cfe5ff; color: #0b2a55; border-radius: 0 0 56px 56px; }
+  .far span { transform: rotate(180deg); }
+  .near { background: #bdf06e; color: #0f2a1d; border-radius: 56px 56px 0 0; }
+  .mid { display: grid; place-items: center; }
+  .mid img { height: 118px; width: auto; display: block; }
+</style></head><body>
+<div class="side far"><span>안녕하세요.</span></div>
+<div class="mid"><img src="/img/logo-full.png" alt=""></div>
+<div class="side near"><span>안녕하세요.</span></div>
+</body></html>

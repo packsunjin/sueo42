@@ -90,11 +90,11 @@
 | 무엇 | 크기 | 있는 곳 |
 |---|---|---|
 | 앱 아이콘(구글) | 512×512 | `icon-512.png` |
-| 대표 그림(구글) | 1024×500 | `feature-1024x500.png` |
-| 폰 화면(구글, 2~8장) | 1080×1920 이상, 긴 쪽이 짧은 쪽의 2.3배까지 | `play-1.png` ~ |
+| 대표 그림(구글) | 1024×500 | `feature-1024x500.png` (원본 `feature.html`) |
+| 폰 화면(구글, 2~8장) | 1080×2340 (긴 쪽이 짧은 쪽의 2.3배까지) | `play-1.png` ~ `play-8.png`, 번호 순서대로 올리기 |
 | 아이폰·아이패드 화면(애플) | 아이폰 앱을 빌드한 뒤 실제 기기나 시뮬레이터에서 찍기 | 아직 없음 |
 
-화면 사진에 사전 영상이 보이면 **출처 줄이 같이 보이게** 찍고, 영상 부분만 잘라 쓰지 않는다.
+화면 사진에 사전 영상이 보이면 **출처 줄이 같이 보이게** 찍고, 영상 부분만 잘라 쓰지 않는다. 화면을 고쳤으면 `native/scripts/store-pictures.cjs` 로 다시 찍는다(폰이 아니라 컴퓨터에서 앱과 같은 조건으로 찍은 것).
 
 ## 7. 본 쪽
 - 구글: [개발자 계정](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) · [12명 14일 시험](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) · [데이터 보안](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) · [글자 수·연락처](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) · [그림 크기](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en) · [대상 연령](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en) · [안드로이드 버전 조건](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)

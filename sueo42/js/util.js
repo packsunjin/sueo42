@@ -55,5 +55,9 @@ export function addDays(dateStr, days) {
   return localDate(new Date(y, m - 1, d + days));
 }
 
+// 화면 모양을 고르는 높이 조건(@media … height)의 숫자를 n 만큼 올린 글(main.js watchEdges). 가로 화면용 조건은 그대로 — lab.js 의 가로 판단이 같은 숫자를 씀
+export const raiseHeights = (media, n) => (/orientation/.test(media) ? media
+  : media.replace(/(-height:\s*)(\d+(?:\.\d+)?)px/g, (_, name, px) => `${name}${+px + n}px`));
+
 // 글자 수(한글·이모지도 한 글자로)
 export const charLen = (s) => [...s].length;

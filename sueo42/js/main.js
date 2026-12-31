@@ -1,5 +1,5 @@
 // [시작] 기록 저장소 준비 → 단어 불러오기(S0) → 화면 이동 시작, 맨 위 상태 줄(C-07, 불꽃 주황)·아래 탭 바(선 아이콘 + 글자)·토스트(T-01~T-04)를 관리한다.
-import { h, localDate } from "./util.js";
+import { h, localDate, raiseHeights } from "./util.js";
 import { t } from "./copy.js";
 import { route, startRouter, setHooks, go } from "./router.js";
 import { initStore, getState, onChange, setEventSink, setStorageWarn, markStorageWarned } from "./store.js";
@@ -165,7 +165,34 @@ function onPhoneBack() {
   else leaveApp();
 }
 
+// (12/31) 설치한 앱과 아이폰 홈 화면에 추가한 웹은 시계·카메라 구멍·아래 막대 자리까지 화면으로 쓴다. 그 자리도 화면 높이로 세어져
+// '짧은 폰용' 모양이 늦게 켜지고 화면이 넘친다 → CSS 의 높이 조건을 그 자리만큼 올려, 쓸 수 있는 높이가 같으면 어디서나 같은 모양이 되게 한다.
+// 그 자리가 없으면(보통의 브라우저) 아무 일도 하지 않는다. 폰을 돌리거나 막대 모양을 바꾸면 다시 맞춘다
+function watchEdges() {
+  const probe = h("div", { class: "edge-probe", "aria-hidden": "true" }), original = new Map();
+  let now = 0;
+  const visit = (rules, n) => {
+    for (const r of rules) {
+      if (r.media && r.media.mediaText.includes("height")) {
+        if (!original.has(r)) original.set(r, r.media.mediaText);
+        r.media.mediaText = raiseHeights(original.get(r), n);
+      }
+      if (r.cssRules) visit(r.cssRules, n);
+    }
+  };
+  const fit = () => {
+    const n = probe.offsetHeight;
+    if (n === now) return;
+    now = n;
+    for (const sheet of document.styleSheets) { try { visit(sheet.cssRules, n); } catch { /* 다른 곳의 CSS 는 못 읽음 */ } }
+  };
+  document.body.append(probe);
+  fit();
+  new ResizeObserver(fit).observe(probe);
+}
+
 async function boot() {
+  watchEdges();
   if (inApp) await restoreRecords(CONFIG.STORAGE_KEY);
   const storageOk = initStore();
   // (11/19) 큰 일(레벨·단계·배지·오늘의 목표)은 축하 화면, 연속 학습은 토스트. 직접 해보기에서 생긴 일은 모두 토스트만

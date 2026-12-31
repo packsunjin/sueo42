@@ -153,3 +153,16 @@ await test("안드로이드 권한은 넷뿐(인터넷·연결됐는지 보기·
   assert.deepEqual([...m.matchAll(/uses-permission android:name="android\.permission\.(\w+)"/g)].map((x) => x[1]).sort(), ["ACCESS_NETWORK_STATE", "CAMERA", "INTERNET", "VIBRATE"]);
   assert.match(m, /android:allowBackup="false"/); assert.match(m, /camera\.any" android:required="false"/);
 });
+await test("시계·막대 자리를 쓰는 화면에서는 높이 조건을 그만큼 올린다(가로 화면용은 그대로)", async () => {
+  const { raiseHeights } = await imp("js/util.js");
+  assert.equal(raiseHeights("(max-height: 739px) and (max-width: 599px)", 72), "(max-height: 811px) and (max-width: 599px)");
+  assert.equal(raiseHeights("(min-height: 601px) and (max-height: 650.5px)", 24), "(min-height: 625px) and (max-height: 674.5px)");
+  assert.equal(raiseHeights("(orientation: landscape) and (max-height: 500px)", 72), "(orientation: landscape) and (max-height: 500px)");
+  assert.equal(raiseHeights("(max-width: 374px)", 72), "(max-width: 374px)");
+});
+await test("화면 높이의 몇 % 로 정한 크기는 --svh 로만 쓴다(그냥 svh 로 쓰면 앱에서 시계·막대 자리만큼 커져 화면이 밀림)", () => {
+  for (const f of ["app", "talk", "screens"]) {
+    const css = read(`sueo42/css/${f}.css`).replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.deepEqual([...css.matchAll(/(?<![\w.-])([\d.]+)svh/g)].map((m) => m[1]).filter((n) => !["100", "1"].includes(n)), [], f);
+  }
+});

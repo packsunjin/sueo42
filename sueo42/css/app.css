@@ -16,12 +16,14 @@
   --slate: #232e37; --slate-2: #2e3a45; --on-slate: #c9d5dd;
   --stage: #a6e35a;
   --gutter: 20px; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --status-h: calc(52px + var(--safe-t)); --tabbar-h: 60px;
+  --svh: 1vh;      /* 쓸 수 있는 화면 높이의 1%. 바로 아래에서 시계·막대 자리를 뺀 값으로(그 단위를 모르는 옛 브라우저는 1vh) */
   --bubble: 20px; --tip: 5px;
   --shadow: 0 10px 34px -12px rgba(15, 42, 29, .38);
   --ease: cubic-bezier(.2, .8, .2, 1);
   --font: "Outfit", "Pretendard", "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   font-family: var(--font); color: var(--ink); background: var(--ground); -webkit-text-size-adjust: 100%;
 }
+@supports (height: 1svh) { :root { --svh: calc((100svh - var(--safe-t) - var(--safe-b)) / 100); } }
 [data-stage="1"] { --stage: #a6e35a; } [data-stage="2"] { --stage: #ffd84d; } [data-stage="3"] { --stage: #8fd2ff; } [data-stage="4"] { --stage: #ffb098; }
 [data-stage="5"] { --stage: #cbb6ff; } [data-stage="6"] { --stage: #69dcc0; } [data-stage="7"] { --stage: #ffa3ce; }
 * { box-sizing: border-box; }
@@ -45,6 +47,7 @@ a { color: var(--green); font-weight: 700; text-underline-offset: 3px; }
 /* ── 맨 위 줄 · 아래 탭 ── */
 /* (12/31) 설치한 앱은 화면이 시계·배터리 자리까지 이어짐 → 그 높이(--safe-t)만큼 내려서 시작하고, 넘긴 글이 시계와 겹치지 않게 바탕색 띠를 둠. 웹에서는 높이 0 */
 body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 9; height: var(--safe-t); background: var(--ground); }
+.edge-probe { position: fixed; top: 0; left: 0; width: 0; height: calc(var(--safe-t) + var(--safe-b)); visibility: hidden; pointer-events: none; }   /* 시계 자리 + 아래 막대 자리의 높이를 재는 자(main.js watchEdges) */
 .status-bar { position: sticky; top: 0; z-index: 10; height: var(--status-h); padding: var(--safe-t) 12px 0 var(--gutter); display: flex; align-items: center; justify-content: space-between; background: var(--paper); }
 .brand-logo { height: 34px; width: auto; }
 .status-right { display: flex; align-items: center; gap: 2px; }
@@ -162,9 +165,9 @@ img.broken { visibility: hidden; }
 
 /* ── 창 · 알림 ── */
 .modal-layer { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(12, 28, 20, .5); animation: fade 160ms; }
-.modal-panel { width: 100%; max-width: 440px; max-height: 86svh; overflow-y: auto; padding: 22px 20px; border-radius: 24px; background: var(--paper); box-shadow: var(--shadow); }
+.modal-panel { width: 100%; max-width: 440px; max-height: calc(86 * var(--svh)); overflow-y: auto; padding: 22px 20px; border-radius: 24px; background: var(--paper); box-shadow: var(--shadow); }
 .modal-text { font-size: 17px; font-weight: 700; line-height: 1.5; } .modal-more { margin-top: 8px; line-height: 1.55; }
-.modal-layer.sheet { place-items: end center; padding: 0; } .modal-layer.sheet .modal-panel { max-width: 560px; max-height: 90svh; padding-bottom: calc(20px + var(--safe-b)); border-radius: 26px 26px 0 0; animation: sheet-up 260ms var(--ease); }
+.modal-layer.sheet { place-items: end center; padding: 0; } .modal-layer.sheet .modal-panel { max-width: 560px; max-height: calc(90 * var(--svh)); padding-bottom: calc(20px + var(--safe-b)); border-radius: 26px 26px 0 0; animation: sheet-up 260ms var(--ease); }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .toast { position: fixed; left: 12px; right: 12px; top: calc(6px + var(--safe-t)); z-index: 40; max-width: 520px; margin: 0 auto; min-height: 46px; padding: 8px 18px 8px 10px; display: flex; align-items: center; gap: 10px; border-radius: 16px; background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; opacity: 0; transform: translateY(-14px); transition: opacity 200ms, transform 260ms var(--ease); cursor: pointer; } .toast.show { opacity: 1; transform: none; }
 .toast-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--me); color: var(--me-ink); } .toast-icon.day { background: var(--fire); color: #fff; } .toast-icon.badge { background: var(--play); } .toast-icon svg { width: 18px; height: 18px; }
@@ -177,7 +180,7 @@ img.broken { visibility: hidden; }
 .hero-talk { display: flex; align-items: flex-end; gap: 8px; } .hero-talk .say { flex: 1 1 0; min-width: 0; } .hero-talk .say:has(.typing) { min-height: 84px; }
 .hero-go { flex: none; margin-bottom: -16px; min-height: 58px; max-width: 48%; padding: 8px 22px; font-size: 18px; }
 /* 영상 높이 = 화면에서 아래 것(말풍선·버튼·지금 단계 세 칸)이 들어갈 자리를 뺀 만큼. 짧은 폰에서도 지금 단계가 첫 화면에 다 보임 */
-.duo.home .video-box { height: 56vw; height: clamp(148px, 100svh - 460px - var(--safe-t) - var(--safe-b), min(37svh, 66.571vw)); width: 100%; aspect-ratio: auto; background: var(--slate); }
+.duo.home .video-box { height: 56vw; height: clamp(148px, 100svh - 460px - var(--safe-t) - var(--safe-b), min(calc(37 * var(--svh)), 66.571vw)); width: 100%; aspect-ratio: auto; background: var(--slate); }
 /* 단계(12/26 사장: 가로줄이 눈에 안 띄고 다닥다닥 붙음 → 세로로): 지금 단계는 세 칸을 크게 펼치고 나머지는 한 상자 안에 한 줄씩. 단계 색은 'n단계' 이름표에만 */
 .path { margin-top: 32px; }
 .home-box { margin-inline: -8px; border-radius: 26px; background: var(--paper); }
