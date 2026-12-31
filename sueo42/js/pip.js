@@ -19,6 +19,7 @@ export function makeFloating(stage, box, moveBtn, sizeBtn) {
   // 상태: 화면(창) 크기에 대한 비율 { x, y: 왼쪽 위 위치, w: 너비 }
   let st = load();
   const vw = () => document.documentElement.clientWidth, vh = () => innerHeight;
+  const roof = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;      // (12/31) 설치한 앱의 시계·배터리 자리
   if (!st) {   // 처음: 카메라 칸 오른쪽 위에 작게
     const s = stage.getBoundingClientRect();
     const w = Math.max(MIN_W, s.width * 0.4 || 140);
@@ -30,7 +31,7 @@ export function makeFloating(stage, box, moveBtn, sizeBtn) {
     const h = w * RATIO;
     // 화면 안 어디든(버튼이 화면 밖으로 나가 다시 못 잡는 일이 없게 칸 전체가 화면 안에 남음)
     const left = Math.max(0, Math.min(W - w, st.x * W));
-    const top = Math.max(0, Math.min(Math.max(0, H - h), st.y * H));
+    const top = Math.max(roof(), Math.min(Math.max(0, H - h), st.y * H));
     box.style.width = `${w}px`; box.style.height = `${h}px`;
     box.style.transform = `translate(${left}px, ${top}px)`;
   };

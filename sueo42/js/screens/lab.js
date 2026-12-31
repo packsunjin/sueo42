@@ -3,7 +3,8 @@
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
 import { CONFIG, isTrialModel } from "../../config.js";
-import { header, button, dictVideo, errorBox, spinner, trialTag, levelBar, confirmModal, go, icon, holdCelebrations } from "../ui.js";
+import { header, button, dictVideo, videoSrc, errorBox, spinner, trialTag, levelBar, confirmModal, openModal, go, icon, holdCelebrations } from "../ui.js";
+import { inApp, stayAwake } from "../native.js";
 import { setLeaveGuard } from "../router.js";
 import { allWords, wordByNo, isLowData } from "../data/words.js";
 import { getState, recordLabChoice, recordLabRetry, recordSentenceDone, setCameraIntroSeen } from "../store.js";
@@ -33,9 +34,24 @@ const setTabbar = (hidden) => { const tb = document.getElementById("tabbar"); if
 // (12/08) 앱 안 브라우저면 카메라를 켜기 전에 한 번 E-16 안내. [그래도 해 보기]를 누르면 이번 방문 동안은 다시 묻지 않음
 let inAppOk = false;
 const IN_APP_GO = "그래도 해 보기";
-async function startCamera(video) {
+async function startCamera(video, { told = false } = {}) {
   if (!inAppOk && !cameraOn() && isInAppBrowser()) return "E-16";
+  if (inApp && !told && !cameraOn() && !(await tellFirst())) return CAMERA_OFF;
   return rawStartCamera(video);
+}
+// (12/31) 설치한 앱: 폰이 카메라 권한을 묻기 전에, 무엇에 쓰고 허용하지 않아도 되는지 먼저 알림(정보통신망법 제22조의2 접근권한 안내).
+// 카메라 안내 화면(S10)을 본 사람에게는 다시 묻지 않는다. 거울([내 모습 보며 따라 하기])로 먼저 켜는 사람에게만 한 번
+const TOLD = "sueo42-camera-told";
+let toldNow = false;
+async function tellFirst() {
+  try { toldNow = toldNow || getState().cameraIntroSeen || localStorage.getItem(TOLD) === "1"; } catch { /* 저장이 막혀도 아래에서 물어봄 */ }
+  if (toldNow) return true;
+  const yes = await new Promise((ok) => {
+    const m = openModal(h("div", {}, h("p", { class: "modal-text" }, t("V-12")), h("p", { class: "modal-more" }, t("A-05")),
+      h("div", { class: "btn-row" }, button(btn("L-08"), () => { ok(true); m.close(); }, { kind: "primary" }), button(btn("C-10"), () => m.close(), { kind: "secondary" }))), { onClose: () => ok(false) });
+  });
+  if (yes) { toldNow = true; try { localStorage.setItem(TOLD, "1"); } catch { /* 이번 한 번만 기억 */ } }
+  return yes;
 }
 
 // (12/22) 거울(실제 수어 문장 따라 하기)도 같은 안내를 거쳐 카메라를 켜고, 오류 상자도 같은 것을 씀
@@ -132,11 +148,12 @@ async function startFile(c) {
 export function enterCam(el, extra = {}) {
   clearTimeout(stopTimer);
   preload();
-  ctx = { el, word: null, mode: null, frames: [], timers: [], raf: 0, stopReplay: null, retried: false, ranked: null, ...extra };
+  ctx = { el, word: null, mode: null, frames: [], timers: [], raf: 0, stopReplay: null, retried: false, ranked: null, letSleep: stayAwake(), ...extra };      // 폰을 세워 두고 손만으로 하는 동안 화면이 꺼지지 않게
   return ctx;
 }
 export function leaveCam(mine) {        // 이 주소를 떠날 때 부를 함수를 돌려줌
   return () => {
+    mine.letSleep();
     teardown(mine);
     dropClip(mine);
     if (ctx === mine) ctx = null;
@@ -257,7 +274,7 @@ function showIntro() {
   const onBtn = button(btn("L-08"), async () => {
     onBtn.disabled = true;
     errSlot.replaceChildren(spinner());
-    const err = await startCamera(camVideo);
+    const err = await startCamera(camVideo, { told: true });
     if (ctx !== c || c.mode !== "intro") return;      // 켜지는 동안 다른 화면으로 감
     onBtn.disabled = false;
     if (err === CAMERA_OFF) { errSlot.replaceChildren(); return; }      // 탭을 가렸다 돌아옴 → 다시 누르면 됨
@@ -274,6 +291,7 @@ function showIntro() {
     fig,
     h("p", {}, t("L-07")),
     h("p", {}, t(c.grab ? "Y-41" : "L-06")),
+    inApp ? h("p", {}, t("A-05")) : null,
     errSlot,
     h("div", { class: "bottom-actions" }, onBtn),
   ], { tabbar: true });
@@ -358,7 +376,7 @@ function showSentencePlay() {
   const bar = h("div", { class: "sentence-slot" });
   // 녹화 길이 = 그 단어 사전 영상 길이(영상은 보여 주지 않고 길이 정보만 읽음)
   const meta = document.createElement("video");
-  meta.preload = "metadata"; meta.muted = true; meta.src = (c.word && c.word.video) || "";
+  meta.preload = "metadata"; meta.muted = true; meta.src = c.word && c.word.video ? videoSrc(c.word) : "";
   Object.assign(c, parts, { dict: { duration: () => (S.free ? FREE_RECORD_SEC : meta.duration), pause() {} }, startBtn, tray, bar, ranked: null });
   screen("practice", [
     header(S.free ? t("M-24") : t("M-01"), { onBack: sentenceBack }),
@@ -441,7 +459,7 @@ function showBlocks(c) {
     if (S.idx >= S.words.length) { recordSentenceDone(S.sen.id); c.startBtn.disabled = true; c.timers.push(setTimeout(() => showSentenceEnd(true), 700)); return; }
     if (S.left <= 0) { c.startBtn.disabled = true; c.timers.push(setTimeout(() => showSentenceEnd(false), 700)); return; }
     c.word = S.words[S.idx];
-    const meta = document.createElement("video"); meta.preload = "metadata"; meta.muted = true; meta.src = c.word.video || "";
+    const meta = document.createElement("video"); meta.preload = "metadata"; meta.muted = true; meta.src = c.word.video ? videoSrc(c.word) : "";
     c.dict = { duration: () => meta.duration, pause() {} };
     trayHint(c);
   };

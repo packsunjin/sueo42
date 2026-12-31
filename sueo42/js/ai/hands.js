@@ -64,7 +64,7 @@ function spawnWorker({ prefer = null, pose = true } = {}) {
     };
     w.onerror = (e) => { clearTimeout(timer); w.terminate(); reject(new Error((e && e.message) || "일꾼 오류")); };
     w.postMessage({
-      type: "init", bundle: abs(SRC().MEDIAPIPE_DIR + "/vision_bundle.mjs"), wasm: abs(SRC().MEDIAPIPE_DIR + "/wasm"),
+      type: "init", bundle: abs(`${SRC().MEDIAPIPE_DIR}/${CONFIG.MEDIAPIPE_FILE}`), wasm: abs(SRC().MEDIAPIPE_DIR + "/wasm"),
       handModel: abs(SRC().HAND_MODEL_URL), poseModel: pose ? abs(SRC().POSE_MODEL_URL) : null, prefer,
     });
   });
@@ -128,7 +128,7 @@ export const handTracker = {
     if (landmarker) return Promise.resolve();
     if (!loading) {
       const once = async () => {
-        const vision = await import(abs(SRC().MEDIAPIPE_DIR + "/vision_bundle.mjs"));
+        const vision = await import(abs(`${SRC().MEDIAPIPE_DIR}/${CONFIG.MEDIAPIPE_FILE}`));
         visionMod = vision;
         try { landmarker = await create(vision, "GPU"); delegateNow = "GPU"; }
         catch (e) {

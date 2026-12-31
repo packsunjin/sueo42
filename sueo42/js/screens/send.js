@@ -11,7 +11,7 @@ import { back } from "../router.js";
 import { allWords } from "../data/words.js";
 import { NUMBERS } from "../data/talk.js";
 import { readChain, writeChain, signOf, numberOf, chainUrl, sideOf, textOf, suggest, wordGroups, lineGroups, lookFor } from "../data/say.js";
-import { sendLink, copyText } from "../share.js";
+import { sendLink, copyText, siteUrl } from "../share.js";
 import { openSign } from "./turn.js";
 
 // ── 보낸 링크 기억(번호만, 이 기기에만, 최근 30개) ──
@@ -80,17 +80,16 @@ export function renderSendPick(el, { query = {} } = {}) {
     h("p", { class: "source" }, last ? [t("D-48"), h("br")] : null, t("C-27"))));
 }
 
-const here = () => new URL("./", location.href.split("#")[0]).href;
 function sent(list, close) { const chain = writeChain(list); remember(chain); memo.query = ""; close && close(); if (location.hash !== `#/say/${chain}`) go(`/say/${chain}`); }
 async function send(list, close) {
-  const r = await sendLink({ title: t("C-01"), text: t(list.length > 1 ? "Y-19" : "Y-18"), url: chainUrl(list, here()) });
+  const r = await sendLink({ title: t("C-01"), text: t(list.length > 1 ? "Y-19" : "Y-18"), url: chainUrl(list, siteUrl()) }, btn("Y-09"));
   if (r === "cancel") return;
   if (r === "none") { toast(t("Y-21")); return; }
   sent(list, close);
   if (r === "copied") toast(t("Y-20"));
 }
 async function copy(list, close) {
-  if (!(await copyText(chainUrl(list, here())))) { toast(t("Y-21")); return; }
+  if (!(await copyText(chainUrl(list, siteUrl())))) { toast(t("Y-21")); return; }
   sent(list, close);
   toast(t("Y-20"));
 }

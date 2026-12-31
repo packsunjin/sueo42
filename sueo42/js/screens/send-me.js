@@ -12,6 +12,7 @@ import { createReader } from "../ai/figure-read.js";
 import { SIZE, PALETTE, createPainter, trimmed, steady, placeOf } from "../ai/figure.js";
 import { encodeGif } from "../gif.js";
 import { sendFile, canSendFile } from "../share.js";
+import { inApp, canKeepPicture, keepPicture } from "../native.js";
 
 const STEP_MS = 1000 / 12;        // 1초에 12장
 const PRE_MS = 700;               // 손을 올려 시작할 때, 올리기 직전 이만큼도 함께
@@ -94,7 +95,9 @@ async function showTurning(c) {
 function showPicture(c, file) {
   c.picture = { file, url: URL.createObjectURL(file) };
   const can = canSendFile(file);
-  const save = (kind) => h("a", { class: kind, href: c.picture.url, download: file.name }, btn("Y-39"));
+  // 설치한 앱: 안드로이드는 사진첩에 저장, 아이폰은 공유 창 안에 '이미지 저장'이 있어 단추를 따로 두지 않음
+  const save = (kind) => (!inApp ? h("a", { class: kind, href: c.picture.url, download: file.name }, btn("Y-39"))
+    : canKeepPicture ? h("button", { class: kind, type: "button", onclick: async () => toast(t((await keepPicture(file)) ? "A-03" : "A-04")) }, btn("Y-39")) : null);
   const again = button(btn("Y-40"), () => showCam(c), { kind: "secondary" });
   screen("picture", [
     header(t("Y-37"), { onBack: leaveScreen }),
@@ -102,7 +105,7 @@ function showPicture(c, file) {
     h("p", { class: "muted small" }, t(can ? "Y-38" : "Y-42")),
     can ? save("link-btn") : null,
     h("div", { class: "bottom-actions two" }, again, can
-      ? button([icon("send", { stroke: 2.2 }), btn("Y-09")], async () => { if ((await sendFile(file)) === "none") toast(t("Y-42")); }, { kind: "primary", cls: "btn-big" })
+      ? button([icon("send", { stroke: 2.2 }), btn("Y-09")], async () => { if ((await sendFile(file, btn("Y-09"))) === "none") toast(t("Y-42")); }, { kind: "primary", cls: "btn-big" })
       : save("btn btn-primary btn-big")),
   ]);
 }

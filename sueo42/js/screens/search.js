@@ -15,10 +15,9 @@ const memo = { query: "", extra: false };
 export function renderSearch(el) {
   const body = h("div", { class: "search-body", "aria-live": "polite" });
   const seg = h("div", { class: "seg", role: "group" });
-  // 앱에 없는 말: 공식 사전의 찾기 칸에 같은 말을 넣어 새 창으로 엶(사전 사이트 위쪽 찾기 칸과 같은 방식)
-  const word = h("input", { type: "hidden", name: "searchKeyword" });
-  const officialBtn = h("button", { class: "btn btn-secondary", type: "submit" });
-  const official = h("form", { class: "official", method: "post", action: "https://sldict.korean.go.kr/front/search/searchAllList.do", target: "_blank", rel: "noopener" }, h("p", {}, t("S-21")), word, officialBtn);
+  // 앱에 없는 말: 공식 사전에서 같은 말을 찾은 쪽을 새 창으로 엶. (12/31) 양식 보내기에서 링크로 바꿈: 설치한 앱에서도 바깥 브라우저로 열리게(찾은 결과는 같음)
+  const officialBtn = h("a", { class: "btn btn-secondary", target: "_blank", rel: "noopener" });
+  const official = h("div", { class: "official" }, h("p", {}, t("S-21")), officialBtn);
   const input = h("input", { type: "search", class: "search-input", placeholder: t("S-02"), value: memo.query, "aria-label": t("S-01"), oninput: () => { memo.query = input.value; draw(); } });
 
   function draw() {
@@ -29,7 +28,8 @@ export function renderSearch(el) {
     body.replaceChildren(...(q ? found(q) : memo.extra ? topics() : stages()));
     const letters = /^[ㄱ-ㅎㅏ-ㅣ\s]+$/.test(q);      // 자음만 적은 찾기는 공식 사전에서 안 됨
     official.hidden = !q || letters;
-    word.value = q; officialBtn.textContent = btn("S-20", { "말": q.length > 10 ? `${q.slice(0, 10)}…` : q });
+    officialBtn.href = `https://sldict.korean.go.kr/front/search/searchAllList.do?searchKeyword=${encodeURIComponent(q)}`;
+    officialBtn.textContent = btn("S-20", { "말": q.length > 10 ? `${q.slice(0, 10)}…` : q });
   }
   draw();
   el.append(h("section", { class: "search" }, header(t("S-01")),

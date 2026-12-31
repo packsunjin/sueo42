@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시험판은 폰에서 스토어 앱과 구별되게 이름을 다르게 -->
+<resources>
+    <string name="app_name">수어42 시험판</string>
+    <string name="title_activity_main">수어42 시험판</string>
+</resources>

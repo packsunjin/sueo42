@@ -8,6 +8,7 @@ import { allWords } from "../data/words.js";
 import { extraByName } from "../data/talk.js";
 import { reviewGroups, groupItems, cleanOpinions, reviewText } from "../data/review.js";
 import { partnerLine, openLine, openSign } from "./scene.js";
+import { canShare, sendText, copyText } from "../share.js";
 
 const KEY = "sueo42-review-v1";
 let opinions = null;
@@ -35,7 +36,7 @@ export function renderReview(el, { query = {} } = {}) {
         h("span", { class: "scene-row-text" }, h("small", {}, t("O-03", { k, n })), h("strong", {}, x.title)))); })),
     h("div", { class: "btn-row review-acts" },
       button(btn("O-07"), () => send(false), { kind: "primary", disabled: !total }),
-      navigator.share ? button(btn("O-08"), () => send(true), { kind: "secondary", disabled: !total }) : null),
+      canShare() ? button(btn("O-08"), () => send(true), { kind: "secondary", disabled: !total }) : null),
     h("p", { class: "muted small" }, t("O-10")),
     total ? button(btn("O-11"), () => confirmModal(t("O-12"), btn("O-11"), btn("R-16"), () => { opinions = {}; save(); go("/review"); }), { kind: "danger" }) : null));
 }
@@ -85,9 +86,9 @@ function itemRow(i, changed) {
 
 async function send(share) {
   const text = reviewText(groups(), opinions, { title: t("O-01"), them: t("O-15"), me: t("O-16"), ok: btn("O-04"), fix: btn("O-05") }, localDate());
-  if (share) { try { await navigator.share({ text }); } catch { /* 보내기 창을 닫음 */ } return; }
-  try { await navigator.clipboard.writeText(text); toast(t("O-09")); }
-  catch {
+  if (share) { await sendText(text, btn("O-08")); return; }
+  if (await copyText(text)) toast(t("O-09"));
+  else {
     const area = h("textarea", { class: "review-note", rows: 8, readonly: true, "aria-label": t("O-07") });
     area.value = text;
     const m = openModal(h("div", { class: "phrase-sheet" }, h("div", { class: "row-between" }, h("h2", {}, t("O-14")), button(btn("C-10"), () => m.close(), { kind: "chip" })), area), { sheet: true });

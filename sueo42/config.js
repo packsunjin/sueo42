@@ -1,5 +1,8 @@
 // [설정] 주소·열 이름·게임 숫자를 바꾸는 곳. 다른 파일은 고치지 않아도 되게 한다.
+import { inApp } from "./js/native.js";
+
 export const CONFIG = {
+  SITE_URL: "https://sueo42.onrender.com/",   // (12/31) 설치한 앱에서 친구에게 보내는 링크의 웹 주소(웹에서는 지금 열린 주소). 옮기면 index.html·say.html 의 og:image 도 같이
   WORDS_CSV_URL: "data/words.csv",        // 이 파일만 읽는다(시트 직접 읽기 없음)
   STORAGE_KEY: "sueo42-v1",               // game.md 7절
   COLUMNS: {
@@ -29,6 +32,7 @@ export const CONFIG = {
       FACE_MODEL_URL: "vendor/mediapipe/face_landmarker/float16-1/face_landmarker.task", // 12/24 점과 선 그림의 얼굴(내가 직접 해서 보내기에서만 받음)
     },
   ],
+  MEDIAPIPE_FILE: "vision_bundle.mjs",
   LAB_RECORD_SECONDS: 3,                  // 사전 영상 길이를 모를 때만 쓰는 값. 11/16 부터 녹화 = 사전 영상 길이(LAB_RECORD_MIN~MAX 로 자름)
   LAB_RECORD_MIN: 2,
   LAB_RECORD_MAX: 8,
@@ -60,6 +64,10 @@ export const CONFIG = {
   TOAST_MS: 2500,
   VIDEO_SLOW_MS: 12000,                   // (12/22) 사전 영상이 이만큼 안 오면 [다시 시도]·[건너뛰기]를 보여 준다(늦게 오면 그대로 재생)
 };
+
+// (12/31) 설치한 앱에는 AI 파일이 들어 있다 → 밖에서 받지 않는다.
+// 아이폰 앱 안에서는 .mjs 를 자바스크립트로 알려 주지 않을 수 있어(그러면 불러오기가 막힘) 같은 파일을 .js 이름으로 담았다(native/scripts/make-www.mjs)
+if (inApp) { CONFIG.AI_SOURCES = CONFIG.AI_SOURCES.slice(-1); CONFIG.MEDIAPIPE_FILE = "vision_bundle.js"; }
 
 // 모델이 연결됐는지(아니면 직접 해보기 결과에 "시험용")
 export const isTrialModel = () => !CONFIG.MODEL_URL;

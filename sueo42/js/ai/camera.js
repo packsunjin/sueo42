@@ -1,4 +1,5 @@
 // [카메라] 앞 카메라 켜기·끄기. 브라우저 오류를 copy.md 오류 번호(E-03~E-06)로 바꾼다. 영상은 서버로 보내거나 저장하지 않는다(직접 해보기의 '내 동작'은 lab.js 가 메모리에서만 잠깐 녹화).
+import { inApp } from "../native.js";
 
 let stream = null;
 // (12/23) 켜지는 동안(허용 창·준비 1초쯤)에 화면을 나가거나 탭을 가리면, 늦게 온 카메라는 바로 끄고 CAMERA_OFF 를 돌려준다.
@@ -10,14 +11,14 @@ export const isOn = () => !!(stream && stream.getVideoTracks().some((t) => t.rea
 
 // 켜기 전에 확인: 보안 주소(https·localhost)인지, 기능이 있는지
 export function precheck() {
-  if (!globalThis.isSecureContext) return "E-05";
+  if (!inApp && !globalThis.isSecureContext) return "E-05";      // 설치한 앱은 주소가 앱 안이라 이 검사가 맞지 않음(아이폰) → 아래 기능만 봄
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof WebAssembly !== "object") return "E-06";
   return null;
 }
 
 // (12/08) 앱 안 브라우저(카카오톡·인스타그램·네이버·페이스북·라인·밴드 등) — 카메라 요청이 막히거나 허용 창 없이 거절될 수 있음(E-16)
 export function isInAppBrowser(ua = (globalThis.navigator && navigator.userAgent) || "") {
-  return /KAKAOTALK|Instagram|NAVER\(inapp|FBAN|FBAV|FB_IAB|Line\/|BAND\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
+  return !inApp && /KAKAOTALK|Instagram|NAVER\(inapp|FBAN|FBAV|FB_IAB|Line\/|BAND\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
 }
 
 export function errorCode(err) {

@@ -1,11 +1,12 @@
 // [공통 화면 부품] 선 아이콘(인라인 SVG)·토스트(아이콘 알약)·창(모달)·오류 상자·사전 영상 칸·레벨 막대처럼 여러 화면이 같이 쓰는 것.
 import { playDone } from "./sound.js";
 import { h } from "./util.js";
-import { t, btn, ERROR_COPY, BADGE_COPY, unbracket } from "./copy.js";
+import { t, btn, errorCopy, BADGE_COPY, unbracket } from "./copy.js";
 import { CONFIG } from "../config.js";
 import { go, back } from "./router.js";
 import { BADGES } from "./game/progress.js";
 import { thumbOf } from "./data/words.js";
+import { inApp, openSettings } from "./native.js";
 
 // 사전 영상의 작은 그림(국립국어원 한국수어사전이 주는 215×161 그대로, 편집 안 함). 못 불러오면 자리만 남김
 export function signThumb(w, cls = "thumb") {
@@ -116,13 +117,13 @@ export function button(label, onclick, { kind = "primary", disabled = false, cls
 
 // ── 오류 상자: copy.md E-번호 문구 + 버튼(handlers 는 버튼 글자 → 함수) ──
 export function errorBox(id, handlers = {}) {
-  const e = ERROR_COPY[id];
+  const e = errorCopy(id);
   return h("div", { class: "error-box", role: "alert" },
     h("p", {}, e.text),
     e.buttons.length ? h("div", { class: "btn-row" },
       e.buttons.map((b) => {
         const label = unbracket(b);
-        const fn = handlers[label];
+        const fn = handlers[label] || (label === btn("A-08") ? openSettings : null);
         return fn ? button(label, fn, { kind: "secondary" }) : null;
       })) : null);
 }
@@ -145,7 +146,7 @@ export function preloadVideo(word) {
   v.setAttribute("playsinline", "");
   v.muted = v.defaultMuted = true;
   v.addEventListener("error", () => early.delete(word.video), { once: true });
-  v.src = word.video;
+  v.src = videoSrc(word);
   early.set(word.video, v);
   if (early.size > 3) { const [url, old] = early.entries().next().value; early.delete(url); old.removeAttribute("src"); old.load(); }
 }
@@ -155,8 +156,11 @@ function takeEarly(url) {
   return v && !v.error ? v : null;
 }
 
-// 다시 부를 주소: 앱 단어 42개는 앱에 있는 복사본(고치지 않은 같은 영상), 나머지는 같은 사전 주소
-const spareUrl = (word) => (Number.isInteger(word.no) ? `media/sldict/${word.video.split("/").pop()}` : word.video);
+// 앱 단어 42개는 고치지 않은 같은 영상이 media/sldict/ 에 있다. 웹은 사전 주소 먼저, 안 되면 복사본(서비스 워커가 저장본을 대신 주기도 함).
+// (12/31) 설치한 앱은 그 복사본이 앱 안에 있으므로 복사본 먼저. 나머지 영상은 언제나 사전 주소
+const copyOf = (word) => (Number.isInteger(word.no) ? `media/sldict/${word.video.split("/").pop()}` : word.video);
+export const videoSrc = (word) => (inApp ? copyOf(word) : word.video);
+const spareUrl = (word) => (inApp ? word.video : copyOf(word));
 
 export function dictVideo(word, opts = {}) {
   const wrap = h("div", { class: "video-wrap" });
@@ -187,7 +191,7 @@ export function dictVideo(word, opts = {}) {
     if (still) still.remove();
     setTrouble(true);
     box.append(h("div", { class: "video-error", role: "alert" },
-      opts.small ? null : h("p", {}, opts.skip ? t("Q-78") : ERROR_COPY["E-02"].text),
+      opts.small ? null : h("p", {}, opts.skip ? t("Q-78") : errorCopy("E-02").text),
       h("div", { class: "video-error-acts" },
         button(btn("C-11"), () => mount(), { kind: "chip" }),
         opts.small ? null
@@ -238,7 +242,7 @@ export function dictVideo(word, opts = {}) {
       trouble();
     }, { once: true });
     if (auto) box.prepend(video); else box.append(...[still, video, loading].filter(Boolean));
-    if (!kept) video.src = auto ? spareUrl(word) : word.video;
+    if (!kept) video.src = auto ? spareUrl(word) : videoSrc(word);
   }
   mount();
 
@@ -294,7 +298,7 @@ export function greetVideo(item, { times = 2 } = {}) {
   }
   function start() {
     left = times; playBtn.hidden = true;
-    if (!video) make(item.video);
+    if (!video) make(videoSrc(item));
     else video.currentTime = 0;
     video.play().catch(() => { playBtn.hidden = false; });
   }
@@ -359,7 +363,7 @@ export function confirmModal(text, okLabel, cancelLabel, onOk) {
 
 // E-11 저장 안 됨 안내
 export function showStorageWarning() {
-  const e = ERROR_COPY["E-11"];
+  const e = errorCopy("E-11");
   const m = openModal(h("div", {},
     h("p", { class: "modal-text" }, e.text),
     h("div", { class: "btn-row" }, button(btn("C-10"), () => m.close(), { kind: "secondary" }))));

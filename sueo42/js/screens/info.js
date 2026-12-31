@@ -3,8 +3,11 @@ import { h } from "../util.js";
 import { t } from "../copy.js";
 import { header, icon } from "../ui.js";
 import { CONFIG, isTrialModel } from "../../config.js";
+import { inApp, appVersion } from "../native.js";
 
 export function renderInfo(el) {
+  const version = h("span", {});
+  if (inApp) appVersion().then((v) => { version.textContent = t("A-07", { v }); }, () => {});
   el.append(h("section", { class: "info" },
     header(t("I-01"), { backTo: "/records" }),
     h("p", { class: "info-dream" }, t("I-09")),
@@ -17,7 +20,8 @@ export function renderInfo(el) {
       item("info", t("I-05")),
       item("shield", t("I-06")),
       item("send", t("I-11")),
-      CONFIG.SPEECH_TO_TEXT ? item("mic", t("I-10")) : null)));
+      CONFIG.SPEECH_TO_TEXT && !inApp ? item("mic", t("I-10")) : null),      // [말로 쓰기]는 웹에만 있음
+    h("p", { class: "muted small info-foot" }, h("a", { href: "privacy.html" }, t("A-06")), version)));
 }
 
 function item(ic, text) {

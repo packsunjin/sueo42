@@ -1,0 +1,43 @@
+{
+  "appId": "com.sueo42.app",
+  "appName": "수어42",
+  "webDir": "www",
+  "backgroundColor": "#f3f9f5",
+  "loggingBehavior": "debug",
+  "zoomEnabled": false,
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "hostname": "localhost",
+    "errorPath": "old.html"
+  },
+  "android": {
+    "minWebViewVersion": 108
+  },
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile",
+    "includePlugins": [
+      "@capacitor-community/keep-awake",
+      "@capacitor/app",
+      "@capacitor/clipboard",
+      "@capacitor/filesystem",
+      "@capacitor/preferences",
+      "@capacitor/share",
+      "@capacitor/splash-screen"
+    ]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 3000,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 150,
+      "backgroundColor": "#f3f9f5"
+    },
+    "SystemBars": {
+      "style": "LIGHT",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

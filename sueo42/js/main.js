@@ -5,6 +5,7 @@ import { route, startRouter, setHooks, go } from "./router.js";
 import { initStore, getState, onChange, setEventSink, setStorageWarn, markStorageWarned } from "./store.js";
 import { levelInfo, streak, learnedToday, dailyPoints } from "./game/progress.js";
 import { CONFIG } from "../config.js";
+import { inApp, onBackButton, leaveApp, hideSplash, restoreRecords } from "./native.js";
 import { toast, eventToastText, eventToastKind, showStorageWarning, icon, celebrate, holdCelebrations } from "./ui.js";
 import { renderStart } from "./screens/start.js";
 import { renderHome } from "./screens/home.js";
@@ -154,7 +155,18 @@ function registerRoutes() {
   route("/review", renderReview);
 }
 
-function boot() {
+// (12/31) 설치한 앱의 뒤로 버튼(안드로이드): 열린 창 닫기 → 화면의 [뒤로] → 홈 → 홈에서는 앱을 뒤로 보냄(끄지 않아 다시 열면 그대로)
+function onPhoneBack() {
+  const layer = [...document.querySelectorAll(".modal-layer")].pop();
+  if (layer) { layer.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return; }
+  const backBtn = [...document.querySelectorAll("#app .btn-back")].find((b) => b.getClientRects().length);
+  if (backBtn) backBtn.click();
+  else if (lastPattern && lastPattern !== "/home") go("/home");
+  else leaveApp();
+}
+
+async function boot() {
+  if (inApp) await restoreRecords(CONFIG.STORAGE_KEY);
   const storageOk = initStore();
   // (11/19) 큰 일(레벨·단계·배지·오늘의 목표)은 축하 화면, 연속 학습은 토스트. 직접 해보기에서 생긴 일은 모두 토스트만
   // (AI 결과 뒤에 축하가 뜨면 '맞혔다'로 보일 수 있어서 — 강연 규칙)
@@ -177,12 +189,15 @@ function boot() {
     const net = navigator.connection;
     if (!(net && (net.saveData || /(^|-)2g|3g/.test(net.effectiveType || "")))) heavy.push(() => setTimeout(warmLab, 3000));
     startRouter();
+    requestAnimationFrame(() => requestAnimationFrame(hideSplash));      // (앱) 첫 화면을 그린 다음에 시작 그림을 치움. 못 그려도 3초 뒤에는 저절로 치워짐
     if (!storageOk) { markStorageWarned(); showStorageWarning(); } // S0 다음 한 번
   });
+  onBackButton(onPhoneBack);
 }
 
 // (11/24) 오프라인 저장(sw.js): 한 번 열어 두면 인터넷이 끊겨도 앱·AI 가 돌아감. 안 되는 브라우저는 그냥 지나감
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
+// (12/31) 설치한 앱에는 파일이 이미 들어 있으므로 등록하지 않음
+if (!inApp && "serviceWorker" in navigator && location.protocol !== "file:") {
   const register = () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("오프라인 저장 등록 실패:", e && e.message));
   heavy.push(() => { if (document.readyState === "complete") register(); else addEventListener("load", register, { once: true }); });
 }

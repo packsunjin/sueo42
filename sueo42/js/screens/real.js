@@ -58,7 +58,8 @@ export function renderRealOne(el, { id }) {
   async function start() {
     mirror = live = true; mark(true); slot.replaceChildren(spinner());
     const err = await openCamera(video);
-    if (!live || err === CAMERA_OFF) return;
+    if (!live) return;
+    if (err === CAMERA_OFF) { mirror = false; off(); return; }      // (12/31) 앱의 카메라 안내에서 [닫기]
     if (err) { slot.replaceChildren(cameraError(err, start)); return; }
     const fit = () => slot.style.setProperty("--cam-r", (video.videoWidth / video.videoHeight || 0.75).toFixed(4));
     fit(); video.addEventListener("loadedmetadata", fit, { once: true });

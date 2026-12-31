@@ -1,4 +1,5 @@
 // [기록 저장] 이 기기 localStorage(키 sueo42-v1)에 기록을 읽고 쓴다. 읽기 실패·형식이 다르면 빈 기록, 쓰기 실패면 이번 창 메모리에만(E-11).
+import { keepRecords } from "./native.js";      // (12/31) 설치한 앱에서만 일함
 import { CONFIG } from "../config.js";
 import { emptyState, applyRecord, RECORD, sortRanking, BADGES } from "./game/progress.js";
 import { allWords } from "./data/words.js";
@@ -107,6 +108,7 @@ function save() {
     try { storage().setItem(CONFIG.STORAGE_KEY, JSON.stringify(state)); }
     catch { memoryOnly = true; }
   }
+  keepRecords();
   if (memoryOnly && !storageWarned) { storageWarned = true; warnSink(); }
   listeners.forEach((f) => f(state));
 }
@@ -168,5 +170,6 @@ export function clearAll() {
   state = emptyState();
   const ls = storage();
   try { ls && ls.removeItem(CONFIG.STORAGE_KEY); } catch { /* 메모리만 지움 */ }
+  keepRecords();
   listeners.forEach((f) => f(state));
 }

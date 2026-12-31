@@ -1,0 +1,30 @@
+{
+  "name": "sueo42-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "수어42 설치하는 앱(안드로이드·아이폰). 화면은 ../sueo42 의 것을 그대로 담는다",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "www": "node scripts/make-www.mjs",
+    "sync": "node scripts/make-www.mjs && cap sync",
+    "android": "node scripts/make-www.mjs && cap sync android && cd android && ./gradlew assembleDebug",
+    "ios": "node scripts/make-www.mjs && cap sync ios && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "9.0.0",
+    "@capacitor-community/text-to-speech": "9.0.1",
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/clipboard": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/preferences": "9.0.3",
+    "@capacitor/share": "9.0.3",
+    "@capacitor/splash-screen": "9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}

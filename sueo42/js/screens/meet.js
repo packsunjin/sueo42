@@ -7,7 +7,8 @@
 import { h } from "../util.js";
 import { t, btn } from "../copy.js";
 import { button, dictVideo, icon, openModal, sourceLine, toast } from "../ui.js";
-import { canListen, speechAllowed, allowSpeech, listen } from "../speech.js";
+import { canListen, speechAllowed, allowSpeech, listen, createVoice } from "../speech.js";
+import { stayAwake } from "../native.js";
 import { back } from "../router.js";
 import { findSigns } from "../data/talk.js";
 import { PHRASES } from "../data/phrases.js";
@@ -26,8 +27,7 @@ export function renderMeet(el) {
   const signs = h("div", { class: "meet-signs" });
   const clearBtn = h("button", { class: "meet-btn", type: "button", onclick: clear });
   const flipBtn = h("button", { class: "meet-btn", type: "button", onclick: () => { S.flip = !S.flip; layout(); } });
-  const synth = window.speechSynthesis;
-  const koVoice = () => (synth ? synth.getVoices().find((v) => /^ko/i.test(v.lang) && v.localService) : null);
+  const voice = createVoice(() => { if (section.isConnected) drawRead(); });
   // 아래 도구: 그림 + 짧은 이름, 한 줄
   const tool = (ic, id, onclick) => h("button", { class: "meet-tool", type: "button", onclick }, icon(ic, { stroke: 2.1 }), h("span", {}, btn(id)));
   const readBtn = tool("speaker", "W-15", read);
@@ -124,7 +124,7 @@ export function renderMeet(el) {
   }
   const hush = () => { if (S.stopEar) S.stopEar(true); };      // 다른 도구를 쓰거나 화면을 떠나면 바로 그만 들음
   function hear() {
-    if (synth) synth.cancel();
+    voice.stop();
     S.pen = false; S.sign = null; layout();
     input.blur();
     const before = { text: S.text, strokes: S.strokes };      // 못 들었으면 쓰던 것을 그대로 돌려놓음
@@ -147,16 +147,12 @@ export function renderMeet(el) {
         if (why) toast(t(why === "blocked" ? "W-24" : "W-25"));
       } });
   }
-  function drawRead() { readBtn.hidden = !koVoice(); readBtn.disabled = !S.text.trim(); readBtn.setAttribute("aria-pressed", String(!!(synth && synth.speaking))); }
+  function drawRead() { readBtn.hidden = !voice.can(); readBtn.disabled = !S.text.trim(); readBtn.setAttribute("aria-pressed", String(voice.speaking())); }
   function read() {
     hush();
-    if (synth.speaking) { synth.cancel(); drawRead(); return; }
-    const say = new SpeechSynthesisUtterance(S.text);
-    say.voice = koVoice(); say.lang = "ko-KR";
-    say.onstart = say.onend = say.onerror = () => { if (section.isConnected) drawRead(); };
-    synth.speak(say);
+    if (voice.speaking()) { voice.stop(); drawRead(); return; }
+    voice.say(S.text);
   }
-  if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", drawRead);   // 목소리 목록은 늦게 오기도 함
   function clear() {
     hush();
     if (!S.text && !S.strokes.length && S.undo) { S.text = S.undo.text; S.strokes = S.undo.strokes; S.undo = null; }
@@ -180,18 +176,18 @@ export function renderMeet(el) {
   }
 
   // 자판이 올라오면 남은 높이에 맞춰 두 판을 같이 줄인다(상대 쪽 글이 계속 보이게)
+  // (12/31) 설치한 앱은 자판이 올라오면 innerHeight 도 같이 줄어드므로, 이 너비에서 본 가장 큰 높이와 견줌
   const vv = window.visualViewport;
+  let wide = innerWidth, tall = innerHeight;
   const fit = () => {
-    if (vv) { section.style.height = `${vv.height}px`; section.style.top = `${vv.offsetTop}px`; section.classList.toggle("typing", vv.height < innerHeight * 0.75); }
+    if (innerWidth !== wide) { wide = innerWidth; tall = 0; }
+    tall = Math.max(tall, innerHeight);
+    if (vv) { section.style.height = `${vv.height}px`; section.style.top = `${vv.offsetTop}px`; section.classList.toggle("typing", vv.height < tall * 0.75); }
     draw();
   };
   if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
   addEventListener("resize", fit);
-  // 이야기하는 동안 화면이 꺼지지 않게(되는 브라우저만)
-  let lock = null;
-  const keepOn = async () => { try { if (!document.hidden && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); } catch { /* 안 되면 그냥 */ } };
-  keepOn();
-  document.addEventListener("visibilitychange", keepOn);
+  const letSleep = stayAwake();      // 이야기하는 동안 화면이 꺼지지 않게(되는 브라우저만)
   const onHide = () => { if (document.hidden) hush(); };
   document.addEventListener("visibilitychange", onHide);
   layout(); sync(); fit();
@@ -200,8 +196,7 @@ export function renderMeet(el) {
     document.removeEventListener("visibilitychange", onHide);
     if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); }
     removeEventListener("resize", fit);
-    document.removeEventListener("visibilitychange", keepOn);
-    if (synth) { synth.cancel(); if (synth.removeEventListener) synth.removeEventListener("voiceschanged", drawRead); }
-    if (lock) lock.release().catch(() => {});
+    voice.close();
+    letSleep();
   };
 }

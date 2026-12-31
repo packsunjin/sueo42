@@ -7,7 +7,7 @@ import { createFinder } from "./figure-find.js";
 
 const abs = (p) => new URL(p, document.baseURI).href;
 const START_MS = 40000, STUCK_MS = 15000;      // 모델 불러오기 / 장면 하나가 이보다 오래 걸리면 고장으로 본다
-const files = (src) => ({ bundle: abs(`${src.MEDIAPIPE_DIR}/vision_bundle.mjs`), wasm: abs(`${src.MEDIAPIPE_DIR}/wasm`), poseModel: abs(src.POSE_MODEL_URL), faceModel: abs(src.FACE_MODEL_URL), pick: FACE });
+const files = (src) => ({ bundle: abs(`${src.MEDIAPIPE_DIR}/${CONFIG.MEDIAPIPE_FILE}`), wasm: abs(`${src.MEDIAPIPE_DIR}/wasm`), poseModel: abs(src.POSE_MODEL_URL), faceModel: abs(src.FACE_MODEL_URL), pick: FACE });
 const breathe = () => new Promise((go) => { setTimeout(go, 0); });      // 화면이 한 번 그려질 틈
 
 // 몸·얼굴 찾기를 일꾼에서: { find(장면, 시각) → { body, face } 의 Promise, close() }

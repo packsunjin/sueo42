@@ -1,0 +1,14 @@
+# 앱 프로젝트에서 만들어지는 것(저장소에 넣지 않음)
+node_modules/
+www/
+ios/App/CapApp-SPM/symlinks/
+# 서명 열쇠: 절대 저장소에 넣지 않는다(잃어버리거나 새면 앱을 다시 못 올림)
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+keystore.properties
+# 만들어진 앱
+*.apk
+*.aab
+*.ipa
