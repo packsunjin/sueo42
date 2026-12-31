@@ -32,7 +32,7 @@ body { min-height: 100vh; min-height: 100svh; font-size: 16px; line-height: 1.5;
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 button, input, textarea, select { font: inherit; color: inherit; }
-button { cursor: pointer; touch-action: manipulation; }
+button { cursor: pointer; touch-action: manipulation; align-items: normal; }   /* align-items: 조금 오래된 크롬(12/31 흉내 폰의 113)은 버튼만 flex-start 라, 버튼 안의 그림 칸이 늘어나지 않고 너비 0 이 됨 */
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--them-strong); outline-offset: 2px; border-radius: 6px; }
 img, svg, video, canvas { display: block; max-width: 100%; }

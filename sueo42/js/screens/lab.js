@@ -542,7 +542,7 @@ export function makePreps(shots) {
 // (11/25 사장) 내 카메라를 크게, 사전 영상은 그 위에 떠 있고 끌어서 옮기고·모서리 손잡이/두 손가락으로 크기를 바꾼다(js/pip.js). 두 번 누르면 크게↔작게.
 // 사전 영상은 편집하지 않고 크기만 바꿔 보여 준다. place(카메라 칸) 은 화면에 놓인 뒤에 부름(처음 자리를 카메라 칸 기준으로 잡으려고)
 export function floatingDict(w) {
-  const dict = dictVideo(w), box = dict.querySelector(".video-box");
+  const dict = dictVideo(w, { small: true }), box = dict.querySelector(".video-box");      // small: 칸이 작아 영상이 안 나오면 [다시 시도]만(사전 링크는 아래 출처 줄에)
   const dictBar = dict.querySelector(".video-bar");      // 출처 줄과 [느리게 보기] — 영상이 떠 있어서 카메라 아래에 둠
   const moveBtn = h("button", { class: "pip-btn pip-move", type: "button", "aria-label": t("L-48") }, icon("move", { stroke: 2.4 }));
   const sizeBtn = h("button", { class: "pip-btn pip-size", type: "button", "aria-label": t("L-47") }, icon("expand", { stroke: 2.4 }));
@@ -901,7 +901,7 @@ function showResult(selected) {
   const mine = h("div", { class: "clip-wrap" }, clip, replayCanvas);
 
   // (12/23) 두 영상을 같은 높이로 나란히(자르지 않고 비율 그대로). 출처·[느리게 보기] 띠는 두 영상 아래 한 줄로
-  const selVideo = dictVideo(sel);
+  const selVideo = dictVideo(sel, { small: true });
   const bar = selVideo.querySelector(".video-bar");
   bar.remove();
   screen("result", [
