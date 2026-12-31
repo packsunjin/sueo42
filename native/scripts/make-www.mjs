@@ -1,5 +1,5 @@
 // 앱에 담을 화면(www)을 ../sueo42 에서 골라 복사한다. 아래에 적은 것만 들어간다(웹에만 쓰는 것·안 쓰는 것·학습 자료가 섞이지 않게).
-// 쓰는 법: node scripts/make-www.mjs   (npm run sync · npm run android 가 먼저 부름)
+// 쓰는 법: npm run www   (빠진 사전 그림·영상을 먼저 받고 이 파일을 부른다. npm run android · ios · sync 도 이것부터)
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";

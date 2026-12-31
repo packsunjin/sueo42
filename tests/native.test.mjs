@@ -131,10 +131,13 @@ await test("앱에 담는 목록에 코드가 부르는 파일이 다 있다", (
   for (const f of used) assert.ok(inKeep(f), f);
   assert.doesNotMatch(html, /og:image|rel="manifest"|apple-touch-icon/);
 });
-await test("앱에 담는 사전 그림: 앱이 부르는 것이 다 있고, 남는 것이 없고, 진짜 그림·영상이다", async () => {
+await test("앱에 담는 사전 그림: 앱이 부르는 것이 다 있고, 남는 것이 없고, 진짜 그림·영상이다. 영상은 저장소에 없으므로 만드는 명령이 먼저 받는다", async () => {
   const G = await import(pathToFileURL(path.join(ROOT, "native/scripts/get-media.mjs")).href);
   const want = await G.wanted(), have = fs.readdirSync(G.MEDIA).filter((n) => n !== "README.md");
-  assert.deepEqual([...want.keys()].filter((n) => !have.includes(n)), [], "빠진 것(node native/scripts/get-media.mjs)");
+  assert.deepEqual([...want.keys()].filter((n) => !have.includes(n) && !n.endsWith(".mp4")), [], "빠진 그림(node native/scripts/get-media.mjs)");
+  const run = JSON.parse(read("native/package.json")).scripts;
+  assert.match(run.www, /^node scripts\/get-media\.mjs && node scripts\/make-www\.mjs$/);
+  for (const k of ["sync", "android", "android:store", "ios"]) assert.match(run[k], /^npm run www && /, k);
   assert.deepEqual(have.filter((n) => !want.has(n)), [], "안 쓰는 것");
   for (const n of have) {
     const head = fs.readFileSync(path.join(G.MEDIA, n)).subarray(0, 8);

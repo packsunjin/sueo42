@@ -12,10 +12,17 @@
 ```bash
 cd native
 npm ci
-npm run android
+npm run android:open
 ```
 
-`native/android/app/build/outputs/apk/debug/app-debug.apk` 이 생긴다. 이 파일을 폰으로 옮겨 누르면 깔린다(처음에는 폰이 '출처를 알 수 없는 앱' 허용을 물음).
+Android Studio 가 열리면(처음에는 필요한 것을 받느라 오래 걸림) 폰을 선으로 잇고 ▶ 를 누르면 깔린다(폰의 개발자 옵션에서 'USB 디버깅'을 켜야 함). 설치 파일만 필요하면 Build 메뉴에서 APK 를 만든다.
+터미널만으로 만들려면 자바 21과 `ANDROID_HOME`(안드로이드 SDK 가 있는 곳)이 잡혀 있어야 한다: `npm run android` → `native/android/app/build/outputs/apk/debug/app-debug.apk`
+
+### 설치 파일(.apk)을 폰에 까는 법
+
+파일을 폰으로 옮겨 누른다. 처음에는 폰이 '출처를 알 수 없는 앱' 설치를 허용할지 묻는다.
+
+**갤럭시에서 '설치할 수 없다'고 나오면** 설정 → 보안 및 개인정보 보호 → **보안 위험 자동 차단**을 잠시 끄고 깐 다음 **다시 켠다**. One UI 6.1.1 이상으로 나온 갤럭시는 처음부터 켜져 있어서 스토어 밖의 앱을 모두 막는다([삼성전자서비스 안내](https://www.samsungsvc.co.kr/solution/1711930)). 스토어에 올린 뒤에는 필요 없다.
 
 - 이름은 **수어42 시험판**. 스토어에 올릴 앱과 이름표가 달라서 둘 다 깔아 둘 수 있다
 - 시험판의 서명은 컴퓨터마다 다르다. 깔 때 '앱이 설치되지 않음'이라고 나오면 깔려 있던 시험판을 지우고 다시 깐다(기록도 지워짐)
@@ -38,7 +45,7 @@ Xcode 가 열리면 왼쪽 맨 위 `App` → Signing & Capabilities → Team 에
 ## 화면을 고친 뒤
 
 1. `sueo42/` 를 고친다(웹과 앱이 같이 바뀜)
-2. 대화 자료(사전 영상·그림)를 바꿨으면 `node native/scripts/get-media.mjs`
+2. 대화 자료(사전 영상·그림)를 바꿨으면 앱을 만드는 명령이 새 그림을 저절로 받는다. 새로 생긴 `native/media/*.jpg` 는 저장소에 같이 넣는다
 3. `npm run android` 또는 `npm run ios` 로 앱을 다시 만든다. 웹은 main 에 올리면 바뀌지만 **앱은 새로 만들어 스토어에 다시 올려야** 바뀐다
 
 ## 스토어에 올릴 파일 만들기 (안드로이드)
@@ -59,7 +66,7 @@ keyPassword=비밀번호
 ```
 
 ```bash
-npm run sync && cd android && ./gradlew bundleRelease
+npm run android:store
 ```
 
 `native/android/app/build/outputs/bundle/release/app-release.aab` 를 Play Console 에 올린다. 올릴 때마다 `android/app/build.gradle` 의 `versionCode` 를 1씩 올린다. 아이폰은 Xcode 의 `Build` 숫자를 올린다.
@@ -80,8 +87,9 @@ native/
   package.json            쓰는 부품과 버전(모두 MIT, 버전 고정)
   scripts/make-www.mjs    ../sueo42 에서 앱에 담을 것만 골라 www/ 를 만듦
   scripts/licenses.mjs    오픈소스 라이선스 쪽을 만듦
-  scripts/get-media.mjs   앱에 담을 사전 그림·1단계 대화 영상을 받아 옴 → media/
-  media/                  사전 그림과 1단계 대화 영상(출처·조건은 안의 README)
+  scripts/get-media.mjs   앱에 담을 사전 그림·1단계 대화 영상 가운데 빠진 것을 받아 옴 → media/ (만드는 명령이 먼저 부름)
+  scripts/gradle.mjs      안드로이드 앱 만들기를 윈도우·맥·리눅스에 맞게 부름
+  media/                  사전 그림(저장소에 있음)과 1단계 대화 영상 4개(저장소에 없음, 만들 때 받음). 출처·조건은 안의 README
   old.html                폰의 화면 부품(WebView)이 너무 오래됐을 때 뜨는 쪽
   brand/, store/          아이콘 원본(tools/app-icons.py 로 만듦), 스토어에 낼 것
   android/                안드로이드 프로젝트(AppTools.java = 사진첩 저장·설정 열기)

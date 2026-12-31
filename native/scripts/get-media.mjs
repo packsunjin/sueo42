@@ -1,5 +1,6 @@
 // 앱에 담을 사전 그림과 1단계 대화 영상을 사전 사이트에서 받아 ../media 에 둔다(고치지 않고 그대로). 이미 있는 것은 다시 받지 않는다.
-// 쓰는 법: node scripts/get-media.mjs   (대화 자료 js/data/talk-data.js·scenes.js·words.csv 를 바꿨을 때만. 끝나면 media/ 도 같이 저장소에 넣기)
+// 앱을 만드는 명령(npm run android · ios · sync)이 먼저 부른다. 그림(.jpg)은 저장소에 있고, 영상(.mp4)은 저장소에 넣지 않으므로 처음 만들 때 여기서 받는다.
+// 못 받아도 앱은 만들어진다(그 영상은 앱에서 사전 사이트로 이어서 보여 줌). 대화 자료를 바꿔 새 그림이 생겼으면 media/ 도 같이 저장소에 넣는다
 import { execFile } from "node:child_process";
 import { mkdir, readFile, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
