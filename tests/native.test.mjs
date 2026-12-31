@@ -166,3 +166,11 @@ await test("화면 높이의 몇 % 로 정한 크기는 --svh 로만 쓴다(그�
     assert.deepEqual([...css.matchAll(/(?<![\w.-])([\d.]+)svh/g)].map((m) => m[1]).filter((n) => !["100", "1"].includes(n)), [], f);
   }
 });
+await test("안드로이드: 시작 그림이 떠 있을 때도 시계가 보이고, 화면을 그리는 프로세스가 꺼져도 앱은 다시 열린다", () => {
+  const styles = read("native/android/app/src/main/res/values/styles.xml");
+  const launch = styles.slice(styles.indexOf("AppTheme.NoActionBarLaunch"));
+  for (const bar of ["windowLightStatusBar", "windowLightNavigationBar"]) assert.match(launch, new RegExp(`android:${bar}"[^>]*>true<`));
+  const main = read("native/android/app/src/main/java/com/sueo42/app/MainActivity.java");
+  assert.match(main, /onRenderProcessGone[\s\S]*return reopen\(\)/);
+  assert.match(main, /recreate\(\)/);
+});
